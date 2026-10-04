@@ -15,27 +15,26 @@ This diagram represents a Level 4 (Deployment / Infrastructure) architectural vi
 
 ```mermaid
 %%{init: {
-  'theme': 'base',
-  'themeVariables': {
-    'primaryColor': '#ffffff',
-    'primaryTextColor': '#0f172a',
-    'primaryBorderColor': '#334155',
-    'lineColor': '#475569',
-    'secondaryColor': '#f8fafc',
-    'tertiaryColor': '#f1f5f9',
-    'fontSize': '16px',
-    'fontFamily': 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#ffffff",
+    "primaryTextColor": "#0f172a",
+    "primaryBorderColor": "#334155",
+    "lineColor": "#475569",
+    "secondaryColor": "#f8fafc",
+    "tertiaryColor": "#f1f5f9",
+    "fontSize": "16px",
+    "fontFamily": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
   },
-  'flowchart': {
-    'curve': 'basis',
-    'nodeSpacing': 45,
-    'rankSpacing': 45,
-    'padding': 15,
-    'useMaxWidth': false
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 45,
+    "rankSpacing": 45,
+    "padding": 15,
+    "useMaxWidth": false
   }
 }}%%
 flowchart TB
-    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Ingress["Public Ingress & Edge Layer"]
         PublicDNS["Managed DNS<br/>(Domain Routing)"]
         EdgeCDN["CDN / TLS Termination<br/>(DDoS Protection, Static Asset Caching)"]
@@ -106,7 +105,6 @@ flowchart TB
     %% Environment Promotion
     DevEnv -->|GitHub Actions CI| StagingEnv
     StagingEnv -->|Automated Verification and Release| ProdEnv
-    end
 ```
 
 > [!TIP]

@@ -15,27 +15,26 @@ This diagram represents a Level 4 (Observability / Operational Signals) architec
 
 ```mermaid
 %%{init: {
-  'theme': 'base',
-  'themeVariables': {
-    'primaryColor': '#ffffff',
-    'primaryTextColor': '#0f172a',
-    'primaryBorderColor': '#334155',
-    'lineColor': '#475569',
-    'secondaryColor': '#f8fafc',
-    'tertiaryColor': '#f1f5f9',
-    'fontSize': '16px',
-    'fontFamily': 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#ffffff",
+    "primaryTextColor": "#0f172a",
+    "primaryBorderColor": "#334155",
+    "lineColor": "#475569",
+    "secondaryColor": "#f8fafc",
+    "tertiaryColor": "#f1f5f9",
+    "fontSize": "16px",
+    "fontFamily": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
   },
-  'flowchart': {
-    'curve': 'basis',
-    'nodeSpacing': 45,
-    'rankSpacing': 45,
-    'padding': 15,
-    'useMaxWidth': false
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 45,
+    "rankSpacing": 45,
+    "padding": 15,
+    "useMaxWidth": false
   }
 }}%%
 flowchart TB
-    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Producers["1. Telemetry Producers (System Signals)"]
         subgraph WebSignals["Frontend Telemetry (apps/web)"]
             ClientErrors["Client Unhandled Errors"]
@@ -121,7 +120,6 @@ flowchart TB
     CriticalAlerts --> Investigation
     WarningAlerts --> Investigation
     Investigation --> PostMortem
-    end
 ```
 
 > [!TIP]

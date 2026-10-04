@@ -15,27 +15,26 @@ This diagram represents a Level 1 (Context) architectural view.
 
 ```mermaid
 %%{init: {
-  'theme': 'base',
-  'themeVariables': {
-    'primaryColor': '#ffffff',
-    'primaryTextColor': '#0f172a',
-    'primaryBorderColor': '#334155',
-    'lineColor': '#475569',
-    'secondaryColor': '#f8fafc',
-    'tertiaryColor': '#f1f5f9',
-    'fontSize': '16px',
-    'fontFamily': 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#ffffff",
+    "primaryTextColor": "#0f172a",
+    "primaryBorderColor": "#334155",
+    "lineColor": "#475569",
+    "secondaryColor": "#f8fafc",
+    "tertiaryColor": "#f1f5f9",
+    "fontSize": "16px",
+    "fontFamily": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
   },
-  'flowchart': {
-    'curve': 'basis',
-    'nodeSpacing': 45,
-    'rankSpacing': 45,
-    'padding': 15,
-    'useMaxWidth': false
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 45,
+    "rankSpacing": 45,
+    "padding": 15,
+    "useMaxWidth": false
   }
 }}%%
 flowchart TB
-    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Actors["Primary Actors"]
         Visitor["Visitor<br/>(Public Explorer)"]
         Customer["Customer<br/>(Client / Stakeholder)"]
@@ -72,7 +71,6 @@ flowchart TB
         AIProviders["AI Providers<br/>(Future Capabilities)"]
         CloudInfra["Cloud Infrastructure<br/>(Managed Compute & Network)"]
     end
-  end
 
     %% Actor Interactions
     Visitor -->|HTTPS Browsing| PublicWeb

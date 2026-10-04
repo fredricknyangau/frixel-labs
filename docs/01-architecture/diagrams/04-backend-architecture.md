@@ -35,7 +35,6 @@ This diagram represents a Level 3 (Component) architectural view of the backend 
   }
 }}%%
 flowchart TB
-    subgraph Root["frixel-labs/ (Repository Root)"]
     Client["Client / Frontend<br/>(HTTPS / REST Request)"]
 
     subgraph BackendApp["FastAPI Platform API (apps/api - Modular Monolith)"]
@@ -121,7 +120,6 @@ flowchart TB
     ResponseSchema --> Router
     Router -->|HTTP JSON Response| Client
     ErrorHandler -.->|Safe Error Response| Client
-    end
 ```
 
 > [!TIP]

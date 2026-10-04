@@ -15,27 +15,26 @@ This diagram represents a Level 2 (Application / Container) architectural view.
 
 ```mermaid
 %%{init: {
-  'theme': 'base',
-  'themeVariables': {
-    'primaryColor': '#ffffff',
-    'primaryTextColor': '#0f172a',
-    'primaryBorderColor': '#334155',
-    'lineColor': '#475569',
-    'secondaryColor': '#f8fafc',
-    'tertiaryColor': '#f1f5f9',
-    'fontSize': '16px',
-    'fontFamily': 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#ffffff",
+    "primaryTextColor": "#0f172a",
+    "primaryBorderColor": "#334155",
+    "lineColor": "#475569",
+    "secondaryColor": "#f8fafc",
+    "tertiaryColor": "#f1f5f9",
+    "fontSize": "16px",
+    "fontFamily": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"
   },
-  'flowchart': {
-    'curve': 'basis',
-    'nodeSpacing': 45,
-    'rankSpacing': 45,
-    'padding': 15,
-    'useMaxWidth': false
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 45,
+    "rankSpacing": 45,
+    "padding": 15,
+    "useMaxWidth": false
   }
 }}%%
 flowchart TB
-    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph ClientLayer["Frontend Application"]
         WebApp["Next.js Web Application<br/>(apps/web)<br/>Public Web · Academy · Portals"]
     end
@@ -114,7 +113,6 @@ flowchart TB
     RepoAdapter -->|SQL via asyncpg| PostgresDB
     CacheAdapter -.->|Key-Value Ops| RedisStore
     ProviderAdapters -->|HTTP Client SDKs| ExternalAPIs
-    end
 ```
 
 > [!TIP]

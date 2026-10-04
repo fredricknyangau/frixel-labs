@@ -35,7 +35,6 @@ This diagram represents a Level 3 (Data / Conceptual Persistence) architectural 
   }
 }}%%
 flowchart TB
-    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph PrimaryStore["Authoritative System of Record: PostgreSQL"]
         subgraph IdentityDomain["Identity Domain"]
             Users["Users<br/>(id, email, password_hash, status)"]
@@ -117,7 +116,6 @@ flowchart TB
     %% Governance Flow (Concrete Domain Entities)
     Alembic -->|Applies DDL Schema Migrations| Users
     Alembic -->|Applies DDL Schema Migrations| Orgs
-    end
 ```
 
 > [!TIP]

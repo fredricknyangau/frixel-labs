@@ -1,0 +1,67 @@
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+
+# Node.js
+node_modules/
+.npm/
+.pnp.*
+.next/
+out/
+dist/
+.turbo/
+.vercel/
+coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.pyre/
+.ruff_cache/
+.tox/
+htmlcov/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfvars
+!*.tfvars.example
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+
+# Local editor and operating-system files
+.DS_Store
+Thumbs.db
+*.code-workspace
+.idea/
+
+# Obsidian per-user workspace state; keep shared vault settings trackable
+docs/.obsidian/*
+docs/.obsidian/workspace.json
+docs/.obsidian/workspace-mobile.json
