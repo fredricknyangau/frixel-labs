@@ -35,6 +35,7 @@ This diagram represents a Level 2 (Application / Container) architectural view.
   }
 }}%%
 flowchart TB
+    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph ClientLayer["Frontend Application"]
         WebApp["Next.js Web Application<br/>(apps/web)<br/>Public Web · Academy · Portals"]
     end
@@ -113,6 +114,7 @@ flowchart TB
     RepoAdapter -->|SQL via asyncpg| PostgresDB
     CacheAdapter -.->|Key-Value Ops| RedisStore
     ProviderAdapters -->|HTTP Client SDKs| ExternalAPIs
+    end
 ```
 
 > [!TIP]
@@ -136,4 +138,3 @@ flowchart TB
 * `../01-architecture-overview.md`
 * `../05-application-architecture.md`
 * `../06-backend-architecture.md`
-

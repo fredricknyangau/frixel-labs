@@ -35,6 +35,7 @@ This diagram represents a Level 3 (Component) architectural view of the frontend
   }
 }}%%
 flowchart TB
+    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Browser["User Browser / Client"]
         BrowserDOM["Browser DOM & Window"]
         ClientState["Client State & Forms<br/>(Local React State)"]
@@ -118,6 +119,7 @@ flowchart TB
 
     %% Local State Feedback
     InteractiveForms --> ClientState
+    end
 ```
 
 > [!TIP]
@@ -142,4 +144,3 @@ flowchart TB
 * `../06-backend-architecture.md`
 * `../07-frontend-architecture.md`
 * `../10-security-architecture.md`
-

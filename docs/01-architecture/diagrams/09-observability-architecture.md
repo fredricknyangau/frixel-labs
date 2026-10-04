@@ -35,6 +35,7 @@ This diagram represents a Level 4 (Observability / Operational Signals) architec
   }
 }}%%
 flowchart TB
+    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Producers["1. Telemetry Producers (System Signals)"]
         subgraph WebSignals["Frontend Telemetry (apps/web)"]
             ClientErrors["Client Unhandled Errors"]
@@ -120,6 +121,7 @@ flowchart TB
     CriticalAlerts --> Investigation
     WarningAlerts --> Investigation
     Investigation --> PostMortem
+    end
 ```
 
 > [!TIP]
@@ -148,4 +150,3 @@ flowchart TB
 * `../03-architecture-principles.md`
 * `../06-backend-architecture.md`
 * `../11-observability-architecture.md`
-

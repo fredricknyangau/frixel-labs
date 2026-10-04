@@ -35,6 +35,7 @@ This diagram represents a Level 1 (Context) architectural view.
   }
 }}%%
 flowchart TB
+    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Actors["Primary Actors"]
         Visitor["Visitor<br/>(Public Explorer)"]
         Customer["Customer<br/>(Client / Stakeholder)"]
@@ -71,6 +72,7 @@ flowchart TB
         AIProviders["AI Providers<br/>(Future Capabilities)"]
         CloudInfra["Cloud Infrastructure<br/>(Managed Compute & Network)"]
     end
+  end
 
     %% Actor Interactions
     Visitor -->|HTTPS Browsing| PublicWeb
@@ -101,6 +103,7 @@ flowchart TB
     AcademyExp -->|Telemetry Events| AnalyticsServices
     PlatformAPI -->|Hosted On| CloudInfra
     PublicWeb -->|Hosted On| CloudInfra
+    
 ```
 
 > [!TIP]
@@ -124,4 +127,3 @@ flowchart TB
 * `../01-architecture-overview.md`
 * `../02-system-context.md`
 * `../03-architecture-principles.md`
-

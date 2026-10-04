@@ -35,6 +35,7 @@ This diagram represents a Level 4 (Deployment / Infrastructure) architectural vi
   }
 }}%%
 flowchart TB
+    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Ingress["Public Ingress & Edge Layer"]
         PublicDNS["Managed DNS<br/>(Domain Routing)"]
         EdgeCDN["CDN / TLS Termination<br/>(DDoS Protection, Static Asset Caching)"]
@@ -105,6 +106,7 @@ flowchart TB
     %% Environment Promotion
     DevEnv -->|GitHub Actions CI| StagingEnv
     StagingEnv -->|Automated Verification and Release| ProdEnv
+    end
 ```
 
 > [!TIP]
@@ -130,4 +132,3 @@ flowchart TB
 * `../03-architecture-principles.md`
 * `../09-infrastructure-architecture.md`
 * `../10-security-architecture.md`
-

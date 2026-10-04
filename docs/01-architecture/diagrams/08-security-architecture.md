@@ -35,6 +35,7 @@ This diagram represents a Level 4 (Security / Trust Boundaries) architectural vi
   }
 }}%%
 flowchart TB
+    subgraph Root["frixel-labs/ (Repository Root)"]
     subgraph Zone1["Zone 1: Public / Untrusted Boundary"]
         InternetClient["Internet Client / Browser<br/>(Untrusted Origin)"]
         EdgeProtection["Edge Defense & TLS<br/>(DDoS Mitigation, HTTPS Enforcement, Strict Transport Security)"]
@@ -97,6 +98,7 @@ flowchart TB
     ProviderAdapter -->|Encrypted HTTPS Requests| ExternalServices
     ExternalServices -->|Inbound Webhooks| WebhookHandler
     WebhookHandler -->|Verified and Deduplicated Event| DomainLogic
+    end
 ```
 
 > [!TIP]
