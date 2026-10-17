@@ -12,7 +12,9 @@ node_modules/
 .pnp.*
 .next/
 out/
+build/
 dist/
+*.tsbuildinfo
 .turbo/
 .vercel/
 coverage/
