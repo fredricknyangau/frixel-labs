@@ -17,6 +17,9 @@ summary: |
   - A junction table's primary key is often the pair of foreign keys, which also prevents duplicate links.
 next_step: |
   Next: **Constraints as enforced rules**, the full toolbox for making the database reject bad data.
+competencies:
+  - { slug: model-relationships, outcomes: [0, 1, 2] }
+  - { slug: enforce-rules-in-database, outcomes: [1] }
 quiz:
   pass_mark: 80
   shuffle: true
@@ -71,8 +74,45 @@ quiz:
       explanation: The primary key is the PAIR of columns. The pair must be unique, so a learner can appear many times (with different courses) but never twice with the same course.
       section: worked-example-learners-courses-and-enrolments
       outcomes: [2]
+    - type: debug_scenario
+      prompt: |-
+        With the `learners`, `courses` and `enrolments` tables from the worked example (learners 1 and 2, course 10), this statement fails:
+
+        ```sql
+        INSERT INTO enrolments VALUES (3, 10);
+        ```
+
+        ```text
+        ERROR:  insert or update on table "enrolments" violates foreign key constraint "enrolments_learner_id_fkey"
+        DETAIL:  Key (learner_id)=(3) is not present in table "learners".
+        ```
+
+        What is the cause?
+      options:
+        - { text: "There is no learner with id 3, so the foreign key rejects the row", correct: true }
+        - { text: "Course 10 does not exist", why: "The DETAIL line names `learner_id`, the learner column. Course 10 exists." }
+        - { text: "A junction table cannot have two foreign keys", why: "Two foreign keys is exactly what a junction table has." }
+        - { text: "The primary key (learner_id, course_id) is missing", why: "The primary key exists. The error names a foreign key constraint, not a key violation." }
+      hint: "Read the DETAIL line: which column, and which table is it not present in?"
+      explanation: The foreign key `enrolments_learner_id_fkey` requires every `learner_id` to exist in `learners`. Learner 3 does not, so PostgreSQL refuses the row. Insert the learner first, or fix the id.
+      section: foreign-keys
+      outcomes: [1]
+    - type: explain_why
+      prompt: Why does a many-to-many relationship need a junction table instead of a list of ids in a column?
+      hint: "Think about what you could and could not check, index or join if the ids were stored as one piece of text."
+      explanation: A list in one column cannot be checked by a foreign key, indexed per value, or joined properly. A junction table stores one row per pair, so each side gets a real foreign key, and its composite primary key stops the same pair being stored twice.
+      section: one-to-many-and-many-to-many
+      outcomes: [2]
 ---
 ## Relationships between tables
+
+::: retrieval Think first
+Why is copying a course title into every enrolment row a risky way to connect learners and courses?
+
+---
+
+If the title changes you must find and change every copy, and any copy you miss disagrees with the rest. Storing the course once and referring to it keeps one fact in one place.
+:::
 
 Real data is connected. A learner enrols in courses. A course has lessons. Instead of copying a course's title into every enrolment row, we store the course **once** and have other rows *refer* to it by key. That keeps one fact in one place.
 
@@ -92,12 +132,24 @@ A column (or columns) in one table whose values must match a key value in anothe
 
 In SQL you write `REFERENCES other_table (key_column)`. The referenced columns must be a primary key or have a UNIQUE constraint.
 
+::: margin Direction
+The table that has the `REFERENCES` clause is the one that points. The table it points at is not changed.
+:::
+
 Two details people often miss:
 
 - A foreign key column can contain `NULL` (meaning "no related row") unless you also declare it `NOT NULL`.
 - PostgreSQL does **not** automatically create an index on the referencing column. Add one yourself if you will often look rows up by it. (We meet indexes in a later course.)
 
 ## One-to-many and many-to-many
+
+::: retrieval Think first
+A learner enrols in many courses, and a course has many learners. Why can you not store this in one column of either table?
+
+---
+
+One column can hold one value. A relationship with many on both sides needs one row per pair, which is what a junction table provides.
+:::
 
 **One-to-many:** one course has many lessons; each lesson has one course. Put the foreign key on the *many* side: `lessons.course_id` references `courses(id)`.
 

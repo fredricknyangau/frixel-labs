@@ -28,6 +28,8 @@ export const pathSchema = z
     reviewer: nonEmpty.optional(),
     review_status: reviewStatus,
     courses: z.array(z.object({ slug, optional: z.boolean().default(false) }).strict()).min(1),
+    /** Depth outline (G4): modules planned but NOT written yet. Outcomes only, no bodies. Shown as "Proposed". */
+    proposed_modules: z.array(z.object({ title: nonEmpty, outcomes: z.array(nonEmpty).min(1).max(6) }).strict()).default([]),
   })
   .strict();
 
@@ -65,7 +67,11 @@ export const courseSchema = z
 
 const questionSchema = z
   .object({
-    type: z.enum(['single_choice', 'multiple_select', 'true_false']),
+    /**
+     * debug_scenario: a code snippet + "what's the cause?"; scored exactly like single_choice (put the snippet in `prompt`).
+     * explain_why: free text; NEVER auto-scored. The learner compares with `explanation` (the model answer) and self-rates.
+     */
+    type: z.enum(['single_choice', 'multiple_select', 'true_false', 'debug_scenario', 'explain_why']),
     /** Inline Markdown. */
     prompt: nonEmpty,
     /** true_false: give `answer: true|false` instead of options. */
@@ -91,12 +97,17 @@ const questionSchema = z
       if (q.options) ctx.addIssue({ code: 'custom', message: 'true_false must not define options' });
       return;
     }
+    if (q.type === 'explain_why') {
+      if (q.options) ctx.addIssue({ code: 'custom', message: 'explain_why must not define options (it is not auto-scored)' });
+      if (q.answer !== undefined || q.feedback_true || q.feedback_false) ctx.addIssue({ code: 'custom', message: 'explain_why takes only a prompt and a model answer in `explanation`' });
+      return;
+    }
     if (q.feedback_true || q.feedback_false) ctx.addIssue({ code: 'custom', message: '`feedback_true`/`feedback_false` are only for true_false' });
     if (q.answer !== undefined) ctx.addIssue({ code: 'custom', message: '`answer` is only for true_false' });
     const options = q.options ?? [];
     if (options.length < 3 || options.length > 6) ctx.addIssue({ code: 'custom', message: 'needs 3 to 6 options' });
     const correct = options.filter((o) => o.correct).length;
-    if (q.type === 'single_choice' && correct !== 1) ctx.addIssue({ code: 'custom', message: 'single_choice needs exactly 1 correct option' });
+    if ((q.type === 'single_choice' || q.type === 'debug_scenario') && correct !== 1) ctx.addIssue({ code: 'custom', message: 'single_choice needs exactly 1 correct option' });
     if (q.type === 'multiple_select' && correct < 2) ctx.addIssue({ code: 'custom', message: 'multiple_select needs at least 2 correct options' });
     if (q.type === 'multiple_select' && correct === options.length) ctx.addIssue({ code: 'custom', message: 'multiple_select cannot have every option correct' });
   });
@@ -113,6 +124,8 @@ export const lessonFrontMatterSchema = z
     review_status: reviewStatus,
     /** Slug of a setup guide (content/academy/guides) linked from the prerequisites. */
     setup_guide: slug.optional(),
+    /** Competencies this lesson builds (content/academy/competencies.yaml) and which outcomes (0-based) each covers. */
+    competencies: z.array(z.object({ slug, outcomes: z.array(z.number().int().min(0)).min(1) }).strict()).default([]),
     /** Markdown: the author-written key takeaways. */
     summary: nonEmpty,
     /** Markdown: what to do next. */
@@ -125,6 +138,7 @@ export const lessonFrontMatterSchema = z
         questions: z.array(questionSchema).min(1).max(10),
       })
       .strict()
+      .refine((q) => q.questions.some((x) => x.type !== 'explain_why'), { message: 'a quiz needs at least one auto-scored question (explain_why is reflection only)' })
       .optional(),
   })
   .strict();
@@ -150,3 +164,35 @@ export const guideSchema = z
   })
   .strict();
 export type GuideFrontMatter = z.infer<typeof guideSchema>;
+
+/** content/academy/competencies.yaml: each competency maps to a real engineering task (G3). */
+export const competenciesFileSchema = z
+  .object({
+    competencies: z.array(z.object({ slug, title: nonEmpty, job_task: nonEmpty.max(240) }).strict()).min(1),
+  })
+  .strict();
+export type CompetencyDefinition = z.infer<typeof competenciesFileSchema>['competencies'][number];
+
+/** paths/<slug>/capstone.yaml: a client-style brief (G1). The client and company are FICTIONAL and must say so. */
+export const capstoneFileSchema = z
+  .object({
+    title: nonEmpty,
+    level: z.enum(['foundation', 'intermediate', 'advanced']),
+    summary: nonEmpty,
+    brief: z
+      .object({
+        fictional: z.literal(true, { error: 'the client in a brief must be labelled fictional (`fictional: true`)' }),
+        client: nonEmpty,
+        problem: nonEmpty,
+        users: z.array(nonEmpty).min(1),
+        constraints: z.array(nonEmpty).min(1),
+        acceptance_criteria: z.array(nonEmpty).min(1),
+        /** One entry per SDLC stage key. */
+        milestones: z.array(z.object({ stage: stageKey, deliverable: nonEmpty }).strict()).min(1),
+        decision_record_template: nonEmpty,
+        ai_disclosure_template: nonEmpty,
+      })
+      .strict(),
+  })
+  .strict();
+export type CapstoneFile = z.infer<typeof capstoneFileSchema>;

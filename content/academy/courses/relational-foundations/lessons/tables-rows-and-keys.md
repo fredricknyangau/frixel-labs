@@ -19,6 +19,9 @@ summary: |
   - Constraints are checked by PostgreSQL itself, so the rule holds no matter which program writes the data.
 next_step: |
   Next: **Relationships and foreign keys**, where one table points at another and PostgreSQL checks the pointer.
+competencies:
+  - { slug: design-table-keys, outcomes: [0, 1, 2] }
+  - { slug: enforce-rules-in-database, outcomes: [2] }
 quiz:
   pass_mark: 80
   shuffle: true
@@ -74,8 +77,41 @@ quiz:
       explanation: By default UNIQUE does not treat NULLs as duplicates, so many NULLs are allowed. A primary key adds NOT NULL, which is the practical difference.
       section: natural-and-surrogate-keys
       outcomes: [2]
+    - type: debug_scenario
+      prompt: |-
+        A teammate runs this and PostgreSQL accepts both rows without an error:
+
+        ```sql
+        CREATE TABLE learners (id integer, email text);
+        INSERT INTO learners VALUES (1, 'ada@example.com'), (1, 'grace@example.com');
+        ```
+
+        Two different learners now share `id` 1. What is the cause?
+      options:
+        - { text: "`id` has no PRIMARY KEY or UNIQUE constraint, so nothing checks for duplicates", correct: true }
+        - { text: "An `integer` column can never be unique", why: "Integer columns can be primary keys and UNIQUE. The table simply never declared a constraint." }
+        - { text: "The INSERT needed a COMMIT before duplicates are detected", why: "Duplicate checks happen during the INSERT itself, if a constraint exists. A COMMIT only makes the rows visible to others." }
+        - { text: "`email` must be declared before `id` for keys to work", why: "Column order has no effect on constraints." }
+      hint: "Read the CREATE TABLE line again. Which word that makes a rule is missing?"
+      explanation: A constraint is what makes PostgreSQL compare a new row with existing rows. With no PRIMARY KEY or UNIQUE on `id`, nothing does, so both rows are stored. The fix is `id integer PRIMARY KEY`.
+      section: primary-keys
+      outcomes: [1]
+    - type: explain_why
+      prompt: In your own words, why can a UNIQUE column hold many NULLs, and what would you add if the column must always have a value?
+      hint: "What does NULL mean, and can PostgreSQL say that two unknown values are the same?"
+      explanation: NULL means "unknown". Two unknowns are not known to be equal, so UNIQUE does not see them as duplicates and many NULLs are allowed. If a value is required, add NOT NULL (a primary key implies it).
+      section: natural-and-surrogate-keys
+      outcomes: [2]
 ---
 ## The idea: data as tables
+
+::: retrieval Think first
+You keep a list of learners in a spreadsheet. What does each row stand for, and what does each column stand for?
+
+---
+
+Each row is one learner (one record). Each column is one fact you record about every learner, such as an email. A database table is the same idea with stricter rules.
+:::
 
 A relational database stores data in **tables**. A table has named, typed **columns** (for example `id integer`, `email text`) and holds **rows**. Each row is one record: one learner, one course, one payment. Every row has a value for every column, even if that value is `NULL` (meaning "unknown or not applicable").
 
@@ -84,6 +120,10 @@ A **table** is a collection of rows. A **row** is one record. A **column** is on
 :::
 
 Notice what is *not* promised: rows have no built-in order. If you need an order you ask for it with `ORDER BY`.
+
+::: margin Spreadsheet habit
+A spreadsheet row stays where you put it. A table row has no position at all.
+:::
 
 ## Primary keys
 
@@ -108,6 +148,14 @@ A primary key tells you *which* row. It does not tell you where the row is store
 :::
 
 ## Natural and surrogate keys
+
+::: retrieval Think first
+A learner changes their email address. If email is the primary key, what else has to change?
+
+---
+
+Every row in other tables that refers to that email has to change as well. This is why many designs use a meaningless surrogate key and keep the email as a separate UNIQUE column.
+:::
 
 A **natural key** comes from the real world (an email address, a country code). A **surrogate key** is a meaningless identifier the database or application generates (an integer or a UUID). Both can work. Natural keys can change (people change email addresses), which is why many designs use a surrogate primary key and add a **UNIQUE** constraint on the natural value.
 

@@ -205,4 +205,25 @@ export class AssessmentService {
       }),
     };
   }
+
+  /**
+   * explain_why (doc 11 Part 4): the learner writes an explanation; the model answer is then shown and they
+   * self-rate. This is REFLECTION EVIDENCE ONLY: it never touches an attempt, a score or lesson completion.
+   */
+  async reflect(userId: string, courseSlug: string, lessonSlug: string, input: { questionId: string; response: string }) {
+    const { version } = await this.resolve(userId, courseSlug, lessonSlug);
+    const q = await this.prisma.question.findFirst({ where: { id: input.questionId, type: 'explain_why', assessment: { lessonVersionId: version.id } } });
+    if (!q) throw AppError.notFound('Question not found');
+    const response = input.response.trim();
+    if (!response) throw AppError.validation('Write your explanation first', { response: ['required'] });
+    const r = await this.prisma.reflectionResponse.create({ data: { userId, questionId: q.id, response } });
+    return { id: r.id, questionId: q.id, modelAnswerHtml: q.explanationHtml, selfRating: null };
+  }
+
+  async rateReflection(userId: string, id: string, selfRating: 'got_it' | 'partly' | 'not_yet') {
+    const r = await this.prisma.reflectionResponse.findFirst({ where: { id, userId }, include: { question: true } });
+    if (!r) throw AppError.notFound('Reflection not found');
+    await this.prisma.reflectionResponse.update({ where: { id }, data: { selfRating } });
+    return { id, questionId: r.questionId, modelAnswerHtml: r.question.explanationHtml, selfRating };
+  }
 }

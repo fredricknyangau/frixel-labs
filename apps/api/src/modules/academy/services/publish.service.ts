@@ -120,7 +120,8 @@ export class PublishService {
               });
               lessonMap.set(lessonSlug, lessonRow.id);
 
-              const contentHash = sha256(canonical({ fm, body: lesson.body }));
+              // competency links are replaced on every publish (not versioned), so they are left out of the hash
+              const contentHash = sha256(canonical({ fm: { ...fm, competencies: undefined }, body: lesson.body }));
               const rendered = renderer.renderBlock(lesson.body);
               const latest = await this.repo.latestLessonVersion(tx, lessonRow.id);
               if (latest?.contentHash === contentHash) {
@@ -174,6 +175,14 @@ export class PublishService {
           report.courses.push(entry);
         }
 
+        // Competencies (G3): upsert definitions, then replace each lesson's links.
+        const competencyIds = await this.repo.syncCompetencies(tx, [...content.competencies.values()].map((c) => ({ slug: c.slug, title: c.title, jobTask: c.job_task })));
+        for (const [slug, course] of content.courses) {
+          for (const [lessonSlug, lesson] of course.lessons) {
+            await this.repo.replaceLessonCompetencies(tx, lessonIds.get(slug)!.get(lessonSlug)!, lesson.frontMatter.competencies.map((c) => ({ competencyId: competencyIds.get(c.slug)!, outcomes: c.outcomes })));
+          }
+        }
+
         // Pass 2: prerequisites (need every course/lesson id) and paths.
         for (const [slug, course] of content.courses) {
           const ids = lessonIds.get(slug)!;
@@ -199,7 +208,12 @@ export class PublishService {
             ownerName: p.owner,
             reviewerName: p.reviewer,
             reviewStatus: p.review_status,
+            proposedModules: p.proposed_modules as unknown as Prisma.InputJsonValue,
           });
+          const cap = content.capstones.get(p.slug);
+          if (cap) {
+            await this.repo.upsertCapstone(tx, { slug: `${p.slug}-capstone`, pathId: row.id, title: cap.title, brief: cap.summary, level: cap.level, clientBrief: cap.brief as unknown as Prisma.InputJsonValue });
+          }
           await this.repo.replacePathCourses(tx, row.id, p.courses.map((c, i) => ({ courseId: courseIds.get(c.slug)!, position: i + 1, optional: c.optional })));
           report.paths.push(p.slug);
         }

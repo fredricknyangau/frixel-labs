@@ -1,0 +1,27 @@
+# Competencies for the PostgreSQL pilot path (doc 11 G3). Each maps to one real engineering task.
+# Lessons reference these by slug in their front matter (`competencies:`), with the outcomes each one covers.
+competencies:
+  - slug: design-table-keys
+    title: Give every record a reliable identity
+    job_task: Choose primary and unique keys for a new table so duplicate records cannot be stored.
+  - slug: model-relationships
+    title: Model related data across tables
+    job_task: Split a feature's data into related tables and link them with foreign keys and a junction table.
+  - slug: enforce-rules-in-database
+    title: Enforce business rules where the data lives
+    job_task: Design a table so duplicate payments are impossible, whichever service writes to it.
+  - slug: read-constraint-errors
+    title: Read and act on database errors
+    job_task: Turn a constraint-violation error from a production log into the right fix, without silencing the rule.
+  - slug: place-validation
+    title: Decide where validation belongs
+    job_task: Decide which rules the database must enforce and which the application should also check for friendly messages.
+  - slug: ask-precise-questions
+    title: Ask AI tools precise, checkable questions
+    job_task: Write a prompt with enough context and a defined expected result so the answer can be checked.
+  - slug: verify-ai-output
+    title: Verify AI output before trusting it
+    job_task: Check AI-suggested code or SQL against documentation and a test before it reaches a code review.
+  - slug: disclose-ai-use
+    title: Disclose how AI was used
+    job_task: Record in a pull request or decision record which AI tools were used, for what, and what you verified.

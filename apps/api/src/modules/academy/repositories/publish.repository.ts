@@ -179,7 +179,7 @@ export class PublishRepository {
 
   upsertPath(
     tx: DbClient,
-    d: { slug: string; title: string; summary: string; outcome: string; status: string; statusLabel?: string; ownerName: string; reviewerName?: string; reviewStatus: string },
+    d: { slug: string; title: string; summary: string; outcome: string; status: string; statusLabel?: string; ownerName: string; reviewerName?: string; reviewStatus: string; proposedModules: Prisma.InputJsonValue },
   ) {
     const data = {
       title: d.title,
@@ -190,6 +190,7 @@ export class PublishRepository {
       ownerName: d.ownerName,
       reviewerName: d.reviewerName ?? null,
       reviewStatus: d.reviewStatus,
+      proposedModules: d.proposedModules,
     };
     return tx.learningPath.upsert({ where: { slug: d.slug }, create: { slug: d.slug, ...data }, update: data });
   }
@@ -218,5 +219,26 @@ export class PublishRepository {
     return tx.setupGuideVersion.create({
       data: { ...d, reviewerName: d.reviewerName ?? null, lastVerified: d.lastVerified ?? null, gitSha: d.gitSha ?? null },
     });
+  }
+
+  // ----- v2: competencies (G3) and capstone briefs (G1) ---------------------
+  async syncCompetencies(tx: DbClient, defs: { slug: string; title: string; jobTask: string }[]) {
+    const ids = new Map<string, string>();
+    for (const d of defs) {
+      const row = await tx.competency.upsert({ where: { slug: d.slug }, create: d, update: { title: d.title, jobTask: d.jobTask } });
+      ids.set(d.slug, row.id);
+    }
+    return ids;
+  }
+
+  /** Replaces a lesson's competency links. Lessons are mutable rows, so this is a plain replace (idempotent). */
+  async replaceLessonCompetencies(tx: DbClient, lessonId: string, rows: { competencyId: string; outcomes: number[] }[]) {
+    await tx.lessonCompetency.deleteMany({ where: { lessonId } });
+    if (rows.length > 0) await tx.lessonCompetency.createMany({ data: rows.map((r) => ({ lessonId, competencyId: r.competencyId, outcomes: r.outcomes })) });
+  }
+
+  upsertCapstone(tx: DbClient, d: { slug: string; pathId: string; title: string; brief: string; level: string; clientBrief: Prisma.InputJsonValue }) {
+    const { slug, ...data } = d;
+    return tx.capstoneDefinition.upsert({ where: { slug }, create: { slug, ...data }, update: data });
   }
 }

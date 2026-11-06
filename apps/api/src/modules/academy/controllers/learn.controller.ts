@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
+import { RateReflectionDto, ReflectDto } from '../dto/learn.dto.js';
 import { PageQueryDto } from '../dto/page-query.dto.js';
 import { ProgressDto, SubmitAttemptDto } from '../dto/learn.dto.js';
 import { AssessmentService } from '../services/assessment.service.js';
@@ -64,6 +65,18 @@ export class LearnController {
   @Get('courses/:course/lessons/:lesson/assessment/attempts')
   history(@CurrentUser() user: AuthenticatedUser, @Param('course') course: string, @Param('lesson') lesson: string, @Query() q: PageQueryDto) {
     return this.assessments.history(user.userId, course, lesson, q.limit, q.offset);
+  }
+
+  /** explain_why: store the learner's explanation, return the model answer. Never scored. */
+  @Post('courses/:course/lessons/:lesson/assessment/reflections')
+  reflect(@CurrentUser() user: AuthenticatedUser, @Param('course') course: string, @Param('lesson') lesson: string, @Body() body: ReflectDto) {
+    return this.assessments.reflect(user.userId, course, lesson, body);
+  }
+
+  @Post('reflections/:id/rating')
+  @HttpCode(200)
+  rate(@CurrentUser() user: AuthenticatedUser, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: RateReflectionDto) {
+    return this.assessments.rateReflection(user.userId, id, body.selfRating);
   }
 
   /** The learner explicitly asks to see the answers for one of their attempts. Recorded; idempotent. */

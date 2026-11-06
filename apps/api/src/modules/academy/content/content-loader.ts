@@ -3,11 +3,16 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { ZodType } from 'zod';
 import {
+  capstoneFileSchema,
+  competenciesFileSchema,
+  type CapstoneFile,
+  type CompetencyDefinition,
   courseSchema,
   guideSchema,
   type GuideFrontMatter,
   lessonFrontMatterSchema,
   pathSchema,
+  STAGE_KEYS,
   type CourseDefinition,
   type LessonFrontMatter,
   type PathDefinition,
@@ -40,6 +45,9 @@ export interface LoadedGuide {
   file: string;
 }
 export interface LoadedContent {
+  competencies: Map<string, CompetencyDefinition>;
+  /** path slug -> capstone definition */
+  capstones: Map<string, CapstoneFile>;
   paths: PathDefinition[];
   guides: Map<string, LoadedGuide>;
   courses: Map<string, LoadedCourse>;
@@ -97,6 +105,31 @@ export async function loadContent(root: string): Promise<LoadedContent> {
     }
   }
 
+  const capstones = new Map<string, CapstoneFile>();
+  for (const p of paths) {
+    const file = path.join(root, 'paths', p.slug, 'capstone.yaml');
+    let raw: string;
+    try { raw = await readFile(file, 'utf8'); } catch { continue; } // optional
+    try {
+      const def = parseWith(capstoneFileSchema, parseYaml(raw), rel(file), problems);
+      if (def) capstones.set(p.slug, def);
+    } catch (error) { problems.push(`${rel(file)}: ${(error as Error).message}`); }
+  }
+
+  const competencies = new Map<string, CompetencyDefinition>();
+  const compFile = path.join(root, 'competencies.yaml');
+  let compRaw: string | undefined;
+  try { compRaw = await readFile(compFile, 'utf8'); } catch { /* optional: without it lessons need no competencies */ }
+  if (compRaw !== undefined) {
+    try {
+      const parsed = parseWith(competenciesFileSchema, parseYaml(compRaw), rel(compFile), problems);
+      for (const c of parsed?.competencies ?? []) {
+        if (competencies.has(c.slug)) problems.push(`${rel(compFile)}: duplicate competency "${c.slug}"`);
+        competencies.set(c.slug, c);
+      }
+    } catch (error) { problems.push(`${rel(compFile)}: ${(error as Error).message}`); }
+  }
+
   const courses = new Map<string, LoadedCourse>();
   for (const dir of await readDirs(path.join(root, 'courses'))) {
     const courseFile = path.join(root, 'courses', dir, 'course.yaml');
@@ -144,9 +177,9 @@ export async function loadContent(root: string): Promise<LoadedContent> {
     }
   }
 
-  validateCrossReferences({ paths, courses, guides }, problems);
+  validateCrossReferences({ paths, courses, guides, competencies, capstones }, problems);
   if (problems.length > 0) throw new ContentValidationError(problems);
-  return { paths, courses, guides };
+  return { paths, courses, guides, competencies, capstones };
 }
 
 /** Rules that span files. Quiz `section` ids are checked after rendering (see publisher). */
@@ -155,6 +188,12 @@ function validateCrossReferences(content: LoadedContent, problems: string[]): vo
     for (const c of p.courses) {
       if (!content.courses.has(c.slug)) problems.push(`path ${p.slug}: unknown course "${c.slug}"`);
     }
+  }
+
+  for (const [pathSlug, cap] of content.capstones) {
+    const stages = cap.brief.milestones.map((m) => m.stage);
+    if (new Set(stages).size !== stages.length) problems.push(`path ${pathSlug} capstone: a stage has two milestones`);
+    if (stages.length !== STAGE_KEYS.length) problems.push(`path ${pathSlug} capstone: milestones must cover all ${STAGE_KEYS.length} SDLC stages (${STAGE_KEYS.join(', ')})`);
   }
 
   for (const [courseSlug, course] of content.courses) {
@@ -184,6 +223,20 @@ function validateCrossReferences(content: LoadedContent, problems: string[]): vo
         for (const o of q.outcomes) {
           if (o >= outcomeCount) problems.push(`${lesson.file}: question ${i + 1} maps to outcome ${o}, but the lesson has ${outcomeCount} outcomes`);
         }
+      }
+      // Competencies (G3): when a competency file exists, every lesson outcome maps to at least one known competency.
+      if (content.competencies.size > 0) {
+        const mapped = new Set<number>();
+        for (const c of lesson.frontMatter.competencies) {
+          if (!content.competencies.has(c.slug)) problems.push(`${lesson.file}: unknown competency "${c.slug}"`);
+          for (const o of c.outcomes) {
+            if (o >= outcomeCount) problems.push(`${lesson.file}: competency "${c.slug}" maps to outcome ${o}, but the lesson has ${outcomeCount} outcomes`);
+            mapped.add(o);
+          }
+        }
+        for (let i = 0; i < outcomeCount; i++) if (!mapped.has(i)) problems.push(`${lesson.file}: outcome ${i} ("${lesson.frontMatter.outcomes[i]}") maps to no competency`);
+      } else if (lesson.frontMatter.competencies.length > 0) {
+        problems.push(`${lesson.file}: lists competencies but content/academy/competencies.yaml does not exist`);
       }
       // every outcome should be checked by at least one question (docs 03 §8)
       if (lesson.frontMatter.quiz) {

@@ -17,22 +17,24 @@
 // ---------------------------------------------------------------------------
 
 model LearningPath {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  slug         String   @unique
-  title        String
-  summary      String
+  id              String   @id @default(uuid(7)) @db.Uuid
+  slug            String   @unique
+  title           String
+  summary         String
   /// The outcome a learner should be able to demonstrate (docs 01 §3).
-  outcome      String
+  outcome         String
   /// Honest status label shown in the UI, for example "Proposed pilot".
-  statusLabel  String?  @map("status_label")
+  statusLabel     String?  @map("status_label")
+  /// [{ title, outcomes[] }]: modules planned but not written yet (outcomes only, no bodies). Labelled "Proposed" in the UI.
+  proposedModules Json     @default("[]") @map("proposed_modules")
   /// CHECK (status IN ('draft','in_review','published','retired'))
-  status       String   @default("draft")
-  ownerName    String   @map("owner_name")
-  reviewerName String?  @map("reviewer_name")
+  status          String   @default("draft")
+  ownerName       String   @map("owner_name")
+  reviewerName    String?  @map("reviewer_name")
   /// CHECK (review_status IN ('draft','in_review','approved'))
-  reviewStatus String   @default("draft") @map("review_status")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  reviewStatus    String   @default("draft") @map("review_status")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   courses   PathCourse[]
   capstones CapstoneDefinition[]

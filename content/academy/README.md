@@ -75,6 +75,23 @@ quiz:                            # optional
       section: heading-id
       outcomes: [0]
 ---
+## Academy v2 additions (doc 11)
+
+**`competencies.yaml`** (content root): `competencies: [{ slug, title, job_task }]`. `job_task` is one sentence describing the real engineering task. When this file exists, every lesson must list `competencies: [{ slug, outcomes: [<0-based outcome indexes>] }]` and **every outcome must map to at least one competency** (publish fails otherwise). Competency links are replaced on each publish and are not part of a lesson's content hash.
+
+**New question types** (in addition to `single_choice`, `multiple_select`, `true_false`):
+
+- `debug_scenario`: put a code snippet (fenced block) and a "what's the cause?" in `prompt`; give 3-6 `options` with exactly one `correct`. Scored exactly like `single_choice`.
+- `explain_why`: free text. **Never auto-scored**: no `options`, no `answer`. `explanation` is the model answer, shown after the learner writes their own, who then self-rates. Stored as reflection evidence, never as correctness. A quiz needs at least one auto-scored question.
+
+Every question needs a `hint`; every **wrong option** needs `why` (the misconception behind it); `true_false` needs `feedback_true` or `feedback_false` for the wrong choice. The pilot-content test fails if any is missing.
+
+**`paths/<slug>/path.yaml`** may add `proposed_modules: [{ title, outcomes: [..] }]`: modules planned but not written (outcomes only, no bodies), shown as "Proposed".
+
+**`paths/<slug>/capstone.yaml`**: the client-style brief (`title`, `level`, `summary`, `brief: { fictional: true, client, problem, users, constraints, acceptance_criteria, milestones[8 stages], decision_record_template, ai_disclosure_template }`). `fictional: true` is required and the client must be clearly fictional. Published into `capstone_definitions.client_brief`.
+
+**Pricing:** the Academy is free during the pilot. Content must not mention prices, payments or plans.
+
 ## Heading text becomes the id `heading-text`
 
 Body in Markdown.

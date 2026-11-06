@@ -18,6 +18,10 @@ summary: |
   - Application validation gives friendly messages; database constraints give the guarantee. Use both.
 next_step: |
   That completes the first module. Next course (not yet written): **querying data with SQL**.
+competencies:
+  - { slug: enforce-rules-in-database, outcomes: [0] }
+  - { slug: read-constraint-errors, outcomes: [1] }
+  - { slug: place-validation, outcomes: [2] }
 quiz:
   pass_mark: 80
   shuffle: true
@@ -72,12 +76,53 @@ quiz:
       explanation: A plain UNIQUE on title would also forbid duplicate drafts. A partial unique index applies the rule only to rows matching the WHERE condition.
       section: beyond-column-constraints
       outcomes: [0]
+    - type: debug_scenario
+      prompt: |-
+        The rule is "minutes must be greater than zero", yet a row with no minutes was accepted:
+
+        ```sql
+        CREATE TABLE lessons (
+          id                integer PRIMARY KEY,
+          title             text NOT NULL,
+          estimated_minutes integer CHECK (estimated_minutes > 0)
+        );
+        INSERT INTO lessons VALUES (1, 'Untimed', NULL);
+        ```
+
+        The INSERT succeeds. What is the cause?
+      options:
+        - { text: "A CHECK accepts NULL (unknown), and the column was not declared NOT NULL", correct: true }
+        - { text: "CHECK constraints are only enforced on UPDATE", why: "CHECK constraints run on both INSERT and UPDATE." }
+        - { text: "`NULL > 0` is true", why: "`NULL > 0` is unknown, not true. A CHECK rejects only a false result, so unknown passes." }
+        - { text: "The table needs an index on `estimated_minutes`", why: "Indexes speed up lookups. They do not decide whether a row is accepted." }
+      hint: "What does `NULL > 0` evaluate to, and what does CHECK do with that result?"
+      explanation: A CHECK rejects a row only when its condition is false. `NULL > 0` is unknown, so the row passes. Add `NOT NULL` to the column when a value is required.
+      section: the-constraint-toolbox
+      outcomes: [0, 1]
+    - type: explain_why
+      prompt: Explain why a database constraint complements application validation instead of replacing it.
+      hint: "Who gives the friendly message, and who guarantees the rule when the app is not the only writer?"
+      explanation: Application validation gives fast, friendly messages. The database constraint gives the guarantee, because every writer (other services, scripts, manual fixes, racing requests) goes through it. Use both, and treat the database as the source of truth.
+      section: why-enforce-rules-in-the-database
+      outcomes: [2]
 ---
 ## Why enforce rules in the database
+
+::: retrieval Think first
+Your API already checks that an email looks valid. Name one way bad data could still reach the table.
+
+---
+
+A second service, a script, a manual fix in psql, a bug, or two requests racing each other can all write without going through that check. A constraint is checked on every write.
+:::
 
 Your application probably validates input already. Why also teach the database the rules? Because the application is not the only writer, and it is not always right. A second service, a migration script, a manual fix in `psql`, a bug, or two requests racing each other can all put bad data in. A **constraint** is a rule PostgreSQL checks on *every* write, from *every* client, as part of the same operation. It is the last line of defence and the only one that cannot be bypassed by forgetting to call a function.
 
 Application validation is still useful: it produces friendly messages. Use both, and treat the database as the source of truth.
+
+::: margin Both, not either
+The app says "that email is taken, try another". The database makes sure it can never be taken twice.
+:::
 
 ## The constraint toolbox
 
@@ -103,6 +148,14 @@ A `CHECK` rejects a row only when its condition is **false**. If an input is NUL
 :::
 
 ## Beyond column constraints
+
+::: retrieval Think first
+Only one lesson per course may be marked `published`, but any number can be drafts. Can a plain UNIQUE constraint on the status column express that?
+
+---
+
+No: it would allow only one draft too. A partial unique index applies uniqueness only to rows that match a WHERE condition.
+:::
 
 Sometimes a rule applies to only some rows. A **partial unique index** is a unique index with a `WHERE` clause: uniqueness is enforced only among the rows that match. (It is created with `CREATE UNIQUE INDEX`, not as a column constraint.)
 
