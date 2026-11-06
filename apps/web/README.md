@@ -33,15 +33,15 @@ Both URLs are validated at startup (absolute http(s), origin only, different hos
 docker compose up -d && (cd ../api && npm run build && npm run start:dev)   # API on :4000
 cp .env.example .env.local
 npm run dev
-# company site  http://localhost:3000
+# company site  http://site.localhost:3000   (see the dev-only quirk below)
 # Academy       http://academy.localhost:3000   (*.localhost resolves to 127.0.0.1 in Chromium and Firefox)
 ```
 
-Safari may not resolve `academy.localhost`; add `127.0.0.1 academy.localhost` to `/etc/hosts`. Also start the API with `ALLOWED_ORIGINS=http://localhost:3000,http://academy.localhost:3000` (see `apps/api/.env.example`).
+Safari may not resolve `academy.localhost`; add `127.0.0.1 academy.localhost` to `/etc/hosts`. Also start the API with `ALLOWED_ORIGINS=http://site.localhost:3000,http://academy.localhost:3000` (see `apps/api/.env.example`).
 
-### Known dev-only quirk (Next redirect relativization)
+### Known dev-only quirk (company site on `localhost`)
 
-Next turns a redirect into a *relative* one when the target host equals the host the Next server itself is bound to (`localhost:3000` by default). If the company site is `http://localhost:3000`, the Academy -> company redirects (`academy.localhost:3000/services`) therefore loop **in local dev/start**. Redirects *to* the Academy host and everything in production (distinct public hostnames) are unaffected. To exercise every redirect locally, give the company site its own hostname:
+Next's server rewrites a redirect `Location` to a *relative* URL when the target host equals the host the Next server itself is bound to (`localhost:3000` by default), even with `skipProxyUrlNormalize` (which `next.config.ts` sets for the adapter layer; without it the redirects looped on `next` 16.4.5 even with distinct hosts). So with `NEXT_PUBLIC_SITE_URL=http://localhost:3000` (the code default), Academy -> company redirects (`academy.localhost:3000/services`) loop **in local dev/start**. Redirects *to* the Academy host and everything in production (distinct public hostnames) are unaffected. For local work give the company site its own hostname (this is what `.env.example` recommends):
 
 ```bash
 NEXT_PUBLIC_SITE_URL=http://site.localhost:3000 NEXT_PUBLIC_ACADEMY_URL=http://academy.localhost:3000 npm run dev
