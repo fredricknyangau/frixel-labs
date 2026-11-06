@@ -1,4 +1,4 @@
-import { Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Caveat, Inter, Instrument_Serif, JetBrains_Mono, Kalam } from "next/font/google";
 
 /** Fonts shared by both root layouts (the company site and the Academy). */
 export const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -16,3 +16,9 @@ export const instrumentSerif = Instrument_Serif({
 export const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], display: "swap" });
 
 export const fontVariables = `${inter.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`;
+
+// Academy handwriting fonts: Academy layout ONLY (approved exception, .claude/rules/frontend.md).
+// Kalam = lesson body and quiz text; Caveat = titles, margin notes, sticky notes, journal.
+export const kalam = Kalam({ variable: "--font-kalam", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
+export const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: ["500", "700"], display: "swap" });
+export const academyFontVariables = `${fontVariables} ${kalam.variable} ${caveat.variable}`;

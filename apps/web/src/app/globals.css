@@ -430,3 +430,41 @@ body {
 .section-listen:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 [data-reading="plain"] .lesson-prose .retrieval { background: none; }
 [data-reading="plain"] .nb-grid, [data-reading="plain"] .nb-ruled { background-image: none; }
+
+/* ---------------------------------------------------------------------------
+   Academy v2 "engineering notebook" (doc 11 §4). Scoped to .study so nothing leaks to the company site.
+   Fonts: Kalam body, Caveat titles/notes (approved exception), Inter UI, JetBrains Mono code.
+   --------------------------------------------------------------------------- */
+.study { --paper: #F4F0E4; --rule: #C7D3EC; --ink: #1F2A5C; --ink-soft: #4A5585; --margin: #E7A3A3; --note: #B4361F; --code-bg: rgba(31,42,92,.08); --card: #FBF8EE; }
+.study[data-paper="graph"] { --paper: #121212; --rule: rgba(255,255,255,.045); --ink: #F5F5F0; --ink-soft: #A8ADA4; --margin: rgba(198,241,21,.35); --note: #C6F115; --code-bg: #1E1E1E; --card: #171717; }
+.study .hand { font-family: var(--font-caveat), "Comic Sans MS", cursive; }
+.study .ink { font-family: var(--font-kalam), "Comic Sans MS", cursive; }
+.study[data-plain="true"] .hand, .study[data-plain="true"] .ink { font-family: var(--font-inter), sans-serif; }
+.paper { color: var(--ink); background-color: var(--paper); border-radius: 14px; position: relative; }
+.paper-ruled { background-image: linear-gradient(transparent 31px, var(--rule) 32px); background-size: 100% 32px; }
+.study[data-paper="graph"] .paper-ruled { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 24px 24px; }
+.study[data-plain="true"] .paper, .study[data-plain="true"] .paper-ruled { background-image: none; }
+.paper-margin::before { content: ""; position: absolute; left: 2.25rem; top: 0; bottom: 0; width: 2px; background: var(--margin); }
+@media (min-width: 640px) { .paper-margin::before { left: 3.5rem; } }
+.paper-margin { padding-left: 3rem; }
+@media (min-width: 640px) { .paper-margin { padding-left: 4.75rem; } }
+.study .hl { background: linear-gradient(transparent 52%, rgba(198,241,21,.7) 52%, rgba(198,241,21,.7) 88%, transparent 88%); padding: 0 3px; }
+.study .ink-body { font-family: var(--font-kalam), cursive; font-size: 1.1875rem; line-height: 32px; color: var(--ink); }
+.study[data-plain="true"] .ink-body { font-family: var(--font-inter), sans-serif; font-size: 1rem; line-height: 1.7; }
+.study .note-red { color: var(--note); }
+.study .sticky { background: #F7F3A6; color: #23295A; transform: rotate(-1deg); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.study[data-plain="true"] .sticky { transform: none; }
+.study .btn-pill { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 999px; padding: 0 1.1rem; font: 600 0.875rem var(--font-inter), sans-serif; border: 1px solid #2A2A2A; background: #141414; color: #F5F5F0; cursor: pointer; }
+.study .btn-pill:hover { border-color: #555; }
+.study .btn-lime { background: #C6F115; color: #0A0A0A; border-color: #C6F115; }
+.study .chip { display: inline-flex; min-height: 44px; align-items: center; border-radius: 999px; padding: 0 1rem; font: 500 0.875rem var(--font-inter), sans-serif; border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink); cursor: pointer; }
+.study .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.study .chip-lime[aria-pressed="true"] { background: #C6F115; color: #0A0A0A; border-color: #C6F115; }
+.study :focus-visible { outline: 2px solid #C6F115; outline-offset: 2px; }
+.study .paper :focus-visible { outline-color: var(--ink); }
+.study textarea.hand-input { width: 100%; resize: none; background: transparent; border: 0; color: var(--ink); line-height: 32px; padding: 0; }
+.map-view[data-view="auto"] .map-graph { display: none; }
+@media (min-width: 480px) { .map-view[data-view="auto"] .map-graph { display: block; } .map-view[data-view="auto"] .map-list { display: none; } }
+.map-view[data-view="map"] .map-list { display: none; }
+.map-view[data-view="list"] .map-graph { display: none; }
+@media (prefers-reduced-motion: reduce) { .study * { animation: none !important; transition: none !important; } }

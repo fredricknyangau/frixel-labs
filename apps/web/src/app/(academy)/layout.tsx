@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/shared/motion/motion-provider";
 import { academyUrl, siteUrl } from "@/config/hosts";
-import { fontVariables } from "@/lib/fonts";
+import { academyFontVariables } from "@/lib/fonts";
 import "../globals.css";
 
 /**
@@ -34,7 +34,7 @@ const academyJsonLd = {
 
 export default function AcademyRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={fontVariables}>
+    <html lang="en" data-scroll-behavior="smooth" className={academyFontVariables}>
       <body className="flex min-h-screen flex-col bg-canvas font-sans text-text-primary antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(academyJsonLd).replace(/</g, "\\u003c") }} />
         <MotionProvider>{children}</MotionProvider>

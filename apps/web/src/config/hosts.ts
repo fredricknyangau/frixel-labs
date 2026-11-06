@@ -52,7 +52,7 @@ function parseOrigin(name: string, value: string): URL {
 }
 
 /** Paths the Academy owns publicly. Everything else (learn, login, invite) already has its final path. */
-const PUBLIC_PREFIXES = ["/paths", "/courses", "/request-access", "/privacy", "/sitemap.xml", "/robots.txt"];
+const PUBLIC_PREFIXES = ["/paths", "/courses", "/request-access", "/privacy", "/outcomes", "/p", "/sitemap.xml", "/robots.txt"];
 export function isAcademyPublic(path: string): boolean {
   const p = path.split(/[?#]/)[0] ?? "/";
   return p === "/" || PUBLIC_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
