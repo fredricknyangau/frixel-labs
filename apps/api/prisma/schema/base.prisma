@@ -1,0 +1,24 @@
+// Prisma multi-file schema (ADR-0012): every *.prisma file in this directory
+// is merged. Shared config lives here; each domain owns its own file.
+//
+//   base.prisma      generator + datasource            (this file)
+//   identity.prisma  models in the Postgres schema `identity`
+//   academy.prisma   models in the Postgres schema `academy`
+
+generator client {
+  provider = "prisma-client"
+  // The path is relative to this schema DIRECTORY. The client is generated
+  // into src/ (and git-ignored) so it is compiled with the app.
+  output                 = "../../src/generated/prisma"
+  // The API is an ES-module project (NestJS 12), so imports need `.js`.
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma "multiSchema": each domain maps to its own Postgres schema so
+  // ownership is visible in the database itself (docs 08 §8, Option B).
+  schemas = ["identity", "academy"]
+}

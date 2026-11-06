@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/dist
+.git
+.claude
+.agents
+.handoff-reference
+.tmp-components
+.temp-repair
+*.tar.gz
+**/.env
+**/.env.*
+!**/.env.example
+docs

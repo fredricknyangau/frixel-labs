@@ -1,0 +1,31 @@
+# Local development PostgreSQL for apps/api (ADR-0005, ADR-0012).
+#
+# - Bound to 127.0.0.1 only: the database is never exposed to the network.
+# - Host port 5433 (not 5432) so it does not clash with a Postgres you may
+#   already run locally. Override with FRIXEL_PG_PORT.
+# - One server, two databases: `frixel_academy` (development) and
+#   `frixel_academy_test` (created by apps/api/docker/initdb/01-create-test-db.sql
+#   on FIRST start of an empty volume only).
+# - The credentials below are throwaway LOCAL-DEV values, not secrets.
+#   Production credentials never live in this repository.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: frixel
+      POSTGRES_PASSWORD: frixel_dev_only
+      POSTGRES_DB: frixel_academy
+    ports:
+      - "127.0.0.1:${FRIXEL_PG_PORT:-5433}:5432"
+    volumes:
+      - frixel_pgdata:/var/lib/postgresql/data
+      - ./apps/api/docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U frixel -d frixel_academy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  frixel_pgdata:

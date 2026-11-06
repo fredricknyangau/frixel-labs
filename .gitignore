@@ -67,3 +67,6 @@ Thumbs.db
 docs/.obsidian/*
 docs/.obsidian/workspace.json
 docs/.obsidian/workspace-mobile.json
+
+# apps/api generated Prisma client and build output
+apps/api/src/generated/
