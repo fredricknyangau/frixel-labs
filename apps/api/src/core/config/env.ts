@@ -31,6 +31,8 @@ export const envSchema = z.object({
   INVITE_BASE_URL: z.url().optional(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().min(1).max(10_000).default(20),
+  /** Salt for the SHA-256 of client IPs in access requests (rate limiting only, ADR-0017). Set a long random value in production. */
+  ACCESS_REQUEST_IP_SALT: z.string().min(16).optional(),
   SESSION_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).default('frixel_session'),
 });
 

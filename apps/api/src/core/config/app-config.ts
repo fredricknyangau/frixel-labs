@@ -22,6 +22,7 @@ export class AppConfig {
   get databaseUrl() { return this.config.get('DATABASE_URL', { infer: true }); }
   get allowedOrigins(): string[] { return this.config.get('ALLOWED_ORIGINS', { infer: true }); }
   get inviteBaseUrl(): string { return this.config.get('INVITE_BASE_URL', { infer: true }) ?? this.allowedOrigins[0]!; }
+  get accessRequestIpSalt(): string { return this.config.get('ACCESS_REQUEST_IP_SALT', { infer: true }) ?? 'frixel-academy-dev-ip-salt'; }
   get trustProxyHops() { return this.config.get('TRUST_PROXY_HOPS', { infer: true }); }
   get authThrottleLimit() { return this.config.get('AUTH_THROTTLE_LIMIT', { infer: true }); }
   get sessionCookieName() { return this.config.get('SESSION_COOKIE_NAME', { infer: true }); }

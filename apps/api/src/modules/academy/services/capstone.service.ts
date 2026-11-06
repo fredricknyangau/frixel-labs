@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
@@ -30,7 +31,7 @@ export class CapstoneService {
       include: { milestones: { orderBy: { stage: 'asc' }, include: { submissions: latestSubmission } } },
     });
     return {
-      definition: { slug: def.slug, title: def.title, brief: def.brief, level: def.level },
+      definition: { slug: def.slug, title: def.title, brief: def.brief, level: def.level, clientBrief: def.clientBrief },
       stages: STAGES.map((s) => ({ ...s })),
       project: project && {
         id: project.id, title: project.title, summary: project.summary,
@@ -131,4 +132,81 @@ export class CapstoneService {
       review: s.review && { reviewer: s.review.reviewer, decision: s.review.decision, scores: s.review.scores as Record<string, number>, feedback: s.review.feedback, reviewedAt: s.review.createdAt.toISOString() },
     };
   }
+
+  // ----- v2: decision records (G7), AI-use disclosure (G8), defence (G1/G7) ------
+  private async requireProject(userId: string, slug: string) {
+    const def = await this.requireDefinition(userId, slug);
+    const project = await this.prisma.learnerProject.findUnique({ where: { userId_definitionId: { userId, definitionId: def.id } } });
+    if (!project) throw AppError.notFound('Start your project first');
+    return project;
+  }
+
+  async decisionRecords(userId: string, slug: string) {
+    const project = await this.requireProject(userId, slug);
+    const rows = await this.prisma.decisionRecord.findMany({ where: { projectId: project.id }, orderBy: [{ recordKey: 'asc' }, { version: 'desc' }] });
+    const latest = new Map<string, (typeof rows)[number] & { versions: number }>();
+    for (const r of rows) { const cur = latest.get(r.recordKey); if (cur) cur.versions += 1; else latest.set(r.recordKey, { ...r, versions: 1 }); }
+    return { items: [...latest.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map((r) => this.recordView(r, r.versions)) };
+  }
+
+  async createDecisionRecord(userId: string, slug: string, input: DecisionInput) {
+    const project = await this.requireProject(userId, slug);
+    const r = await this.prisma.decisionRecord.create({ data: { projectId: project.id, recordKey: randomUUID(), version: 1, ...trimAll(input) } });
+    return this.recordView(r, 1);
+  }
+
+  /** Editing never overwrites: it writes version n+1 (versions are immutable). */
+  async reviseDecisionRecord(userId: string, slug: string, recordKey: string, input: DecisionInput) {
+    const project = await this.requireProject(userId, slug);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM academy.learner_projects WHERE id = ${project.id}::uuid FOR UPDATE`; // serialise concurrent edits
+      const current = await tx.decisionRecord.findFirst({ where: { recordKey, projectId: project.id }, orderBy: { version: 'desc' } });
+      if (!current) throw AppError.notFound('Decision record not found');
+      const r = await tx.decisionRecord.create({ data: { projectId: project.id, recordKey, version: current.version + 1, ...trimAll(input) } });
+      return this.recordView(r, r.version);
+    });
+  }
+
+  async decisionRecordHistory(userId: string, slug: string, recordKey: string) {
+    const project = await this.requireProject(userId, slug);
+    const rows = await this.prisma.decisionRecord.findMany({ where: { recordKey, projectId: project.id }, orderBy: { version: 'desc' } });
+    if (rows.length === 0) throw AppError.notFound('Decision record not found');
+    return { items: rows.map((r) => this.recordView(r, rows.length)) };
+  }
+
+  async aiDisclosure(userId: string, slug: string) {
+    const project = await this.requireProject(userId, slug);
+    const d = await this.prisma.aiUseDisclosure.findUnique({ where: { projectId: project.id } });
+    return { disclosure: d && { toolsUsed: d.toolsUsed, usedFor: d.usedFor, verified: d.verified, updatedAt: d.updatedAt.toISOString() } };
+  }
+
+  async putAiDisclosure(userId: string, slug: string, input: { toolsUsed: string; usedFor: string; verified: string }) {
+    const project = await this.requireProject(userId, slug);
+    const data = trimAll(input);
+    await this.prisma.aiUseDisclosure.upsert({ where: { projectId: project.id }, create: { projectId: project.id, ...data }, update: data });
+    return this.aiDisclosure(userId, slug);
+  }
+
+  async defenses(userId: string, slug: string) {
+    const project = await this.requireProject(userId, slug);
+    const rows = await this.prisma.capstoneDefense.findMany({ where: { projectId: project.id }, orderBy: { createdAt: 'desc' } });
+    return { items: rows.map((d) => ({ id: d.id, format: d.format, outcome: d.outcome, reviewerQuestions: d.reviewerQuestions, changeTaskResult: d.changeTaskResult, notes: d.notes, createdAt: d.createdAt.toISOString() })) };
+  }
+
+  /** Reviewer side (CLI). Records the defence outcome; append-only. */
+  async recordDefense(input: { projectId: string; format: string; recordingUrl?: string; questions: string[]; changeTaskResult: string; outcome: string; notes?: string; reviewer: string }) {
+    if (!['live', 'recorded'].includes(input.format)) throw AppError.validation('format must be live or recorded');
+    if (!['passed', 'revisit'].includes(input.outcome)) throw AppError.validation('outcome must be passed or revisit');
+    if (input.format === 'recorded' && !input.recordingUrl) throw AppError.validation('a recorded defence needs a recording URL');
+    if (input.recordingUrl && linkProblems([input.recordingUrl]).length > 0) throw AppError.validation('recording URL must be an https link');
+    if (!(await this.prisma.learnerProject.findUnique({ where: { id: input.projectId } }))) throw AppError.notFound('Project not found');
+    return this.prisma.capstoneDefense.create({ data: { projectId: input.projectId, format: input.format, recordingUrl: input.recordingUrl ?? null, reviewerQuestions: input.questions, changeTaskResult: input.changeTaskResult, outcome: input.outcome, notes: input.notes ?? '', reviewer: input.reviewer } });
+  }
+
+  private recordView(r: { recordKey: string; version: number; title: string; context: string; options: string; decision: string; consequences: string; createdAt: Date }, versions: number) {
+    return { id: r.recordKey, version: r.version, versions, title: r.title, context: r.context, options: r.options, decision: r.decision, consequences: r.consequences, createdAt: r.createdAt.toISOString() };
+  }
 }
+
+export interface DecisionInput { title: string; context: string; options: string; decision: string; consequences: string }
+const trimAll = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v).trim()])) as T;

@@ -20,6 +20,11 @@ import { PreferencesService } from './services/study/preferences.service.js';
 import { ReviewService } from './services/study/review.service.js';
 import { SessionService } from './services/study/session.service.js';
 import { SetupService, WeekService } from './services/study/setup-week.service.js';
+import { PublicController } from './controllers/public.controller.js';
+import { PortfolioController } from './controllers/portfolio.controller.js';
+import { AccessRequestService } from './services/access-request.service.js';
+import { OutcomesService } from './services/outcomes.service.js';
+import { PortfolioService } from './services/portfolio.service.js';
 import { PublishService } from './services/publish.service.js';
 
 /**
@@ -29,7 +34,7 @@ import { PublishService } from './services/publish.service.js';
  */
 @Module({
   imports: [IdentityModule],
-  controllers: [CatalogueController, LearnController, CapstoneController, StudyController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService],
+  controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, AccessRequestService, OutcomesService, PortfolioService],
 })
 export class AcademyModule {}

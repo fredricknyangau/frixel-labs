@@ -119,3 +119,43 @@ export const reviewSubmission: CliCommand = {
     console.log(`Recorded review ${review.id}: ${review.decision}.`);
   },
 };
+
+import { AccessRequestService } from '../../modules/academy/services/access-request.service.js';
+
+export const listAccessRequests: CliCommand = {
+  name: 'list-access-requests',
+  summary: 'List stored access requests (newest first)',
+  usage: 'list-access-requests',
+  async run({ app }) {
+    const rows = await app.get(AccessRequestService).list();
+    if (rows.length === 0) return console.log('No access requests.');
+    for (const r of rows) console.log(`${r.createdAt.toISOString()}  ${r.name} <${r.email}>  course=${r.courseSlug ?? '-'}  ${r.experienceLevel}, ${r.hoursPerWeek} h/week, ${r.device}\n  ${r.motivation}\n`);
+  },
+};
+
+export const exportAccessRequests: CliCommand = {
+  name: 'export-access-requests',
+  summary: 'Print access requests as CSV (the IP hash is never exported)',
+  usage: 'export-access-requests > requests.csv',
+  async run({ app }) {
+    process.stdout.write(await app.get(AccessRequestService).exportCsv());
+  },
+};
+
+export const recordDefense: CliCommand = {
+  name: 'record-defense',
+  summary: 'Record a capstone defence (live or recorded)',
+  usage: `record-defense --project <projectId> --format <live|recorded> [--recording <https url>] --questions '["Why...?"]' --change-task "..." --outcome <passed|revisit> [--notes "..."]`,
+  async run({ app, options }) {
+    const ctx = { app, options };
+    let questions: unknown;
+    try { questions = JSON.parse(requireOption(ctx, 'questions')); } catch { throw new CliUsageError('--questions must be a JSON array of strings'); }
+    if (!Array.isArray(questions) || questions.some((q) => typeof q !== 'string')) throw new CliUsageError('--questions must be a JSON array of strings');
+    const d = await app.get(CapstoneService).recordDefense({
+      projectId: requireOption(ctx, 'project'), format: requireOption(ctx, 'format'), recordingUrl: typeof options.recording === 'string' ? options.recording : undefined,
+      questions: questions as string[], changeTaskResult: requireOption(ctx, 'change-task'), outcome: requireOption(ctx, 'outcome'),
+      notes: typeof options.notes === 'string' ? options.notes : undefined, reviewer: `cli:${process.env.USER ?? 'unknown'}`,
+    });
+    console.log(`Recorded defence ${d.id}: ${d.outcome}.`);
+  },
+};
