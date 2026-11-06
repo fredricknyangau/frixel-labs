@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { ContentValidationError } from '../../modules/academy/content/content-loader.js';
 import { PublishService } from '../../modules/academy/services/publish.service.js';
-import type { CliCommand } from '../types.js';
+import { InviteService } from '../../modules/identity/services/invite.service.js';
+import { AccessAdminService } from '../../modules/academy/services/access-admin.service.js';
+import { CliUsageError, requireOption, type CliCommand } from '../types.js';
 
 /** Default: <repo>/content/academy, assuming the CLI runs from apps/api. */
 const defaultContentDir = () => path.resolve(process.cwd(), '../../content/academy');
@@ -45,3 +47,34 @@ export const publishContent: CliCommand = {
     }
   },
 };
+
+export const grantAccess: CliCommand = {
+  name: 'grant-access',
+  summary: 'Give a user access to a course (enrolment). Re-granting reactivates a revoked enrolment',
+  usage: 'grant-access --email <address> --course <course-slug>',
+  async run({ app, options }) {
+    const { userId, courseSlug } = await resolveTarget(app, options);
+    await app.get(AccessAdminService).grant(userId, courseSlug, `cli:${process.env.USER ?? 'unknown'}`);
+    console.log(`Granted access to "${courseSlug}".`);
+  },
+};
+
+export const revokeAccess: CliCommand = {
+  name: 'revoke-access',
+  summary: 'Revoke a user\'s access to a course (progress is kept)',
+  usage: 'revoke-access --email <address> --course <course-slug>',
+  async run({ app, options }) {
+    const { userId, courseSlug } = await resolveTarget(app, options);
+    const n = await app.get(AccessAdminService).revoke(userId, courseSlug);
+    console.log(n > 0 ? `Revoked access to "${courseSlug}".` : 'No active enrolment to revoke.');
+  },
+};
+
+async function resolveTarget(app: import('@nestjs/common').INestApplicationContext, options: Record<string, string | boolean | undefined>) {
+  const email = requireOption({ app, options }, 'email');
+  const courseSlug = requireOption({ app, options }, 'course');
+  // The CLI is the composition layer: it asks IDENTITY for the user id, then hands only the id to Academy.
+  const userId = await app.get(InviteService).findUserIdByEmail(email);
+  if (!userId) throw new CliUsageError(`No user with e-mail ${email}`);
+  return { userId, courseSlug };
+}

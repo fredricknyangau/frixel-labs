@@ -305,3 +305,63 @@ body {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------------
+   Learner reader (/learn). Inter + JetBrains Mono only (no serif here).
+   Notebook feel comes from layout, a faint ruled grid, bracket callouts and
+   SVG linework; all text stays real, selectable text.
+   ------------------------------------------------------------------------ */
+.reader-surface {
+  background-color: var(--color-surface-1);
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+/* "Plain reading": a calm, flat surface with no grid and no decoration. */
+[data-reading="plain"] .reader-surface { background-image: none; background-color: var(--color-canvas); }
+[data-reading="plain"] .lesson-prose h2::after { display: none; }
+[data-reading="plain"] .lesson-prose .callout { border-style: solid; }
+
+.lesson-prose { max-width: 70ch; font-size: 1.0625rem; line-height: 1.75; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.lesson-prose > * + * { margin-top: 1.1em; }
+.lesson-prose h2 { margin-top: 2.2em; font-size: 1.5rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; scroll-margin-top: 6rem; }
+.lesson-prose h2::after { /* hand-drawn underline: decorative SVG, no text */
+  content: ""; display: block; height: 8px; width: 7.5rem; margin-top: 0.4rem; opacity: 0.8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8'%3E%3Cpath d='M2 5 C 25 1, 40 7, 62 4 S 100 2, 118 5' fill='none' stroke='%23C6F115' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left / contain;
+}
+.lesson-prose h3 { margin-top: 1.8em; font-size: 1.2rem; font-weight: 600; }
+.lesson-prose p, .lesson-prose li { color: var(--color-text-primary); }
+.lesson-prose ul, .lesson-prose ol { padding-left: 1.4em; }
+.lesson-prose ul { list-style: disc; }
+.lesson-prose ol { list-style: decimal; }
+.lesson-prose li + li { margin-top: 0.35em; }
+.lesson-prose a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
+.lesson-prose :not(pre) > code { font-family: var(--font-mono); font-size: 0.9em; background: var(--color-surface-2); padding: 0.1em 0.35em; border-radius: 4px; }
+.lesson-prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.95rem; }
+.lesson-prose th, .lesson-prose td { border: 1px solid var(--color-border); padding: 0.5rem 0.75rem; text-align: left; }
+
+/* Code/terminal surface: high-contrast, scrolls INSIDE itself, never the page. */
+.lesson-prose pre { position: relative; max-width: 100%; overflow-x: auto; padding: 1rem 1rem 1rem 1rem; border-radius: 8px; border: 1px solid var(--color-border);
+  background: #0d1117 !important; font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.6; tab-size: 2; -webkit-overflow-scrolling: touch; }
+.lesson-prose pre code { font-family: inherit; background: none; padding: 0; white-space: pre; overflow-wrap: normal; }
+.lesson-prose pre[data-has-copy] { padding-top: 3rem; }
+.code-copy { position: absolute; top: 0.25rem; right: 0.25rem; min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.75rem; border-radius: 9999px;
+  font: 500 0.8125rem var(--font-sans); color: var(--color-text-primary); background: var(--color-surface-2); border: 1px solid var(--color-border); cursor: pointer; }
+.code-copy:hover { border-color: var(--color-accent); }
+.code-copy:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Callouts: a drawn "bracket" on the left + a visible text label (meaning never depends on colour). */
+.lesson-prose .callout { position: relative; padding: 0.9rem 1rem 0.9rem 1.25rem; border: 1px dashed var(--color-neutral-4); border-left: 4px solid var(--callout, var(--color-accent));
+  border-radius: 4px 8px 8px 4px; background: rgb(255 255 255 / 0.03); }
+.lesson-prose .callout > * + * { margin-top: 0.6em; }
+.lesson-prose .callout-title { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--callout, var(--color-accent)); }
+.lesson-prose .callout-definition { --callout: var(--color-info); }
+.lesson-prose .callout-warning { --callout: var(--color-warning); }
+.lesson-prose .callout-example { --callout: var(--color-accent); }
+.lesson-prose .callout-tip { --callout: var(--color-success); }
+.lesson-prose .callout-checkpoint { --callout: var(--color-text-secondary); }
+
+@media (prefers-reduced-motion: reduce) { .reader-surface *, .code-copy { transition: none !important; } }

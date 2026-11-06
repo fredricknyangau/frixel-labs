@@ -140,11 +140,13 @@ model Lesson {
   estimatedMinutes Int      @map("estimated_minutes")
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  course        Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  module        Module          @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  versions      LessonVersion[]
-  prerequisites Prerequisite[]  @relation("PrerequisiteSubject")
-  requiredBy    Prerequisite[]  @relation("PrerequisiteRequiredLesson")
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module         Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  versions       LessonVersion[]
+  prerequisites  Prerequisite[]   @relation("PrerequisiteSubject")
+  requiredBy     Prerequisite[]   @relation("PrerequisiteRequiredLesson")
+  progress       LessonProgress[]
+  progressEvents ProgressEvent[]
 
   @@unique([courseId, slug])
   @@index([moduleId])
@@ -223,8 +225,9 @@ model Assessment {
   /// A hint to the UI to shuffle option order. Scoring never depends on order.
   shuffleOptions  Boolean @default(true) @map("shuffle_options")
 
-  lessonVersion LessonVersion @relation(fields: [lessonVersionId], references: [id], onDelete: Cascade)
+  lessonVersion LessonVersion       @relation(fields: [lessonVersionId], references: [id], onDelete: Cascade)
   questions     Question[]
+  attempts      AssessmentAttempt[]
 
   @@map("assessments")
   @@schema("academy")
@@ -290,5 +293,74 @@ model Enrolment {
   @@unique([userId, courseId])
   @@index([courseId])
   @@map("enrolments")
+  @@schema("academy")
+}
+
+/// Per-learner, per-lesson state. Completion is VIEWED + CONFIRMED (+ a passed
+/// assessment when one exists) and is decided by the server only.
+/// `first_completed_at` is never cleared (trigger in migration), so revisiting
+/// a lesson cannot erase the fact that it was completed.
+model LessonProgress {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  lessonId           String    @map("lesson_id") @db.Uuid
+  /// CHECK (status IN ('not_started','in_progress','completed'))
+  status             String    @default("not_started")
+  firstViewedAt      DateTime? @map("first_viewed_at") @db.Timestamptz(6)
+  lastViewedAt       DateTime? @map("last_viewed_at") @db.Timestamptz(6)
+  understoodAt       DateTime? @map("understood_at") @db.Timestamptz(6)
+  firstCompletedAt   DateTime? @map("first_completed_at") @db.Timestamptz(6)
+  /// Lesson version that was current when the lesson was completed.
+  completedVersionId String?   @map("completed_version_id") @db.Uuid
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([lessonId])
+  @@map("lesson_progress")
+  @@schema("academy")
+}
+
+/// Append-only history of progress transitions (immutable: trigger in migration).
+model ProgressEvent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  lessonId        String   @map("lesson_id") @db.Uuid
+  lessonVersionId String   @map("lesson_version_id") @db.Uuid
+  /// CHECK (type IN ('viewed','understood','assessment_passed','completed'))
+  type            String
+  occurredAt      DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId, occurredAt])
+  @@map("progress_events")
+  @@schema("academy")
+}
+
+/// One submitted attempt. The id is chosen by the CLIENT (crypto.randomUUID())
+/// and acts as an IDEMPOTENCY KEY: retrying the same submission cannot create a
+/// second attempt. Immutable: attempts are never overwritten (trigger in migration).
+model AssessmentAttempt {
+  id              String   @id @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  assessmentId    String   @map("assessment_id") @db.Uuid
+  /// The exact lesson version the learner was shown and scored against.
+  lessonVersionId String   @map("lesson_version_id") @db.Uuid
+  /// { [questionId]: optionId[] }
+  answers         Json
+  score           Int
+  maxScore        Int      @map("max_score")
+  percent         Int
+  passed          Boolean
+  /// Per-question outcome stored at scoring time (correctness, expected answer, explanation).
+  results         Json
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id])
+
+  @@index([userId, assessmentId, createdAt])
+  @@map("assessment_attempts")
   @@schema("academy")
 }

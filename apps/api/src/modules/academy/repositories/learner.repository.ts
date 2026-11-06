@@ -1,0 +1,174 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '../../../generated/prisma/client.js';
+import { DbClient } from '../../../core/database/db-client.js';
+import { PrismaService } from '../../../core/database/prisma.service.js';
+
+const latest = { orderBy: { version: 'desc' as const }, take: 1 };
+
+/** Learner-facing reads and writes. All methods that must join a transaction take `db`. */
+@Injectable()
+export class LearnerRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ----- access -----------------------------------------------------------
+  /** The course, only if the user has an ACTIVE enrolment. Anything else => null (callers answer 404). */
+  findAccessibleCourse(userId: string, courseSlug: string, db: DbClient = this.prisma) {
+    return db.course.findFirst({
+      where: { slug: courseSlug, enrolments: { some: { userId, revokedAt: null } } },
+      include: { versions: latest },
+    });
+  }
+
+  listActiveEnrolments(userId: string, db: DbClient = this.prisma) {
+    return db.enrolment.findMany({
+      where: { userId, revokedAt: null },
+      orderBy: { createdAt: 'asc' },
+      include: { course: { include: { versions: latest } } },
+    });
+  }
+
+  grant(courseId: string, userId: string, grantedBy: string, db: DbClient = this.prisma) {
+    // Upsert: re-granting after a revoke reactivates the SAME enrolment (history kept).
+    return db.enrolment.upsert({
+      where: { userId_courseId: { userId, courseId } },
+      create: { userId, courseId, source: 'cli_grant', grantedBy },
+      update: { revokedAt: null, grantedBy },
+    });
+  }
+
+  revoke(courseId: string, userId: string, now: Date, db: DbClient = this.prisma) {
+    return db.enrolment.updateMany({ where: { userId, courseId, revokedAt: null }, data: { revokedAt: now } });
+  }
+
+  findCourseBySlug(slug: string, db: DbClient = this.prisma) {
+    return db.course.findUnique({ where: { slug } });
+  }
+
+  // ----- structure --------------------------------------------------------
+  modulesWithLessons(courseId: string, db: DbClient = this.prisma) {
+    return db.module.findMany({
+      where: { courseId },
+      orderBy: { position: 'asc' },
+      include: {
+        lessons: {
+          orderBy: { position: 'asc' },
+          include: { versions: { ...latest, select: { id: true, outcomes: true, reviewStatus: true, assessment: { select: { id: true } } } } },
+        },
+      },
+    });
+  }
+
+  lessonPrerequisites(courseId: string, db: DbClient = this.prisma) {
+    return db.prerequisite.findMany({ where: { courseId, lessonId: { not: null }, requiredLessonId: { not: null } } });
+  }
+
+  requiredCourses(courseId: string, db: DbClient = this.prisma) {
+    return db.prerequisite.findMany({
+      where: { courseId, lessonId: null, requiredCourseId: { not: null } },
+      include: { requiredCourse: { include: { versions: latest } } },
+    });
+  }
+
+  async isCourseCompleted(userId: string, courseId: string, db: DbClient = this.prisma): Promise<boolean> {
+    const total = await db.lesson.count({ where: { courseId } });
+    if (total === 0) return false;
+    const done = await db.lessonProgress.count({ where: { userId, status: 'completed', lesson: { courseId } } });
+    return done >= total;
+  }
+
+  progressFor(userId: string, courseId: string, db: DbClient = this.prisma) {
+    return db.lessonProgress.findMany({ where: { userId, lesson: { courseId } } });
+  }
+
+  pathsContaining(courseId: string, db: DbClient = this.prisma) {
+    return db.learningPath.findMany({
+      where: { courses: { some: { courseId } } },
+      include: { courses: { orderBy: { position: 'asc' }, include: { course: { include: { versions: latest } } } } },
+    });
+  }
+
+  // ----- lesson content ---------------------------------------------------
+  findLesson(courseId: string, lessonSlug: string, db: DbClient = this.prisma) {
+    return db.lesson.findUnique({
+      where: { courseId_slug: { courseId, slug: lessonSlug } },
+      include: {
+        module: { select: { title: true } },
+        versions: {
+          ...latest,
+          include: { assessment: { select: { id: true, passMarkPercent: true, attemptsAllowed: true, shuffleOptions: true, _count: { select: { questions: true } } } } },
+        },
+      },
+    });
+  }
+
+  // ----- progress writes (call inside a transaction) -----------------------
+  ensureProgress(userId: string, lessonId: string, db: DbClient) {
+    // ON CONFLICT DO NOTHING: no error (and no aborted transaction) if it already exists.
+    return db.lessonProgress.createMany({ data: [{ userId, lessonId }], skipDuplicates: true });
+  }
+
+  /**
+   * Row lock for the (user, lesson) progress row. Two concurrent requests for
+   * the same learner and lesson (a double click, two tabs, a retry) queue here,
+   * so completion is decided against a consistent view and exactly once.
+   * Prisma has no `FOR UPDATE` API, hence raw SQL; both ids are bound
+   * parameters. Must run inside `prisma.$transaction`.
+   */
+  async lockProgress(userId: string, lessonId: string, db: DbClient): Promise<void> {
+    await db.$queryRaw`SELECT id FROM academy.lesson_progress WHERE user_id = ${userId}::uuid AND lesson_id = ${lessonId}::uuid FOR UPDATE`;
+  }
+
+  getProgress(userId: string, lessonId: string, db: DbClient) {
+    return db.lessonProgress.findUniqueOrThrow({ where: { userId_lessonId: { userId, lessonId } } });
+  }
+
+  updateProgress(id: string, data: Prisma.LessonProgressUpdateInput, db: DbClient) {
+    return db.lessonProgress.update({ where: { id }, data });
+  }
+
+  addEvent(userId: string, lessonId: string, lessonVersionId: string, type: string, db: DbClient) {
+    return db.progressEvent.create({ data: { userId, lessonId, lessonVersionId, type } });
+  }
+
+  hasPassedAttempt(userId: string, assessmentId: string, db: DbClient) {
+    return db.assessmentAttempt.count({ where: { userId, assessmentId, passed: true } }).then((n) => n > 0);
+  }
+
+  // ----- assessments ------------------------------------------------------
+  /** Questions + options (INCLUDING answers) for server-side scoring only. */
+  assessmentForScoring(lessonVersionId: string, db: DbClient = this.prisma) {
+    return db.assessment.findUnique({
+      where: { lessonVersionId },
+      include: {
+        lessonVersion: { select: { id: true, lessonId: true } },
+        questions: { orderBy: { position: 'asc' }, include: { options: { orderBy: { position: 'asc' } } } },
+      },
+    });
+  }
+
+  findAttempt(id: string, db: DbClient) {
+    return db.assessmentAttempt.findUnique({ where: { id } });
+  }
+
+  countAttempts(userId: string, assessmentId: string, db: DbClient) {
+    return db.assessmentAttempt.count({ where: { userId, assessmentId } });
+  }
+
+  createAttempt(data: Prisma.AssessmentAttemptUncheckedCreateInput, db: DbClient) {
+    // skipDuplicates => INSERT ... ON CONFLICT DO NOTHING; returns { count: 0 } for a duplicate id.
+    return db.assessmentAttempt.createMany({ data: [data], skipDuplicates: true });
+  }
+
+  async listAttempts(userId: string, assessmentIds: string[], limit: number, offset: number) {
+    const where = { userId, assessmentId: { in: assessmentIds } };
+    const [items, total] = await Promise.all([
+      this.prisma.assessmentAttempt.findMany({ where, orderBy: { createdAt: 'desc' }, take: limit, skip: offset }),
+      this.prisma.assessmentAttempt.count({ where }),
+    ]);
+    return { items, total };
+  }
+
+  assessmentIdsForLesson(lessonId: string) {
+    return this.prisma.assessment.findMany({ where: { lessonVersion: { lessonId } }, select: { id: true } });
+  }
+}
