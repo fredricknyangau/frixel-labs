@@ -4,25 +4,30 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 /**
  * Read-aloud with the browser Web Speech API (docs 02 §5).
- *  - never starts by itself; every start is a click;
- *  - play / pause / resume / stop, voice and rate (0.6-1.6);
+ *  - never starts by itself; every start is a click or keypress on a control;
+ *  - play / pause / resume / stop, voice and rate (0.6-1.6), whole lesson or one section;
  *  - voices load late in some browsers, so we listen for `voiceschanged`;
- *  - status text lives in a polite aria-live region and only announces
- *    state changes ("Reading: …", "Paused"), never the lesson text itself;
+ *  - status text is a polite live region that announces STATE CHANGES only ("Reading: …", "Paused"), never the lesson text;
  *  - speech never touches progress or quiz state.
  */
-type Section = { id: string; title: string; text: string };
+export type SpeechSection = { id: string; title: string; text: string };
+export const READ_ALOUD_EVENT = "frixel:read-aloud";
 
-function collectSections(article: HTMLElement): Section[] {
-  const sections: Section[] = [];
-  let current: Section = { id: "intro", title: "Introduction", text: "" };
+export function collectSections(article: HTMLElement): SpeechSection[] {
+  const sections: SpeechSection[] = [];
+  let current: SpeechSection = { id: "intro", title: "Introduction", text: "" };
   const flush = () => { if (current.text.trim()) sections.push(current); };
   for (const el of Array.from(article.children)) {
     if (el.tagName === "H2") {
       flush();
-      current = { id: el.id, title: el.textContent ?? "Section", text: `${el.textContent}. ` };
-    } else if (el.tagName !== "PRE") {
-      current.text += `${(el as HTMLElement).innerText} `; // skip code blocks: reading code aloud is rarely helpful
+      const title = (el.firstChild?.textContent ?? el.textContent ?? "Section").trim();
+      current = { id: el.id, title, text: `${title}. ` };
+    } else if (el.tagName !== "PRE" && !el.classList.contains("retrieval")) {
+      current.text += `${(el as HTMLElement).innerText} `; // code is skipped: reading it aloud is rarely helpful; unrevealed retrieval answers stay hidden
+    } else if (el.classList.contains("retrieval")) {
+      const label = el.querySelector(".retrieval-label")?.textContent ?? "Think first";
+      const prompt = Array.from(el.children).filter((c) => c.tagName === "P" && !c.classList.contains("retrieval-label")).map((c) => (c as HTMLElement).innerText).join(" ");
+      current.text += `${label}. ${prompt} `;
     }
   }
   flush();
@@ -41,21 +46,16 @@ function chunk(text: string): string[] {
   return out;
 }
 
-export function ReadAloud({ articleId, toc }: { articleId: string; toc: { id: string; text: string; level: number }[] }) {
-  // Feature detection without an effect: null on the server, real answer in the browser.
-  const supported = useSyncExternalStore(
-    () => () => {},
-    () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
-    () => null,
-  );
+export function useReadAloud(articleId: string) {
+  // Feature detection without an effect: null on the server, the real answer in the browser.
+  const supported = useSyncExternalStore(() => () => {}, () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window, () => null);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceURI, setVoiceURI] = useState("");
   const [rate, setRate] = useState(1);
   const [state, setState] = useState<"idle" | "playing" | "paused">("idle");
   const [status, setStatus] = useState("");
-  const options = toc.filter((t) => t.level === 2);
-  const [target, setTarget] = useState("all");
-  const run = useRef(0); // incremented to cancel any queued chunks
+  const [activeId, setActiveId] = useState<string | null>(null); // "all" or a section id
+  const run = useRef(0);
 
   useEffect(() => {
     if (!supported) return;
@@ -66,13 +66,10 @@ export function ReadAloud({ articleId, toc }: { articleId: string; toc: { id: st
     };
     load();
     window.speechSynthesis.addEventListener("voiceschanged", load);
-    return () => {
-      window.speechSynthesis.removeEventListener("voiceschanged", load);
-      window.speechSynthesis.cancel(); // leaving the page stops speech
-    };
+    return () => { window.speechSynthesis.removeEventListener("voiceschanged", load); window.speechSynthesis.cancel(); };
   }, [articleId, supported]);
 
-  const speak = useCallback((list: Section[]) => {
+  const speak = useCallback((list: SpeechSection[], id: string) => {
     const synth = window.speechSynthesis;
     synth.cancel();
     const my = ++run.current;
@@ -83,65 +80,38 @@ export function ReadAloud({ articleId, toc }: { articleId: string; toc: { id: st
     const next = () => {
       if (my !== run.current) return;
       const item = queue[index++];
-      if (!item) { setState("idle"); setStatus("Finished reading."); return; }
+      if (!item) { setState("idle"); setActiveId(null); setStatus("Finished reading."); return; }
       const u = new SpeechSynthesisUtterance(item.text);
       if (voice) u.voice = voice;
       u.rate = rate;
       if (item.first) setStatus(`Reading: ${item.title}`);
       u.onend = next;
-      u.onerror = () => { if (my === run.current) { setState("idle"); setStatus("Reading stopped."); } };
+      u.onerror = () => { if (my === run.current) { setState("idle"); setActiveId(null); setStatus("Reading stopped."); } };
       synth.speak(u);
     };
+    setActiveId(id);
     setState("playing");
     next();
   }, [voices, voiceURI, rate]);
 
-  const start = () => {
-    // Read the CURRENT article text at click time (no stale copy in state).
+  /** Read the CURRENT article text at click time (no stale copy). `which` = "all" or a section id. */
+  const play = useCallback((which: string) => {
     const article = document.getElementById(articleId);
     const sections = article ? collectSections(article) : [];
-    speak(target === "all" ? sections : sections.filter((s) => s.id === target));
-  };
-  const pause = () => { window.speechSynthesis.pause(); setState("paused"); setStatus("Paused."); };
-  const resume = () => { window.speechSynthesis.resume(); setState("playing"); setStatus("Resumed."); };
-  const stop = () => { run.current++; window.speechSynthesis.cancel(); setState("idle"); setStatus("Stopped."); };
+    speak(which === "all" ? sections : sections.filter((s) => s.id === which), which);
+  }, [articleId, speak]);
+  const pause = useCallback(() => { window.speechSynthesis.pause(); setState("paused"); setStatus("Paused."); }, []);
+  const resume = useCallback(() => { window.speechSynthesis.resume(); setState("playing"); setStatus("Resumed."); }, []);
+  const stop = useCallback(() => { run.current++; window.speechSynthesis.cancel(); setState("idle"); setActiveId(null); setStatus("Stopped."); }, []);
 
-  const btn = "inline-flex min-h-11 items-center justify-center rounded-full border border-border px-4 text-sm font-medium hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
+  // The app header's "Listen" shortcut sends this event: toggle whole-lesson playback.
+  useEffect(() => {
+    if (!supported) return;
+    const onEvent = () => { if (state === "idle") play("all"); else if (state === "playing") pause(); else resume(); };
+    window.addEventListener(READ_ALOUD_EVENT, onEvent);
+    return () => window.removeEventListener(READ_ALOUD_EVENT, onEvent);
+  }, [supported, state, play, pause, resume]);
 
-  if (supported === null) return null;
-  return (
-    <section aria-labelledby="ra-h" className="rounded-lg border border-border bg-surface-1 p-4">
-      <h2 id="ra-h" className="text-sm font-semibold">Read aloud</h2>
-      {!supported ? (
-        <p className="mt-2 text-sm text-text-secondary">Your browser does not support read-aloud. The lesson text above is unaffected; try a current desktop or mobile browser.</p>
-      ) : (
-        <>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <label className="text-sm">Part to read
-              <select value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-canvas px-2">
-                <option value="all">Whole lesson</option>
-                {options.map((s) => <option key={s.id} value={s.id}>{s.text}</option>)}
-              </select>
-            </label>
-            <label className="text-sm">Voice
-              <select value={voiceURI} onChange={(e) => setVoiceURI(e.target.value)} disabled={voices.length === 0} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-canvas px-2">
-                {voices.length === 0 && <option>Default voice</option>}
-                {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
-              </select>
-            </label>
-            <label className="text-sm">Speed: {rate.toFixed(1)}×
-              <input type="range" min={0.6} max={1.6} step={0.1} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="mt-3 block min-h-6 w-full" />
-            </label>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {state === "idle" && <button type="button" className={btn} onClick={start}>Play</button>}
-            {state === "playing" && <button type="button" className={btn} onClick={pause}>Pause</button>}
-            {state === "paused" && <button type="button" className={btn} onClick={resume}>Resume</button>}
-            <button type="button" className={btn} onClick={stop} disabled={state === "idle"}>Stop</button>
-          </div>
-        </>
-      )}
-      <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm text-text-secondary">{status}</p>
-    </section>
-  );
+  return { supported, voices, voiceURI, setVoiceURI, rate, setRate, state, status, activeId, play, pause, resume, stop };
 }
+export type ReadAloud = ReturnType<typeof useReadAloud>;

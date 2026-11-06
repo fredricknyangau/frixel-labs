@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DraftBanner } from "@/features/learn/draft-banner";
 import { Assessment } from "@/features/learn/reader/assessment";
 import { LessonReader } from "@/features/learn/reader/lesson-reader";
-import { ProgressControls } from "@/features/learn/reader/progress-controls";
+import { FinishChecklist } from "@/features/learn/reader/progress-controls";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { AssessmentPayload, AttemptView, LessonPayload } from "@/features/learn/types";
 
@@ -30,22 +30,24 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
   const lessonData = data as LessonPayload;
 
   let quiz: React.ReactNode = null;
+  let quizPassed = false;
   if (lessonData.assessment) {
     const a = unwrap(await apiGet<AssessmentPayload>(`${base}/assessment`), here) as AssessmentPayload;
     const h = unwrap(await apiGet<{ items: AttemptView[] }>(`${base}/assessment/attempts?limit=20`), here) as { items: AttemptView[] };
-    quiz = <Assessment courseSlug={course} lessonSlug={lesson} data={a} history={h.items} />;
+    quizPassed = h.items.some((x) => x.passed);
+    quiz = <Assessment courseSlug={course} lessonSlug={lesson} data={a} history={h.items} toc={lessonData.lesson.toc} />;
   }
 
   return (
     <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-6 focus:outline-none md:py-10">
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-text-secondary">
-        <Link href="/learn" className="underline-offset-4 hover:underline">Dashboard</Link> / <Link href={`/learn/courses/${course}`} className="underline-offset-4 hover:underline">{lessonData.course.title}</Link>
+        <Link href="/learn" className="inline-flex min-h-8 items-center underline-offset-4 hover:underline">Dashboard</Link> / <Link href={`/learn/courses/${course}`} className="inline-flex min-h-8 items-center underline-offset-4 hover:underline">{lessonData.course.title}</Link>
       </nav>
       <div className="mb-4"><DraftBanner reviewStatus={lessonData.lesson.reviewStatus} /></div>
       <LessonReader
         data={lessonData}
         assessmentSlot={quiz}
-        progressSlot={<ProgressControls courseSlug={course} lessonSlug={lesson} initialStatus={lessonData.progress.status} hasAssessment={!!lessonData.assessment} />}
+        finishSlot={<FinishChecklist courseSlug={course} lessonSlug={lesson} initialStatus={lessonData.progress.status} hasAssessment={!!lessonData.assessment} quizPassed={quizPassed} next={lessonData.next} previous={lessonData.previous} nextStepHtml={lessonData.lesson.nextStepHtml} />}
       />
     </main>
   );

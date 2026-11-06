@@ -103,9 +103,9 @@ export class CatalogueService {
       paths: c.paths.map((p) => p.path),
       prerequisites: {
         courses: c.prerequisites
-          .filter((p) => p.requiredCourse)
+          .filter((p) => p.requiredCourse && !p.lessonId)
           .map((p) => ({ slug: p.requiredCourse!.slug, title: p.requiredCourse!.versions[0]?.title ?? p.requiredCourse!.slug })),
-        knowledge: c.prerequisites.filter((p) => p.competency).map((p) => p.competency as string),
+        knowledge: c.prerequisites.filter((p) => p.competency && !p.lessonId).map((p) => p.competency as string),
       },
       syllabus: c.modules.map((m) => ({
         slug: m.slug,
@@ -116,6 +116,8 @@ export class CatalogueService {
           title: l.title,
           estimatedMinutes: l.estimatedMinutes,
           outcomes: asStrings(l.versions[0]?.outcomes),
+          // Structural fact (which lessons must be completed first); no learner data.
+          requires: c.prerequisites.filter((p) => p.lessonId === l.id && p.requiredLessonId).map((p) => c.modules.flatMap((m) => m.lessons).find((x) => x.id === p.requiredLessonId)?.title).filter((t): t is string => !!t),
         })),
       })),
     };

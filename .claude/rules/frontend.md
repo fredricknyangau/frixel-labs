@@ -38,3 +38,16 @@ Exceptions to documented rules must be explicit (`docs/01-architecture/03-archit
 - Navigation, footer links, metadata and the single call-to-action target (`siteConfig.contactHref`) live in `src/config/site.ts`.
 - Generic motion helpers live in `src/components/shared/motion/`. Generic primitives (`Button`, `Section`, `Container`, `Badge`, `Glass`) live in `src/components/ui/`; `ui` and `layout` must not import from `features`.
 - Responsive baseline: mobile-first, no horizontal scroll from 320px up, body copy at least 16px on phones, interactive targets at least 44px, safe-area insets respected, expensive effects (backdrop blur, animated light lines) limited to `lg` and up on hover-capable devices.
+
+## Academy visual language: "the engineering notebook"
+
+Applies to `apps/web` Academy routes (marketing pages and `/learn`). Same tokens, accent `#C6F115`, canvas `#000`, Inter + JetBrains Mono as the rest of Frixel. Source: `docs/04-product/academy/02-lesson-experience.md` §3, §10.
+
+- **Surfaces:** `NotebookPanel` (`grid` = graph paper, `ruled` = ruled page with an accent margin line, `plain`). CSS only (`.nb-grid`, `.nb-ruled` in `globals.css`), very low contrast; never put a grid behind code. Plain reading mode removes them.
+- **Marks:** `Highlight` (lime highlighter), `HandUnderline`, `Bracket`, `StepArrow`, `CircledNumber` in `components/notebook/marks.tsx`. SVG/CSS only, no images. Marks are decorative (`aria-hidden`); meaning is always real text beside them.
+- **Components, built once, reused:** `NotebookPanel`, `MarginNote`, `BracketCallout`, `StateBadge` (icon + text + colour, never colour alone), `ProgressRing` (always renders its value as text), `LessonToolbar` (sticky). Import from `@/components/notebook`.
+- **Margin column:** lesson `:::margin` notes sit in a right-hand column from 1280px (`.has-margin`) and inline below that.
+- **Typography:** Instrument Serif only on Academy MARKETING heading accents (e.g. the landing hero line). Never under `/learn`, `/login`, `/invite`. No handwriting font (docs 02 §3): the handwritten feel comes from layout and linework.
+- **Motion:** the existing CSS blur-reveal, sparingly, on marketing pages only. In the reader, none beyond state transitions (ring, toggle). Everything respects `prefers-reduced-motion`.
+- **Reader rules:** ~70ch line length; code blocks scroll inside themselves; no `aria-live` except for status changes (quiz result, read-aloud state, progress save); retrieval prompts use native `<details>`; every control is at least 44px.
+- **Content/HTML:** lesson HTML is produced at publish time with `html:false` (ADR-0013). Do not add author-controlled attributes to new containers.

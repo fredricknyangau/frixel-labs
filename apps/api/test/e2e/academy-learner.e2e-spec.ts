@@ -191,8 +191,9 @@ describe('academy learner API', () => {
       const wrong = (await postAs(t, cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'wrong'))).expect(201)).body.attempt;
       expect(wrong).toMatchObject({ score: 0, maxScore: 3, percent: 0, passed: false });
       expect(wrong.questions[0]).toMatchObject({ correct: false });
-      expect(wrong.questions[0].explanationHtml).toBeTruthy();
-      expect(wrong.questions[0].correctOptionIds.length).toBeGreaterThan(0);
+      // First wrong attempt: the answer and its explanation are withheld (docs 03 §10); see assessment-reveal.e2e-spec.ts.
+      expect(wrong.questions[0]).not.toHaveProperty('explanationHtml');
+      expect(wrong.questions[0]).not.toHaveProperty('correctOptionIds');
       expect(wrong.questions[0].sectionRef).toBe('what-is-prime');
 
       const right = (await postAs(t, cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'correct'))).expect(201)).body.attempt;
@@ -284,7 +285,7 @@ describe('academy learner API', () => {
       // change the quiz (make the prompt different and flip which option is correct)
       const dir = await copyFixture();
       await editFile(dir, 'courses/demo-course/lessons/lesson-a.md', (s) =>
-        s.replace('Which of these is a prime number?', 'Which of these is NOT prime?').replace('- { text: "7", correct: true }', '- { text: "7" }').replace('- { text: "4" }', '- { text: "4", correct: true }'));
+        s.replace('Which of these is a prime number?', 'Which of these is NOT prime?').replace('- { text: "7", correct: true }', '- { text: "7" }').replace('- { text: "4", why:', '- { text: "4", correct: true, why:'));
       await (await import('../support/learn.js')).publishFixture(t, dir);
       const v2 = await currentVersionId(t, 'lesson-a');
       expect(v2).not.toBe(v1);

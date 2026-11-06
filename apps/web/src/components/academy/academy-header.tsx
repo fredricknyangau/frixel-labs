@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 const NAV = [
-  { title: "Paths", href: "/#paths" },
+  { title: "Pilot path", href: "/#pilot-path" },
   { title: "How it works", href: "/#how-it-works" },
   { title: "Capstone", href: "/#capstone" },
 ] as const;

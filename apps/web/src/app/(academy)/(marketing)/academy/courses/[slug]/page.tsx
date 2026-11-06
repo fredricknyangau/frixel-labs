@@ -9,21 +9,25 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 import { apiGet } from "@/lib/api";
 import { academyMetadata } from "@/lib/metadata";
+import { Syllabus, type SyllabusModule } from "@/features/academy-site/syllabus";
 
 export const dynamic = "force-dynamic";
 
 type Course = {
   slug: string; title: string; summary: string; outcomes: string[]; estimateMinutes: number; statusLabel: string | null;
   reviewStatus: string; owner: string; reviewer: string | null;
+  capstoneSupports: { key: string; title: string }[];
   prerequisites: { courses: { slug: string; title: string }[]; knowledge: string[] };
-  syllabus: { slug: string; title: string; summary: string; lessons: { slug: string; title: string; estimatedMinutes: number; outcomes: string[] }[] }[];
+  syllabus: SyllabusModule[];
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return academyMetadata({ path: `/courses/${slug}`, title: "Academy course", description: "A proposed Frixel Academy course." });
+  const res = await apiGet<Course>(`/catalogue/courses/${encodeURIComponent(slug)}`);
+  return academyMetadata({ path: `/courses/${slug}`, title: res.ok ? res.data.title : "Course", description: res.ok ? res.data.summary : "A Frixel Academy course." });
 }
 
+/** Course page: outcome first, then starting point, syllabus, capstone competencies; one call to action. */
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const signedIn = (await cookies()).has(SESSION_COOKIE);
@@ -47,29 +51,27 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
         </div>
       </PageHeader>
       <Section variant="ruled" aria-label="Course details">
-        <Block title="What you will learn"><BulletList label="Course outcomes" items={c.outcomes} /></Block>
-        {prereq.length > 0 && <Block title="Before you start"><BulletList label="Prerequisites" items={prereq} /></Block>}
-        <Block title="Syllabus">
-          <p className="text-sm">About {c.estimateMinutes} minutes in total. Estimates only.</p>
-          {c.syllabus.map((m) => (
-            <section key={m.slug} aria-label={m.title} className="space-y-2">
-              <h3 className="font-medium text-text-primary">{m.title}</h3>
-              <p>{m.summary}</p>
-              <ol className="list-decimal space-y-1 pl-6">
-                {m.lessons.map((l) => (
-                  <li key={l.slug}>{l.title} <span className="text-sm">({l.estimatedMinutes} min)</span></li>
-                ))}
-              </ol>
-            </section>
-          ))}
+        <Block title="What you will be able to do"><BulletList label="Course outcomes" items={c.outcomes} /></Block>
+        <Block title="Where you start">
+          {prereq.length > 0 ? <BulletList label="Prerequisites" items={prereq} /> : <p>No prerequisites are declared.</p>}
         </Block>
+        <Block title="Syllabus">
+          <p className="text-sm">About {c.estimateMinutes} minutes in total. All times are estimates.</p>
+          <Syllabus modules={c.syllabus} />
+        </Block>
+        {c.capstoneSupports.length > 0 && (
+          <Block title="Capstone competencies this course supports">
+            <BulletList label="Capstone competencies" items={c.capstoneSupports.map((s) => s.title)} />
+            <p className="text-sm">The capstone runs alongside the lessons. It never blocks conceptual learning.</p>
+          </Block>
+        )}
         <Block title="Access">
-          <p>This course is part of a pilot. Lesson content is available to invited learners after signing in.</p>
-          <div className="flex flex-wrap gap-3">
-            {signedIn ? <Button href={academyHref("/learn")} size="lg">Continue learning</Button> : <Button href={academyHref("/login")} size="lg">Sign in</Button>}
-            <Button href={academyHref(`/request-access?course=${encodeURIComponent(c.slug)}`)} size="lg" variant="secondary">Request access</Button>
+          <p>Lessons are for invited learners during the pilot.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button href={academyHref(`/request-access?course=${encodeURIComponent(c.slug)}`)} size="lg">Request access to this course</Button>
+            <Link href={academyHref(signedIn ? "/learn" : "/login")} className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4">{signedIn ? "Continue learning" : "Already invited? Sign in"}</Link>
           </div>
-          <p className="text-sm">Owner: {c.owner}. Reviewer: {c.reviewer ?? "pending"}. <Link href={academyHref("/")} className="underline">Back to Academy</Link></p>
+          <p className="text-sm">Owner: {c.owner}. Reviewer: {c.reviewer ?? "pending"}.</p>
         </Block>
       </Section>
     </main>

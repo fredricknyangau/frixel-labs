@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { AuthShell, Highlight } from "@/components/academy/auth-shell";
+import { academyHref } from "@/config/hosts";
 import { InviteForm } from "@/features/auth/invite-form";
 
 export const metadata = { title: "Accept your invite", robots: { index: false }, referrer: "no-referrer" };
@@ -5,10 +8,10 @@ export const metadata = { title: "Accept your invite", robots: { index: false },
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   return (
-    <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-12 focus:outline-none">
-      <h1 className="text-h3 font-medium">Create your Academy account</h1>
-      <p className="mt-3 max-w-md text-text-secondary">You were invited to the Frixel Academy pilot. Choose a password to finish.</p>
-      <div className="mt-8"><InviteForm token={token} /></div>
-    </main>
+    <AuthShell eyebrow="Academy pilot invitation" title={<>Create your <Highlight>Academy account</Highlight>.</>} intro="You were invited to the Frixel Academy pilot. Choose a password to finish." notes={["Use at least 12 characters; a few random words work well.", "An invite link works once and expires. If it fails, ask for a new one."]}>
+      <h2 className="mb-4 text-lg font-medium">Your details</h2>
+      <InviteForm token={token} />
+      <p className="mt-6 text-sm text-text-secondary">Already have an account? <Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={academyHref("/login")}>Sign in</Link></p>
+    </AuthShell>
   );
 }

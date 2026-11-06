@@ -1,0 +1,66 @@
+| Viewport | Page | H-overflow px | Small targets | main | h1 |
+|---|---|---|---|---|---|
+| 320x568 | academy-home | 0 | 0 | 1 | 1 |
+| 320x568 | path | 0 | 0 | 1 | 1 |
+| 320x568 | course | 0 | 0 | 1 | 1 |
+| 320x568 | request-access | 0 | 0 | 1 | 1 |
+| 320x568 | academy-privacy | 0 | 0 | 1 | 1 |
+| 320x568 | login | 0 | 0 | 1 | 1 |
+| 320x568 | dashboard | 0 | 0 | 1 | 1 |
+| 320x568 | outline | 0 | 0 | 1 | 1 |
+| 320x568 | lesson | 0 | 0 | 1 | 1 |
+| 320x568 | capstone | 0 | 0 | 1 | 1 |
+| 390x844 | academy-home | 0 | 0 | 1 | 1 |
+| 390x844 | path | 0 | 0 | 1 | 1 |
+| 390x844 | course | 0 | 0 | 1 | 1 |
+| 390x844 | request-access | 0 | 0 | 1 | 1 |
+| 390x844 | academy-privacy | 0 | 0 | 1 | 1 |
+| 390x844 | login | 0 | 0 | 1 | 1 |
+| 390x844 | dashboard | 0 | 0 | 1 | 1 |
+| 390x844 | outline | 0 | 0 | 1 | 1 |
+| 390x844 | lesson | 0 | 0 | 1 | 1 |
+| 390x844 | capstone | 0 | 0 | 1 | 1 |
+| 768x1024 | academy-home | 0 | 0 | 1 | 1 |
+| 768x1024 | path | 0 | 0 | 1 | 1 |
+| 768x1024 | course | 0 | 0 | 1 | 1 |
+| 768x1024 | request-access | 0 | 0 | 1 | 1 |
+| 768x1024 | academy-privacy | 0 | 0 | 1 | 1 |
+| 768x1024 | login | 0 | 0 | 1 | 1 |
+| 768x1024 | dashboard | 0 | 0 | 1 | 1 |
+| 768x1024 | outline | 0 | 0 | 1 | 1 |
+| 768x1024 | lesson | 0 | 0 | 1 | 1 |
+| 768x1024 | capstone | 0 | 0 | 1 | 1 |
+| 1280x800 | academy-home | 0 | 0 | 1 | 1 |
+| 1280x800 | path | 0 | 0 | 1 | 1 |
+| 1280x800 | course | 0 | 0 | 1 | 1 |
+| 1280x800 | request-access | 0 | 0 | 1 | 1 |
+| 1280x800 | academy-privacy | 0 | 0 | 1 | 1 |
+| 1280x800 | login | 0 | 0 | 1 | 1 |
+| 1280x800 | dashboard | 0 | 0 | 1 | 1 |
+| 1280x800 | outline | 0 | 0 | 1 | 1 |
+| 1280x800 | lesson | 0 | 0 | 1 | 1 |
+| 1280x800 | capstone | 0 | 0 | 1 | 1 |
+| 1920x1080 | academy-home | 0 | 0 | 1 | 1 |
+| 1920x1080 | path | 0 | 0 | 1 | 1 |
+| 1920x1080 | course | 0 | 0 | 1 | 1 |
+| 1920x1080 | request-access | 0 | 0 | 1 | 1 |
+| 1920x1080 | academy-privacy | 0 | 0 | 1 | 1 |
+| 1920x1080 | login | 0 | 0 | 1 | 1 |
+| 1920x1080 | dashboard | 0 | 0 | 1 | 1 |
+| 1920x1080 | outline | 0 | 0 | 1 | 1 |
+| 1920x1080 | lesson | 0 | 0 | 1 | 1 |
+| 1920x1080 | capstone | 0 | 0 | 1 | 1 |
+| 844x390 | academy-home | 0 | 0 | 1 | 1 |
+| 844x390 | path | 0 | 0 | 1 | 1 |
+| 844x390 | course | 0 | 0 | 1 | 1 |
+| 844x390 | request-access | 0 | 0 | 1 | 1 |
+| 844x390 | academy-privacy | 0 | 0 | 1 | 1 |
+| 844x390 | login | 0 | 0 | 1 | 1 |
+| 844x390 | dashboard | 0 | 0 | 1 | 1 |
+| 844x390 | outline | 0 | 0 | 1 | 1 |
+| 844x390 | lesson | 0 | 0 | 1 | 1 |
+| 844x390 | capstone | 0 | 0 | 1 | 1 |
+
+Keyboard (lesson page, first 25 tab stops): 0 without a visible focus indicator.
+Mobile outline drawer by keyboard: opens=true, Escape closes=true.
+Rows with any problem: 0 of 60.

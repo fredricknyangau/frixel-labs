@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { NotebookPanel } from "@/components/notebook";
 import { Section } from "@/components/ui/section";
 import { PageHeader } from "@/components/shared/page-header";
 import { academyHref } from "@/config/hosts";
@@ -37,7 +38,7 @@ export default async function RequestAccessPage({ searchParams }: { searchParams
         <div className="mt-8"><Badge tone="accent">{context.badge}</Badge></div>
       </PageHeader>
       <Section variant="ruled" aria-label="Request access form">
-        <div className="min-w-0 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
+        <div className="min-w-0 px-4 py-10 sm:px-6 lg:px-10 lg:py-14"><NotebookPanel variant="ruled" className="p-5 pl-12 sm:p-8 sm:pl-14">
           {course && <p className="mb-6 text-sm text-text-secondary">Course of interest: <span className="font-mono text-text-primary">{course}</span></p>}
           <ContactForm
             context={context}
@@ -51,7 +52,7 @@ export default async function RequestAccessPage({ searchParams }: { searchParams
               needLabel: "What would help you most",
             }}
           />
-        </div>
+        </NotebookPanel></div>
       </Section>
     </main>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CircledNumber, NotebookPanel } from "@/components/notebook";
 import { DraftBanner } from "@/features/learn/draft-banner";
 import { ProjectForm, SubmissionForm } from "@/features/learn/capstone-forms";
 import { unwrap, apiGet } from "@/features/learn/session";
@@ -7,63 +8,107 @@ import type { CapstonePayload } from "@/features/learn/types";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Capstone", robots: { index: false } };
 
-const STATUS: Record<string, string> = { not_started: "Not started", submitted: "Submitted, waiting for review", revision_requested: "Revision requested", accepted: "Accepted" };
+const STATUS: Record<string, { label: string; tone: string }> = {
+  not_started: { label: "Not started", tone: "border-border text-text-secondary" },
+  submitted: { label: "Submitted, waiting for review", tone: "border-info/50 text-info" },
+  revision_requested: { label: "Revision requested", tone: "border-warning/50 text-warning" },
+  accepted: { label: "Accepted", tone: "border-success/50 text-success" },
+};
+// docs 09 §7: ten rubric dimensions, scored 1-4.
+const RUBRIC: [string, string][] = [
+  ["Problem understanding", "Clear problem, user, constraints, and scope."], ["Requirements", "Testable requirements and sensible prioritisation."],
+  ["Design judgement", "Appropriate architecture and data design, with explained trade-offs."], ["Implementation", "A working, understandable, maintainable solution."],
+  ["Verification", "Relevant tests, defect diagnosis, and quality reasoning."], ["Security and privacy", "Proportionate handling of identity, secrets, inputs, and data."],
+  ["Release", "Reproducible deployment and safe configuration."], ["Operations", "Ability to inspect behaviour, handle failure, and maintain the product."],
+  ["Ownership and explanation", "The learner can explain, debug, and change their own work."], ["Reflection", "Honest limitations, lessons, and prioritised next steps."],
+];
+
+async function history(slug: string, stage: number) {
+  const r = await apiGet<{ submissions: NonNullable<CapstonePayload["project"]>["milestones"][number]["latestSubmission"][] }>(`/learn/capstone/${encodeURIComponent(slug)}/milestones/${stage}`);
+  return r.ok ? r.data.submissions.filter((s): s is NonNullable<typeof s> => !!s) : [];
+}
 
 export default async function CapstonePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const c = unwrap(await apiGet<CapstonePayload>(`/learn/capstone/${encodeURIComponent(slug)}`), `/learn/capstone/${slug}`) as CapstonePayload;
   const byStage = new Map(c.project?.milestones.map((m) => [m.stage, m]));
+  const histories = new Map<number, Awaited<ReturnType<typeof history>>>();
+  if (c.project) for (const m of c.project.milestones) if (m.latestSubmission) histories.set(m.stage, await history(c.definition.slug, m.stage));
+  const accepted = c.project?.milestones.filter((m) => m.status === "accepted").length ?? 0;
+
   return (
     <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-4xl flex-1 py-8 focus:outline-none md:py-12">
-      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="underline-offset-4 hover:underline">Dashboard</Link> / Capstone</nav>
+      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-8 items-center underline-offset-4 hover:underline">Dashboard</Link> / Capstone</nav>
       <h1 className="mt-3 text-h2 font-medium text-balance">{c.definition.title}</h1>
       <div className="mt-3 space-y-3"><DraftBanner reviewStatus="draft" />
-        <p role="note" className="rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm">Capstone pilot: reviewed by hand by the Academy team, with no fixed timeline. Level: {c.definition.level}. Completing it is not a guarantee of employment or of production readiness.</p>
+        <p role="note" className="rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm">Capstone pilot: reviewed by hand by the Academy team, with no fixed timeline. Level: {c.definition.level}. Completing it does not guarantee employment, commercial success, or production readiness.</p>
       </div>
       <p className="mt-4 max-w-prose text-text-secondary">{c.definition.brief}</p>
 
       {!c.project ? (
-        <section aria-labelledby="start-h" className="mt-8"><h2 id="start-h" className="text-h3 font-medium">Start your project</h2><ProjectForm slug={c.definition.slug} /></section>
+        <NotebookPanel as="section" aria-labelledby="start-h" variant="ruled" className="mt-8 p-5 pl-12 sm:p-6 sm:pl-14"><h2 id="start-h" className="text-h3 font-medium">Start your project</h2><p className="mt-1 text-sm text-text-secondary">Describe what you will build. The eight milestones open once you start.</p><ProjectForm slug={c.definition.slug} /></NotebookPanel>
       ) : (
-        <section aria-labelledby="proj-h" className="mt-8">
+        <NotebookPanel as="section" aria-labelledby="proj-h" variant="ruled" className="mt-8 p-5 pl-12 sm:p-6 sm:pl-14">
           <h2 id="proj-h" className="text-h3 font-medium">{c.project.title}</h2>
           <p className="mt-1 text-text-secondary">{c.project.summary}</p>
-        </section>
+          <p className="mt-3 text-sm"><span className="font-mono">{accepted}/{c.stages.length}</span> milestones accepted</p>
+        </NotebookPanel>
       )}
 
       <section aria-labelledby="stages-h" className="mt-10">
-        <h2 id="stages-h" className="text-h3 font-medium">Milestones (software delivery stages)</h2>
-        <ol className="mt-4 space-y-4">
+        <h2 id="stages-h" className="text-h3 font-medium">Milestones: the software delivery stages</h2>
+        <p className="mt-1 text-sm text-text-secondary">The process is iterative: you may return to an earlier stage when evidence or feedback changes the problem or the design. Keep it proportionate to the project.</p>
+        <ol className="relative mt-5 space-y-6 before:absolute before:bottom-4 before:left-4 before:top-4 before:border-l before:border-dashed before:border-neutral-4">
           {c.stages.map((s) => {
             const m = byStage.get(s.stage);
-            const sub = m?.latestSubmission;
+            const status = STATUS[m?.status ?? "not_started"]!;
             const open = m && (m.status === "not_started" || m.status === "revision_requested");
+            const past = histories.get(s.stage) ?? [];
             return (
-              <li key={s.stage} className="rounded-lg border border-border bg-surface-1 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-medium">{s.stage}. {s.title}</h3>
-                  <span className="rounded-full border border-border px-2.5 py-1 text-xs font-medium">{STATUS[m?.status ?? "not_started"]}</span>
-                </div>
-                <p className="mt-2 text-sm text-text-secondary">Evidence expected: {s.evidence}</p>
-                {sub && (
-                  <div className="mt-3 text-sm">
-                    <p className="font-medium">Latest submission (version {sub.version})</p>
-                    <ul className="list-disc pl-5">{sub.links.map((l) => <li key={l} className="break-all">{l}</li>)}</ul>
-                    {sub.review && (
-                      <div className="mt-2 rounded border border-dashed border-border p-3">
-                        <p className="font-medium">Review: {sub.review.decision === "accepted" ? "Accepted" : "Revision requested"}</p>
-                        <p className="mt-1">{sub.review.feedback}</p>
-                        <p className="mt-1 text-text-secondary">Scores (1 = insufficient evidence, 4 = strong): {Object.entries(sub.review.scores).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join(", ")}</p>
-                      </div>
-                    )}
+              <li key={s.stage} id={`stage-${s.stage}`} className="relative scroll-mt-24 pl-12">
+                <CircledNumber n={s.stage} className="absolute left-0 top-3 bg-black" />
+                <div className="nb-panel nb-grid p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-lg font-medium">{s.title}</h3>
+                    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${status.tone}`}>{status.label}</span>
                   </div>
-                )}
-                {open && <SubmissionForm slug={c.definition.slug} stage={s.stage} />}
+                  <p className="mt-2 text-sm"><span className="font-medium">Required evidence:</span> <span className="text-text-secondary">{s.evidence}</span></p>
+                  {!m && <p className="mt-2 text-sm text-text-secondary">Start your project to open this milestone.</p>}
+                  {past.length > 0 && (
+                    <details className="mt-3" open={past.length === 1}>
+                      <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Submission and review history ({past.length})</summary>
+                      <ol className="space-y-3 text-sm">
+                        {past.map((sub) => (
+                          <li key={sub.id} className="rounded border border-border/70 p-3">
+                            <p className="font-medium">Version {sub.version} · <time dateTime={sub.submittedAt}>{new Date(sub.submittedAt).toLocaleDateString()}</time></p>
+                            <ul className="list-disc pl-5">{sub.links.map((l) => <li key={l} className="break-all">{l}</li>)}</ul>
+                            {sub.notes && <p className="mt-1 text-text-secondary">{sub.notes}</p>}
+                            {sub.review ? (
+                              <div className="mt-2 rounded border border-dashed border-border p-3">
+                                <p className="font-medium">Review: {sub.review.decision === "accepted" ? "Accepted" : "Revision requested"}</p>
+                                <p className="mt-1">{sub.review.feedback}</p>
+                                <p className="mt-1 text-text-secondary">Scores (1 insufficient evidence, 2 developing, 3 competent, 4 strong): {Object.entries(sub.review.scores).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join(", ")}</p>
+                              </div>
+                            ) : <p className="mt-2 text-text-secondary">Waiting for review.</p>}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                  {open && <SubmissionForm slug={c.definition.slug} stage={s.stage} />}
+                </div>
               </li>
             );
           })}
         </ol>
-        {!c.project && <p className="mt-3 text-sm text-text-secondary">Start your project to open the milestones.</p>}
+      </section>
+
+      <section aria-labelledby="rubric-h" className="mt-12">
+        <h2 id="rubric-h" className="text-h3 font-medium">How your work is reviewed</h2>
+        <p className="mt-1 max-w-prose text-sm text-text-secondary">Reviewers score each dimension from 1 (insufficient evidence) to 4 (strong and well justified). A critical safety or security defect, or being unable to explain your own work, means revision even if the application runs. You always get actionable feedback and a way to resubmit.</p>
+        <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+          {RUBRIC.map(([k, v]) => <div key={k}><dt className="font-medium">{k}</dt><dd className="text-sm text-text-secondary">{v}</dd></div>)}
+        </dl>
       </section>
     </main>
   );

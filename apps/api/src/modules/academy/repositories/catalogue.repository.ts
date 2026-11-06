@@ -59,10 +59,10 @@ export class CatalogueRepository {
         modules: {
           orderBy: { position: 'asc' },
           include: {
-            lessons: { orderBy: { position: 'asc' }, include: { versions: { ...latestVersion, select: { outcomes: true, reviewStatus: true } } } },
+            lessons: { orderBy: { position: 'asc' }, include: { versions: { ...latestVersion, select: { outcomes: true, reviewStatus: true, setupGuideSlug: true } } } },
           },
         },
-        prerequisites: { where: { lessonId: null }, include: { requiredCourse: { include: { versions: latestVersion } } } },
+        prerequisites: { include: { requiredCourse: { include: { versions: latestVersion } } } },
         paths: { include: { path: { select: { slug: true, title: true } } } },
       },
     });

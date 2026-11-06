@@ -4,10 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { apiSend } from "@/lib/client-api";
+import { Html, QuestionFeedback } from "../feedback-card";
 import type { AssessmentPayload, AttemptView } from "../types";
-
-/** Inline HTML here is inline-Markdown rendered at publish time with html:false (ADR-0013). */
-const Html = ({ html }: { html: string }) => <span dangerouslySetInnerHTML={{ __html: html }} />;
 
 function shuffled<T>(items: T[]): T[] {
   const a = [...items];
@@ -16,12 +14,12 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 /**
- * Formative quiz (docs 03). Each submission carries a client-generated UUID
- * (the idempotency key). The id is kept until the server answers, so a
- * network retry can never create a second attempt. No timers, no paste
- * blocking. The score is computed ONLY by the server.
+ * Formative quiz (docs 03). Each submission carries a client-generated UUID (the idempotency key).
+ * The score and what may be revealed are decided ONLY by the server: after a first wrong attempt the
+ * response has the misconception, a hint and a section link, but not the answer. The answer opens after
+ * a second attempt, or when the learner presses "Show the answer" (recorded on the attempt).
  */
-export function Assessment({ courseSlug, lessonSlug, data, history }: { courseSlug: string; lessonSlug: string; data: AssessmentPayload; history: AttemptView[] }) {
+export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { courseSlug: string; lessonSlug: string; data: AssessmentPayload; history: AttemptView[]; toc: { id: string; text: string }[] }) {
   const router = useRouter();
   const base = `/learn/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonSlug)}/assessment/attempts`;
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
@@ -32,7 +30,9 @@ export function Assessment({ courseSlug, lessonSlug, data, history }: { courseSl
   const attemptId = useRef<string>(crypto.randomUUID());
   const [order] = useState(() => data.questions.map((q) => ({ ...q, options: data.shuffleOptions ? shuffled(q.options) : q.options })));
   const questionById = new Map(order.map((q) => [q.id, q]));
+  const sectionText = new Map(toc.map((t) => [t.id, t.text]));
   const exhausted = data.attemptsAllowed !== null && attempts.length >= data.attemptsAllowed;
+  const everPassed = attempts.some((a) => a.passed);
 
   function set(qid: string, optionId: string, multi: boolean, checked: boolean) {
     setAnswers((a) => {
@@ -44,69 +44,70 @@ export function Assessment({ courseSlug, lessonSlug, data, history }: { courseSl
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const missing = order.filter((q) => (answers[q.id]?.length ?? 0) === 0);
-    if (missing.length) {
-      setError(`Please answer every question. Unanswered: ${missing.map((q) => q.position).join(", ")}.`);
-      return;
-    }
-    setBusy(true);
-    setError("");
+    if (missing.length) { setError(`Please answer every question. Unanswered: ${missing.map((q) => q.position).join(", ")}.`); return; }
+    setBusy(true); setError("");
     const r = await apiSend<{ attempt: AttemptView }>("POST", base, { id: attemptId.current, lessonVersionId: data.lessonVersionId, answers });
     setBusy(false);
-    if (!r.ok) {
-      setError(r.code === "conflict" ? (r.message ?? "No attempts remaining.") : (r.message ?? "Could not submit. Your answers are kept; try again."));
-      return; // same attemptId is reused for the retry => idempotent
-    }
+    if (!r.ok) { setError(r.code === "conflict" ? (r.message ?? "No attempts remaining.") : (r.message ?? "Could not submit. Your answers are kept; try again.")); return; }
     setResult(r.data.attempt);
     setAttempts((prev) => (prev.some((p) => p.id === r.data.attempt.id) ? prev : [r.data.attempt, ...prev]));
     router.refresh();
   }
 
-  function retry() {
-    attemptId.current = crypto.randomUUID(); // a NEW attempt gets a NEW key
-    setAnswers({});
-    setResult(null);
+  async function showAnswer() {
+    if (!result) return;
+    setBusy(true); setError("");
+    const r = await apiSend<{ attempt: AttemptView }>("POST", `${base}/${result.id}/reveal`);
+    setBusy(false);
+    if (!r.ok) { setError(r.message ?? "Could not show the answer. Try again."); return; }
+    setResult(r.data.attempt);
+    setAttempts((prev) => prev.map((p) => (p.id === r.data.attempt.id ? r.data.attempt : p)));
   }
 
+  function retry() {
+    attemptId.current = crypto.randomUUID(); // a NEW attempt gets a NEW key
+    setAnswers({}); setResult(null);
+  }
+
+  const first = attempts.length ? attempts[attempts.length - 1]! : null;
+  const latest = attempts[0] ?? null;
+
   return (
-    <section aria-labelledby="quiz-h" className="rounded-lg border border-border bg-surface-1 p-4 sm:p-6">
+    <section id="quiz" aria-labelledby="quiz-h" className="nb-panel nb-grid scroll-mt-32 p-4 sm:p-6">
       <h2 id="quiz-h" className="text-h3 font-medium">Check your understanding</h2>
       <p className="mt-2 text-sm text-text-secondary">
-        {data.questions.length} questions. Pass mark {data.passMarkPercent}%. {data.attemptsAllowed === null ? "Unlimited attempts." : `Attempts used: ${attempts.length} of ${data.attemptsAllowed}.`} This is for learning: there is no timer, and your earlier attempts are kept.
+        {data.questions.length} questions. Pass mark {data.passMarkPercent}%. {data.attemptsAllowed === null ? "Unlimited attempts." : `Attempts used: ${attempts.length} of ${data.attemptsAllowed}.`} There is no timer, and every attempt is kept.
       </p>
 
       {result ? (
-        <div className="mt-5" aria-live="polite">
-          <p role="status" className="text-lg font-medium">{result.passed ? "Passed" : "Not passed yet"}: {result.score} of {result.maxScore} ({result.percent}%)</p>
-          <ol className="mt-4 space-y-5">
+        <div className="mt-5">
+          <div role="status" aria-live="polite">
+            <p className="text-lg font-medium">{result.passed ? "Passed" : "Not yet"}: {result.score} of {result.maxScore} ({result.percent}%)</p>
+            {!result.passed && !result.revealed && <p className="mt-1 text-sm text-text-secondary">The answers stay hidden for now so you can think it through. Use the hints and re-read the linked sections, then try again. They also open after your second attempt, or when you choose to see them.</p>}
+          </div>
+          <ol className="mt-4 space-y-4">
             {result.questions.map((fb, i) => {
               const q = questionById.get(fb.questionId)!;
-              const label = (id: string) => q.options.find((o) => o.id === id);
-              return (
-                <li key={fb.questionId} className="rounded-lg border border-border p-4">
-                  <p className="font-medium"><span className="font-mono">{i + 1}.</span> <Html html={q.promptHtml} /></p>
-                  <p className={`mt-2 text-sm font-semibold ${fb.correct ? "text-success" : "text-danger"}`}>{fb.correct ? "✓ Correct" : "✗ Not correct"}</p>
-                  <p className="mt-1 text-sm">Your answer: {fb.selectedOptionIds.map((id) => <span key={id} className="mr-2"><Html html={label(id)?.labelHtml ?? ""} /></span>)}</p>
-                  {!fb.correct && <p className="text-sm">Expected: {fb.correctOptionIds.map((id) => <span key={id} className="mr-2"><Html html={label(id)?.labelHtml ?? ""} /></span>)}</p>}
-                  <p className="mt-2 text-sm text-text-secondary"><Html html={fb.explanationHtml} /></p>
-                  <p className="mt-2 text-sm"><a className="underline" href={`#${fb.sectionRef}`}>Review the supporting section</a></p>
-                </li>
-              );
+              return <QuestionFeedback key={fb.questionId} index={i + 1} promptHtml={q.promptHtml} options={q.options} fb={fb} sectionLabel={sectionText.get(fb.sectionRef)} />;
             })}
           </ol>
-          <p className="mt-4 text-sm">
-            {result.passed ? "Next: confirm the lesson as understood above to complete it, then continue." : "Next: review the sections linked above, then try again. Your previous attempt stays in your history."}
-          </p>
-          {!exhausted && !result.passed && <Button type="button" size="lg" className="mt-3" onClick={retry}>Try again</Button>}
-          {result.passed && !exhausted && <Button type="button" variant="secondary" size="md" className="mt-3" onClick={retry}>Retake for practice</Button>}
+          <div className="mt-4 flex flex-wrap gap-3">
+            {!exhausted && !result.passed && <Button type="button" size="lg" onClick={retry}>Try again</Button>}
+            {result.canReveal && <Button type="button" variant="secondary" size="lg" onClick={showAnswer} disabled={busy}>Show the answer</Button>}
+            {result.passed && !exhausted && <Button type="button" variant="secondary" size="md" onClick={retry}>Retake for practice</Button>}
+          </div>
+          <p className="mt-3 text-sm text-text-secondary">{result.passed ? "Next: confirm your understanding in the checklist below." : "Your earlier attempts stay in your history."}</p>
+          <div role="alert" aria-live="assertive">{error && <p className="mt-3 rounded-lg border border-danger/60 bg-danger/10 px-3 py-2 text-sm">{error}</p>}</div>
         </div>
       ) : exhausted ? (
         <p className="mt-4 text-sm" role="note">You have used all attempts for this quiz. Review the lesson and ask the Academy team if you need another attempt.</p>
       ) : (
         <form onSubmit={submit} noValidate className="mt-5 space-y-6">
+          {everPassed && <p className="text-sm text-success">You have already passed this quiz. You can retake it for practice.</p>}
           {order.map((q, qi) => {
             const multi = q.type === "multiple_select";
             return (
-              <fieldset key={q.id} className="rounded-lg border border-border p-4">
+              <fieldset key={q.id} className="rounded-lg border border-border bg-black/30 p-4">
                 <legend className="px-1 font-medium"><span className="font-mono">{qi + 1}.</span> <Html html={q.promptHtml} />
                   <span className="ml-2 text-xs font-normal text-text-secondary">{multi ? "(select all that apply)" : "(select one)"}</span>
                 </legend>
@@ -133,9 +134,12 @@ export function Assessment({ courseSlug, lessonSlug, data, history }: { courseSl
       {attempts.length > 0 && (
         <details className="mt-6">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Attempt history ({attempts.length})</summary>
+          {first && latest && attempts.length > 1 && (
+            <p className="mt-1 text-sm">First attempt: <span className="font-mono">{first.percent}%</span> · Latest: <span className="font-mono">{latest.percent}%</span></p>
+          )}
           <ol className="mt-2 space-y-1 text-sm">
-            {attempts.map((a, i) => (
-              <li key={a.id}>Attempt {attempts.length - i}: {a.score}/{a.maxScore} ({a.percent}%), {a.passed ? "passed" : "not passed"}, <time dateTime={a.createdAt}>{new Date(a.createdAt).toLocaleString()}</time></li>
+            {attempts.map((a) => (
+              <li key={a.id}>Attempt {a.number}: {a.score}/{a.maxScore} ({a.percent}%), {a.passed ? "passed" : "not passed"}, <time dateTime={a.createdAt}>{new Date(a.createdAt).toLocaleString()}</time></li>
             ))}
           </ol>
         </details>
