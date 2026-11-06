@@ -24,34 +24,39 @@ quiz:
     - type: single_choice
       prompt: One course has many lessons, and each lesson belongs to exactly one course. Where does the foreign key go?
       options:
-        - { text: "In the courses table, pointing at a lesson" }
+        - { text: "In the courses table, pointing at a lesson", why: "A course has many lessons, but one column in courses could point at only one of them." }
         - { text: "In the lessons table, pointing at the course", correct: true }
-        - { text: "In a third table that is always required" }
+        - { text: "In a third table that is always required", why: "A third table is needed for many-to-many, not for one-to-many." }
+      hint: "Which table has one row per lesson? Each of those rows needs to say which course it belongs to."
       explanation: In a one-to-many relationship the foreign key lives on the "many" side. Each lesson row stores the id of its one course.
       section: one-to-many-and-many-to-many
       outcomes: [0]
     - type: single_choice
       prompt: Learners can enrol in many courses, and each course has many learners. How do you model this?
       options:
-        - { text: "Put a course_id column in learners" }
-        - { text: "Put a learner_id column in courses" }
+        - { text: "Put a course_id column in learners", why: "That lets each learner be in only one course." }
+        - { text: "Put a learner_id column in courses", why: "That lets each course have only one learner." }
         - { text: "Create a junction table with a foreign key to each", correct: true }
-        - { text: "Store the course ids as comma-separated text in learners" }
+        - { text: "Store the course ids as comma-separated text in learners", why: "The database cannot check or index values hidden inside text, so integrity is lost." }
+      hint: "Can a single column on either table hold many partner ids at the same time?"
       explanation: A many-to-many relationship needs a junction table (here, enrolments). One foreign key column on either side could only express one-to-many, and comma-separated text defeats the database's ability to check anything.
       section: one-to-many-and-many-to-many
       outcomes: [0, 2]
     - type: single_choice
       prompt: "`enrolments.learner_id` is a foreign key to `learners(id)`. What does PostgreSQL do with `INSERT INTO enrolments VALUES (99, 10)` if no learner has id 99?"
       options:
-        - { text: "It inserts the row and creates learner 99" }
-        - { text: "It inserts the row and stores NULL" }
+        - { text: "It inserts the row and creates learner 99", why: "PostgreSQL never invents the referenced row." }
+        - { text: "It inserts the row and stores NULL", why: "PostgreSQL never silently changes your value to NULL." }
         - { text: "It rejects the insert with a foreign key violation", correct: true }
+      hint: "A foreign key promises that every non-NULL value matches an existing key. What happens to a value that matches nothing?"
       explanation: A foreign key guarantees that every non-NULL value matches an existing key. The insert fails with `violates foreign key constraint`.
       section: foreign-keys
       outcomes: [1]
     - type: true_false
       prompt: By default, PostgreSQL lets you delete a course even if enrolments still reference it, leaving orphan rows behind.
       answer: false
+      feedback_true: "That happens when a foreign key is defined with another ON DELETE rule, or not at all. The default (NO ACTION) refuses the delete."
+      hint: "Try the delete in the worked example. What happens to the referencing rows?"
       explanation: The default behaviour (NO ACTION) rejects the delete while rows still reference it. You must remove or change the referencing rows first, or define the foreign key with another ON DELETE rule on purpose.
       section: worked-example-learners-courses-and-enrolments
       outcomes: [1]
@@ -60,8 +65,9 @@ quiz:
       options:
         - { text: "The same learner can be enrolled in several different courses", correct: true }
         - { text: "The same learner cannot be enrolled in the same course twice", correct: true }
-        - { text: "A learner can be enrolled in only one course" }
-        - { text: "Each course can have only one learner" }
+        - { text: "A learner can be enrolled in only one course", why: "Pairs with a different course_id are different pairs, so one learner can appear many times." }
+        - { text: "Each course can have only one learner", why: "Pairs with a different learner_id are different pairs, so one course can appear many times." }
+      hint: "The key is the PAIR of columns. What does the pair forbid, and what does it still allow?"
       explanation: The primary key is the PAIR of columns. The pair must be unique, so a learner can appear many times (with different courses) but never twice with the same course.
       section: worked-example-learners-courses-and-enrolments
       outcomes: [2]
@@ -71,6 +77,14 @@ quiz:
 Real data is connected. A learner enrols in courses. A course has lessons. Instead of copying a course's title into every enrolment row, we store the course **once** and have other rows *refer* to it by key. That keeps one fact in one place.
 
 ## Foreign keys
+
+::: retrieval Think first
+A course row exists once, and an enrolment refers to it. What should the database do if someone enrols a learner in a course id that does not exist?
+
+---
+
+It should refuse. A foreign key makes PostgreSQL check that the referenced row exists. That check is called referential integrity.
+:::
 
 ::: definition Foreign key
 A column (or columns) in one table whose values must match a key value in another table (or be NULL). PostgreSQL checks this on every insert, update and delete, which is called **referential integrity**.
@@ -167,8 +181,16 @@ DETAIL:  Key (learner_id, course_id)=(1, 10) already exists.
 `DETAIL` tells you the exact key involved. The constraint name (`enrolments_course_id_fkey`) tells you which rule fired. Learn to read both before you change anything.
 :::
 
+::: margin Reading REFERENCES
+Read `REFERENCES courses (id)` as: this value must exist over there.
+:::
+
 ## Try it
 
 ::: checkpoint Try it
 Add a `lessons` table with `id`, `title` and a `course_id` that references `courses(id)`. (1) Insert a lesson for course 20. (2) Try to insert a lesson for course 999 and read the error. (3) Is `course_id` allowed to be NULL as written? Add `NOT NULL` and explain what business rule that adds.
+:::
+
+::: project milestone=design
+In your capstone data model, draw each relationship, decide which side holds the foreign key, and add a junction table for every many-to-many relationship.
 :::

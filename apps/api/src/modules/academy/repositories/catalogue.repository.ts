@@ -27,10 +27,11 @@ export class CatalogueRepository {
           orderBy: { position: 'asc' },
           include: {
             course: {
-              include: { versions: latestVersion, _count: { select: { lessons: true } } },
+              include: { versions: latestVersion, _count: { select: { lessons: true } }, prerequisites: { where: { lessonId: null, competency: { not: null } } } },
             },
           },
         },
+        capstones: { select: { slug: true, title: true, brief: true, level: true }, take: 1 },
       },
     });
   }

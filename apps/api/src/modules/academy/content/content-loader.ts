@@ -4,6 +4,8 @@ import { parse as parseYaml } from 'yaml';
 import type { ZodType } from 'zod';
 import {
   courseSchema,
+  guideSchema,
+  type GuideFrontMatter,
   lessonFrontMatterSchema,
   pathSchema,
   type CourseDefinition,
@@ -32,8 +34,14 @@ export interface LoadedCourse {
   definition: CourseDefinition;
   lessons: Map<string, LoadedLesson>;
 }
+export interface LoadedGuide {
+  frontMatter: GuideFrontMatter;
+  body: string;
+  file: string;
+}
 export interface LoadedContent {
   paths: PathDefinition[];
+  guides: Map<string, LoadedGuide>;
   courses: Map<string, LoadedCourse>;
 }
 
@@ -120,9 +128,25 @@ export async function loadContent(root: string): Promise<LoadedContent> {
     courses.set(definition.slug, { definition, lessons });
   }
 
-  validateCrossReferences({ paths, courses }, problems);
+  const guides = new Map<string, LoadedGuide>();
+  const guideDir = path.join(root, 'guides');
+  for (const name of (await readdir(guideDir).catch(() => [] as string[])).filter((f) => f.endsWith('.md')).sort()) {
+    const file = path.join(guideDir, name);
+    try {
+      const { yaml, body } = splitFrontMatter(await readFile(file, 'utf8'), rel(file));
+      const frontMatter = parseWith(guideSchema, yaml, rel(file), problems);
+      if (!frontMatter) continue;
+      if (`${frontMatter.slug}.md` !== name) problems.push(`${rel(file)}: slug "${frontMatter.slug}" must match the file name`);
+      guides.set(frontMatter.slug, { frontMatter, body, file: rel(file) });
+    } catch (error) {
+      if (error instanceof ContentValidationError) problems.push(...error.problems);
+      else problems.push(`${rel(file)}: ${(error as Error).message}`);
+    }
+  }
+
+  validateCrossReferences({ paths, courses, guides }, problems);
   if (problems.length > 0) throw new ContentValidationError(problems);
-  return { paths, courses };
+  return { paths, courses, guides };
 }
 
 /** Rules that span files. Quiz `section` ids are checked after rendering (see publisher). */

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
 import { PageQueryDto } from '../dto/page-query.dto.js';
@@ -22,6 +22,11 @@ export class LearnController {
   @Get('dashboard')
   dashboard(@CurrentUser() user: AuthenticatedUser) {
     return this.learner.dashboard(user.userId);
+  }
+
+  @Get('guides/:slug')
+  guide(@CurrentUser() user: AuthenticatedUser, @Param('slug') slug: string) {
+    return this.learner.guide(user.userId, slug);
   }
 
   @Get('courses/:course')
@@ -59,5 +64,12 @@ export class LearnController {
   @Get('courses/:course/lessons/:lesson/assessment/attempts')
   history(@CurrentUser() user: AuthenticatedUser, @Param('course') course: string, @Param('lesson') lesson: string, @Query() q: PageQueryDto) {
     return this.assessments.history(user.userId, course, lesson, q.limit, q.offset);
+  }
+
+  /** The learner explicitly asks to see the answers for one of their attempts. Recorded; idempotent. */
+  @Post('courses/:course/lessons/:lesson/assessment/attempts/:attempt/reveal')
+  @HttpCode(200)
+  reveal(@CurrentUser() user: AuthenticatedUser, @Param('course') course: string, @Param('lesson') lesson: string, @Param('attempt', new ParseUUIDPipe()) attempt: string) {
+    return this.assessments.reveal(user.userId, course, lesson, attempt);
   }
 }

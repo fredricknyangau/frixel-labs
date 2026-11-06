@@ -9,6 +9,7 @@ status: in_review
 status_label: Test fixture
 owner: Test Owner
 review_status: draft
+capstone_supports: [design]
 modules:
   - slug: only-module
     title: The only module

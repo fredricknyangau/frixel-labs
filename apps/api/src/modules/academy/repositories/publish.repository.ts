@@ -7,10 +7,11 @@ export interface QuestionWrite {
   type: string;
   promptHtml: string;
   explanationHtml: string;
+  hintHtml?: string;
   sectionRef: string;
   outcomeRefs: number[];
   points: number;
-  options: { position: number; labelHtml: string; isCorrect: boolean }[];
+  options: { position: number; labelHtml: string; isCorrect: boolean; feedbackHtml?: string }[];
 }
 
 /**
@@ -53,7 +54,7 @@ export class PublishRepository {
 
   createCourseVersion(
     tx: DbClient,
-    d: { courseId: string; version: number; title: string; summary: string; outcomes: string[]; prerequisiteText: string[]; estimateMinutes: number; contentHash: string; gitSha?: string },
+    d: { courseId: string; version: number; title: string; summary: string; outcomes: string[]; prerequisiteText: string[]; estimateMinutes: number; capstoneSupports: string[]; contentHash: string; gitSha?: string },
   ) {
     return tx.courseVersion.create({
       data: {
@@ -64,6 +65,7 @@ export class PublishRepository {
         outcomes: d.outcomes,
         prerequisiteText: d.prerequisiteText,
         estimateMinutes: d.estimateMinutes,
+        capstoneSupports: d.capstoneSupports,
         contentHash: d.contentHash,
         gitSha: d.gitSha ?? null,
       },
@@ -112,6 +114,8 @@ export class PublishRepository {
       summaryHtml: string;
       nextStepHtml: string;
       toc: Prisma.InputJsonValue;
+      projectMilestones: string[];
+      setupGuideSlug?: string;
       reviewStatus: string;
       contentHash: string;
       gitSha?: string;
@@ -129,6 +133,8 @@ export class PublishRepository {
         summaryHtml: d.summaryHtml,
         nextStepHtml: d.nextStepHtml,
         toc: d.toc,
+        projectMilestones: d.projectMilestones,
+        setupGuideSlug: d.setupGuideSlug ?? null,
         reviewStatus: d.reviewStatus,
         contentHash: d.contentHash,
         gitSha: d.gitSha ?? null,
@@ -148,10 +154,11 @@ export class PublishRepository {
               type: q.type,
               promptHtml: q.promptHtml,
               explanationHtml: q.explanationHtml,
+              hintHtml: q.hintHtml ?? null,
               sectionRef: q.sectionRef,
               outcomeRefs: q.outcomeRefs,
               points: q.points,
-              options: { create: q.options },
+              options: { create: q.options.map((o) => ({ ...o, feedbackHtml: o.feedbackHtml ?? null })) },
             })),
           },
         },
@@ -190,5 +197,26 @@ export class PublishRepository {
   async replacePathCourses(tx: DbClient, pathId: string, rows: { courseId: string; position: number; optional: boolean }[]) {
     await tx.pathCourse.deleteMany({ where: { pathId } });
     await tx.pathCourse.createMany({ data: rows.map((r) => ({ pathId, ...r })) });
+  }
+
+  upsertGuide(tx: DbClient, slug: string) {
+    return tx.setupGuide.upsert({ where: { slug }, create: { slug }, update: {} });
+  }
+
+  latestGuideVersion(tx: DbClient, guideId: string) {
+    return tx.setupGuideVersion.findFirst({ where: { guideId }, orderBy: { version: 'desc' } });
+  }
+
+  createGuideVersion(
+    tx: DbClient,
+    d: {
+      guideId: string; version: number; title: string; summary: string; ownerName: string; reviewerName?: string; reviewStatus: string;
+      lastVerified?: string; testedVersions: string[]; platforms: Prisma.InputJsonValue; bodyHtml: string; toc: Prisma.InputJsonValue;
+      contentHash: string; gitSha?: string;
+    },
+  ) {
+    return tx.setupGuideVersion.create({
+      data: { ...d, reviewerName: d.reviewerName ?? null, lastVerified: d.lastVerified ?? null, gitSha: d.gitSha ?? null },
+    });
   }
 }

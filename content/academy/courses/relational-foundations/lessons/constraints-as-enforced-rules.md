@@ -25,19 +25,21 @@ quiz:
     - type: single_choice
       prompt: Which constraint is the best fit for the rule "estimated minutes must be greater than zero"?
       options:
-        - { text: "NOT NULL" }
-        - { text: "UNIQUE" }
+        - { text: "NOT NULL", why: "NOT NULL forbids only NULL. 0 and -5 would still be accepted." }
+        - { text: "UNIQUE", why: "UNIQUE forbids duplicates, not small values." }
         - { text: "CHECK (estimated_minutes > 0)", correct: true }
-        - { text: "FOREIGN KEY" }
+        - { text: "FOREIGN KEY", why: "A foreign key checks that a value exists in another table." }
+      hint: "Which constraint can evaluate an arbitrary condition such as `> 0`?"
       explanation: A CHECK constraint evaluates an arbitrary condition on the row. NOT NULL only forbids NULL, UNIQUE forbids duplicates, and a foreign key points at another table.
       section: the-constraint-toolbox
       outcomes: [0]
     - type: single_choice
       prompt: "A column is declared `estimated_minutes integer CHECK (estimated_minutes > 0)` with no NOT NULL. You insert a row with `estimated_minutes = NULL`. What happens?"
       options:
-        - { text: "The insert is rejected, because NULL is not greater than zero" }
+        - { text: "The insert is rejected, because NULL is not greater than zero", why: "`NULL > 0` is not false, it is unknown, and a CHECK lets unknown through." }
         - { text: "The insert succeeds, because a CHECK passes when its condition is unknown (NULL)", correct: true }
-        - { text: "PostgreSQL replaces NULL with 0" }
+        - { text: "PostgreSQL replaces NULL with 0", why: "A DEFAULT is used only when you omit the column. An explicit NULL is never rewritten." }
+      hint: "A CHECK rejects a row only when its condition is false. What is the value of `NULL > 0`?"
       explanation: A CHECK only rejects a row when the condition is false. With a NULL input the condition is unknown, so the row is accepted. Add NOT NULL when the value is required.
       section: the-constraint-toolbox
       outcomes: [0, 1]
@@ -45,24 +47,28 @@ quiz:
       prompt: "You see: `ERROR: new row for relation \"lessons\" violates check constraint \"lessons_status_check\"` with `DETAIL: Failing row contains (3, Typo, 10, publishd).` What does it tell you?"
       options:
         - { text: "The status value is not one of the values the CHECK allows", correct: true }
-        - { text: "The id 3 already exists" }
-        - { text: "The table does not exist" }
-        - { text: "A foreign key is missing" }
+        - { text: "The id 3 already exists", why: "A duplicate id would name a primary key or unique constraint, not a check constraint." }
+        - { text: "The table does not exist", why: "A missing table gives `relation ... does not exist`. This message names a constraint." }
+        - { text: "A foreign key is missing", why: "The message says check constraint, not foreign key constraint." }
+      hint: "Read two things in the message: the constraint name and the failing row. What is odd about the last value?"
       explanation: The constraint name points to the status CHECK, and the failing row shows the misspelt value 'publishd'. Reading both the name and the DETAIL tells you what to fix.
       section: worked-example-the-lessons-table
       outcomes: [1]
     - type: true_false
       prompt: If your application validates input before saving, database constraints are redundant.
       answer: false
+      feedback_true: "Scripts, other services, manual fixes and racing requests bypass your application code. Only the database sees every write."
+      hint: "Can anything write to the database without passing through your validation code?"
       explanation: Application checks give friendly messages, but other programs, bugs, scripts and race conditions can still write bad data. Database constraints are the final guarantee.
       section: why-enforce-rules-in-the-database
       outcomes: [2]
     - type: single_choice
       prompt: You want at most one **published** lesson per title, but any number of drafts with the same title. Which tool fits?
       options:
-        - { text: "A plain UNIQUE constraint on title" }
+        - { text: "A plain UNIQUE constraint on title", why: "A plain UNIQUE would also reject duplicate drafts." }
         - { text: "A partial unique index on title WHERE status = 'published'", correct: true }
-        - { text: "A CHECK constraint on status" }
+        - { text: "A CHECK constraint on status", why: "A CHECK limits what values status may take. It cannot compare one row with another." }
+      hint: "Which tool can limit uniqueness to only some rows?"
       explanation: A plain UNIQUE on title would also forbid duplicate drafts. A partial unique index applies the rule only to rows matching the WHERE condition.
       section: beyond-column-constraints
       outcomes: [0]
@@ -74,6 +80,14 @@ Your application probably validates input already. Why also teach the database t
 Application validation is still useful: it produces friendly messages. Use both, and treat the database as the source of truth.
 
 ## The constraint toolbox
+
+::: retrieval Think first
+Name three rules you would want a lessons table to enforce. Which kind of constraint would express each one?
+
+---
+
+For example: a title must be present (NOT NULL), a status must be one of a few values (CHECK), and published titles must not repeat (a partial unique index). The sections below show each.
+:::
 
 | Constraint | Rule it enforces |
 |---|---|
@@ -177,8 +191,16 @@ DETAIL:  Key (title)=(Same title) already exists.
 `lessons_status_check` and `lessons_estimated_minutes_check` were generated names. In real projects, name constraints deliberately so errors and migrations are readable.
 :::
 
+::: margin Name your constraints
+The constraint name appears in the error message. Readable names make a failure easier to diagnose.
+:::
+
 ## Try it
 
 ::: checkpoint Try it
 Extend `lessons` with a `position integer` that must be at least 1 and must be unique within a course (add a `course_id`). First write the rule in plain English, then pick the constraint(s). Try to violate each one and read the error. Finally, explain to a teammate why your API's validation alone would not be enough.
+:::
+
+::: project milestone=verification
+Add tests to your capstone that try to insert invalid data and expect the constraint violation.
 :::

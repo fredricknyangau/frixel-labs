@@ -52,7 +52,7 @@ export class LearnerRepository {
       include: {
         lessons: {
           orderBy: { position: 'asc' },
-          include: { versions: { ...latest, select: { id: true, outcomes: true, reviewStatus: true, assessment: { select: { id: true } } } } },
+          include: { versions: { ...latest, select: { id: true, outcomes: true, reviewStatus: true, projectMilestones: true, assessment: { select: { id: true } } } } },
         },
       },
     });
@@ -170,5 +170,63 @@ export class LearnerRepository {
 
   assessmentIdsForLesson(lessonId: string) {
     return this.prisma.assessment.findMany({ where: { lessonVersion: { lessonId } }, select: { id: true } });
+  }
+
+  // ----- answer-reveal gate (docs 03 §4) ------------------------------------
+  /** Everything the reveal rule needs for a set of attempts of one learner. */
+  async gateInfo(userId: string, assessmentIds: string[], db: DbClient = this.prisma) {
+    const [attempts, assessments, reveals] = await Promise.all([
+      db.assessmentAttempt.findMany({ where: { userId, assessmentId: { in: assessmentIds } }, orderBy: { createdAt: 'asc' }, select: { id: true, assessmentId: true } }),
+      db.assessment.findMany({ where: { id: { in: assessmentIds } }, select: { id: true, attemptsAllowed: true } }),
+      db.attemptReveal.findMany({ where: { userId, attempt: { assessmentId: { in: assessmentIds } } }, select: { attemptId: true } }),
+    ]);
+    const counts = new Map<string, number>();
+    const ordinal = new Map<string, number>();
+    for (const a of attempts) {
+      const n = (counts.get(a.assessmentId) ?? 0) + 1;
+      counts.set(a.assessmentId, n);
+      ordinal.set(a.id, n);
+    }
+    return { counts, ordinal, allowed: new Map(assessments.map((a) => [a.id, a.attemptsAllowed])), revealed: new Set(reveals.map((r) => r.attemptId)) };
+  }
+
+  createReveal(attemptId: string, userId: string, db: DbClient = this.prisma) {
+    return db.attemptReveal.createMany({ data: [{ attemptId, userId }], skipDuplicates: true });
+  }
+
+  // ----- dashboard evidence & guides ----------------------------------------
+  /** All of a learner's attempts, oldest first, with the lesson they belong to. Used for the evidence / revisit views. */
+  attemptsWithLesson(userId: string, db: DbClient = this.prisma) {
+    return db.assessmentAttempt.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, assessmentId: true, percent: true, passed: true, createdAt: true, results: true, assessment: { select: { lessonVersion: { select: { lessonId: true } } } } },
+    });
+  }
+
+  capstoneForPath(pathId: string, db: DbClient = this.prisma) {
+    return db.capstoneDefinition.findFirst({ where: { pathId }, select: { id: true, slug: true, title: true } });
+  }
+
+  projectWithMilestones(userId: string, definitionId: string, db: DbClient = this.prisma) {
+    return db.learnerProject.findUnique({
+      where: { userId_definitionId: { userId, definitionId } },
+      select: { milestones: { orderBy: { stage: 'asc' }, select: { stage: true, stageKey: true, status: true } } },
+    });
+  }
+
+  lessonCount(courseId: string, db: DbClient = this.prisma) {
+    return db.lesson.count({ where: { courseId } });
+  }
+
+  /** A guide, only if the learner is enrolled in a course whose lesson links to it. */
+  async findGuideFor(userId: string, slug: string, db: DbClient = this.prisma) {
+    const linked = await db.lessonVersion.count({ where: { setupGuideSlug: slug, lesson: { course: { enrolments: { some: { userId, revokedAt: null } } } } } });
+    if (linked === 0) return null;
+    return db.setupGuideVersion.findFirst({ where: { guide: { slug } }, orderBy: { version: 'desc' } });
+  }
+
+  guideTitle(slug: string, db: DbClient = this.prisma) {
+    return db.setupGuideVersion.findFirst({ where: { guide: { slug } }, orderBy: { version: 'desc' }, select: { title: true } });
   }
 }

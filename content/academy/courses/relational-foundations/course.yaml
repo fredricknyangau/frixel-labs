@@ -17,6 +17,7 @@ owner: Fred
 reviewer: pending
 review_status: draft
 self_enrol: false
+capstone_supports: [design, verification]
 modules:
   - slug: relational-thinking
     title: Relational thinking and data modelling

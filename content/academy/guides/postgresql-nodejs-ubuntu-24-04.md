@@ -1,10 +1,17 @@
-# Setup guide: PostgreSQL + Node.js on Ubuntu 24.04 LTS
-
-**Status:** Draft, under review. Not yet wired into the Academy reader (the publish pipeline handles courses and lessons; guides are plain Markdown for now).
-**Owner:** Fred. **Reviewer:** pending.
-**Last verified:** 2026-11-06 (see "How this was verified").
-**Tested versions:** Ubuntu 24.04.5 LTS, PostgreSQL 16.15, Git 2.43.0, Node.js v26.10.0, npm 11.19.1.
-
+---
+slug: postgresql-nodejs-ubuntu-24-04
+title: "Setup guide: PostgreSQL and Node.js on Ubuntu 24.04 LTS"
+summary: Install and verify PostgreSQL 16, Git and Node.js on Ubuntu 24.04 LTS, one checked step at a time.
+owner: Fred
+reviewer: pending
+review_status: draft
+last_verified: 2026-11-06
+tested_versions: ["Ubuntu 24.04.5 LTS", "PostgreSQL 16.15", "Git 2.43.0", "Node.js v26.10.0", "npm 11.19.1"]
+platforms:
+  - { id: ubuntu-24-04, label: Ubuntu 24.04 LTS, verified: true, note: "Verified in a clean ubuntu:24.04 container. Steps that need sudo or systemctl on a full install were not run (see How this was verified)." }
+  - { id: windows-wsl2, label: Windows 10/11 with WSL2, verified: false, note: "Not covered and not tested. No steps are offered." }
+  - { id: macos, label: macOS, verified: false, note: "Not covered and not tested. No steps are offered." }
+---
 ## 1. Who this guide is for
 
 Learners starting the *PostgreSQL Foundations for Backend Engineers* pilot who want a local PostgreSQL 16 and Node.js on Ubuntu 24.04 LTS. The expected result: you can run `psql`, create a database and a table, and run `node --version`.

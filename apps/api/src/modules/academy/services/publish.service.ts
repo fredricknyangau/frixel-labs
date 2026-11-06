@@ -3,13 +3,14 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
 import { ContentValidationError, loadContent, type LoadedContent } from '../content/content-loader.js';
-import { createRenderer, type MarkdownRenderer } from '../content/markdown-renderer.js';
+import { createRenderer, MarkdownContentError, type MarkdownRenderer } from '../content/markdown-renderer.js';
 import type { QuestionDefinition } from '../content/schemas.js';
 import { PublishRepository, type QuestionWrite } from '../repositories/publish.repository.js';
 
 export interface PublishReport {
   courses: { slug: string; courseVersion: 'created' | 'unchanged'; lessonsCreated: string[]; lessonsUnchanged: string[] }[];
   paths: string[];
+  guides: string[];
 }
 
 /** Stable JSON (sorted keys) so the same content always hashes the same. */
@@ -38,11 +39,28 @@ export class PublishService {
     const problems: string[] = [];
     for (const course of content.courses.values()) {
       for (const lesson of course.lessons.values()) {
-        const { toc } = renderer.renderBlock(lesson.body);
+        let toc;
+        try {
+          ({ toc } = renderer.renderBlock(lesson.body));
+        } catch (error) {
+          if (error instanceof MarkdownContentError) { problems.push(`${lesson.file}: ${error.message}`); continue; }
+          throw error;
+        }
         const ids = new Set(toc.map((t) => t.id));
         for (const [i, q] of (lesson.frontMatter.quiz?.questions ?? []).entries()) {
           if (!ids.has(q.section)) problems.push(`${lesson.file}: question ${i + 1} references section "${q.section}", which is not a heading id in the lesson`);
         }
+      }
+    }
+    for (const course of content.courses.values()) {
+      for (const lesson of course.lessons.values()) {
+        const g = lesson.frontMatter.setup_guide;
+        if (g && !content.guides.has(g)) problems.push(`${lesson.file}: setup_guide "${g}" does not exist in guides/`);
+      }
+    }
+    for (const guide of content.guides.values()) {
+      try { renderer.renderBlock(guide.body); } catch (error) {
+        if (error instanceof MarkdownContentError) problems.push(`${guide.file}: ${error.message}`); else throw error;
       }
     }
     if (problems.length > 0) throw new ContentValidationError(problems);
@@ -52,7 +70,7 @@ export class PublishService {
   async publish(root: string, options: { gitSha?: string } = {}): Promise<PublishReport> {
     const content = await this.validate(root); // nothing is written if this throws
     const renderer = await createRenderer();
-    const report: PublishReport = { courses: [], paths: [] };
+    const report: PublishReport = { courses: [], paths: [], guides: [] };
 
     await this.prisma.$transaction(
       async (tx) => {
@@ -103,12 +121,12 @@ export class PublishService {
               lessonMap.set(lessonSlug, lessonRow.id);
 
               const contentHash = sha256(canonical({ fm, body: lesson.body }));
+              const rendered = renderer.renderBlock(lesson.body);
               const latest = await this.repo.latestLessonVersion(tx, lessonRow.id);
               if (latest?.contentHash === contentHash) {
                 entry.lessonsUnchanged.push(lessonSlug);
                 continue;
               }
-              const rendered = renderer.renderBlock(lesson.body);
               await this.repo.createLessonVersion(tx, {
                 lessonId: lessonRow.id,
                 version: (latest?.version ?? 0) + 1,
@@ -119,6 +137,8 @@ export class PublishService {
                 summaryHtml: renderer.renderBlock(fm.summary).html,
                 nextStepHtml: renderer.renderBlock(fm.next_step).html,
                 toc: rendered.toc as unknown as Prisma.InputJsonValue,
+                projectMilestones: rendered.milestones,
+                setupGuideSlug: fm.setup_guide,
                 reviewStatus: fm.review_status,
                 contentHash,
                 gitSha: options.gitSha,
@@ -134,7 +154,7 @@ export class PublishService {
           }
           lessonIds.set(slug, lessonMap);
 
-          const courseHash = sha256(canonical({ title: def.title, summary: def.summary, outcomes: def.outcomes, prereq: def.prerequisites_text, minutes: totalMinutes }));
+          const courseHash = sha256(canonical({ title: def.title, summary: def.summary, outcomes: def.outcomes, prereq: def.prerequisites_text, minutes: totalMinutes, supports: def.capstone_supports }));
           const latestCourse = await this.repo.latestCourseVersion(tx, row.id);
           if (latestCourse?.contentHash !== courseHash) {
             await this.repo.createCourseVersion(tx, {
@@ -145,6 +165,7 @@ export class PublishService {
               outcomes: def.outcomes,
               prerequisiteText: def.prerequisites_text,
               estimateMinutes: totalMinutes,
+              capstoneSupports: def.capstone_supports,
               contentHash: courseHash,
               gitSha: options.gitSha,
             });
@@ -182,6 +203,23 @@ export class PublishService {
           await this.repo.replacePathCourses(tx, row.id, p.courses.map((c, i) => ({ courseId: courseIds.get(c.slug)!, position: i + 1, optional: c.optional })));
           report.paths.push(p.slug);
         }
+
+        // Setup guides (docs 05): immutable versions, idempotent.
+        for (const [slug, guide] of content.guides) {
+          const fm = guide.frontMatter;
+          const hash = sha256(canonical({ fm, body: guide.body }));
+          const row = await this.repo.upsertGuide(tx, slug);
+          const latest = await this.repo.latestGuideVersion(tx, row.id);
+          if (latest?.contentHash === hash) continue;
+          const rendered = renderer.renderBlock(guide.body);
+          await this.repo.createGuideVersion(tx, {
+            guideId: row.id, version: (latest?.version ?? 0) + 1, title: fm.title, summary: fm.summary, ownerName: fm.owner,
+            reviewerName: fm.reviewer, reviewStatus: fm.review_status, lastVerified: fm.last_verified,
+            testedVersions: fm.tested_versions, platforms: fm.platforms as unknown as Prisma.InputJsonValue,
+            bodyHtml: rendered.html, toc: rendered.toc as unknown as Prisma.InputJsonValue, contentHash: hash, gitSha: options.gitSha,
+          });
+          report.guides.push(slug);
+        }
       },
       // Publishing renders and writes many rows; the 5s default is too short.
       { timeout: 120_000, maxWait: 10_000 },
@@ -193,8 +231,8 @@ export class PublishService {
     const options =
       question.type === 'true_false'
         ? [
-            { text: 'True', correct: question.answer === true },
-            { text: 'False', correct: question.answer === false },
+            { text: 'True', correct: question.answer === true, why: question.feedback_true },
+            { text: 'False', correct: question.answer === false, why: question.feedback_false },
           ]
         : (question.options ?? []);
     return {
@@ -202,10 +240,11 @@ export class PublishService {
       type: question.type,
       promptHtml: renderer.renderInline(question.prompt),
       explanationHtml: renderer.renderInline(question.explanation),
+      hintHtml: question.hint ? renderer.renderInline(question.hint) : undefined,
       sectionRef: question.section,
       outcomeRefs: question.outcomes,
       points: question.points,
-      options: options.map((o, i) => ({ position: i + 1, labelHtml: renderer.renderInline(o.text), isCorrect: o.correct })),
+      options: options.map((o, i) => ({ position: i + 1, labelHtml: renderer.renderInline(o.text), isCorrect: o.correct, feedbackHtml: o.why && !o.correct ? renderer.renderInline(o.why) : undefined })),
     };
   }
 }

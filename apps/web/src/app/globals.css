@@ -365,3 +365,68 @@ body {
 .lesson-prose .callout-checkpoint { --callout: var(--color-text-secondary); }
 
 @media (prefers-reduced-motion: reduce) { .reader-surface *, .code-copy { transition: none !important; } }
+
+/* ------------------------------------------------------------------------
+   Academy "engineering notebook" (docs 02 §3). Same tokens and fonts as the
+   rest of Frixel: surfaces and marks are CSS/SVG only, low contrast, and every
+   mark is aria-hidden; meaning always lives in real text.
+   ------------------------------------------------------------------------ */
+.nb-grid {
+  background-color: var(--color-surface-1);
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.nb-ruled {
+  background-color: var(--color-surface-1);
+  background-image:
+    linear-gradient(to right, transparent 2.5rem, rgb(198 241 21 / 0.22) 2.5rem, rgb(198 241 21 / 0.22) calc(2.5rem + 1px), transparent calc(2.5rem + 1px)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgb(255 255 255 / 0.045) 27px, rgb(255 255 255 / 0.045) 28px);
+}
+.nb-panel { border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+/* Lime highlighter stroke behind real text. */
+.hl {
+  background-image: linear-gradient(transparent 58%, rgb(198 241 21 / 0.38) 58%, rgb(198 241 21 / 0.38) 94%, transparent 94%);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 0.15em; margin: 0 -0.15em;
+}
+.nb-reveal-line { stroke-dasharray: 140; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .nb-draw .nb-reveal-line { animation: nb-draw 900ms cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes nb-draw { from { stroke-dashoffset: 140; } to { stroke-dashoffset: 0; } }
+}
+
+/* Reader: margin column on wide screens, inline notes everywhere else. */
+.lesson-prose > * { min-width: 0; }
+@media (min-width: 1280px) {
+  [data-reading="notebook"] .lesson-prose.has-margin { display: grid; grid-template-columns: minmax(0, 70ch) 15rem; column-gap: 2.5rem; max-width: none; }
+  [data-reading="notebook"] .lesson-prose.has-margin > * { grid-column: 1; }
+  [data-reading="notebook"] .lesson-prose.has-margin > .margin-note { grid-column: 2; margin-top: 0; align-self: start; }
+  [data-reading="notebook"] .lesson-prose.has-margin > * + * { margin-top: 0; }
+  [data-reading="notebook"] .lesson-prose.has-margin > :not(.margin-note) { margin-bottom: 1.1em; }
+}
+.lesson-prose .margin-note { position: relative; padding: 0.15rem 0 0.15rem 0.9rem; border-left: 2px solid var(--color-accent); font-size: 0.9rem; line-height: 1.55; color: var(--color-text-secondary); transform: rotate(-0.4deg); }
+.lesson-prose .margin-note p { color: var(--color-text-secondary); }
+.lesson-prose .margin-note-label { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-primary); }
+@media (max-width: 1279px) { .lesson-prose .margin-note { background: rgb(198 241 21 / 0.05); padding: 0.6rem 0.9rem; border-radius: 0 8px 8px 0; transform: none; } }
+[data-reading="plain"] .lesson-prose .margin-note { transform: none; }
+
+/* Retrieval ("Think first"): the explanation stays hidden until the learner reveals it. */
+.lesson-prose .retrieval { border: 1.5px dashed var(--color-accent); border-radius: 10px; padding: 1rem 1.1rem; background: rgb(198 241 21 / 0.04); }
+.lesson-prose .retrieval-label { margin: 0; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-accent); }
+.lesson-prose .retrieval > * + * { margin-top: 0.7em; }
+.lesson-prose .retrieval-reveal summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--color-accent); border-radius: 9999px; cursor: pointer; font-size: 0.9rem; font-weight: 500; list-style: none; }
+.lesson-prose .retrieval-reveal summary::-webkit-details-marker { display: none; }
+.lesson-prose .retrieval-reveal summary:hover { background: rgb(198 241 21 / 0.12); }
+.lesson-prose .retrieval-reveal summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.lesson-prose .retrieval-reveal[open] summary { margin-bottom: 0.8rem; }
+.lesson-prose .retrieval-reveal[open] summary::after { content: ""; }
+.lesson-prose .callout-project { --callout: var(--color-accent); border-style: solid; }
+.lesson-prose .project-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+
+/* Per-section "Listen" buttons are added next to each h2 by the reader. */
+.section-listen { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; margin-left: 0.75rem; padding: 0 0.9rem; vertical-align: middle; border: 1px solid var(--color-border); border-radius: 9999px; font: 500 0.8125rem var(--font-sans); color: var(--color-text-primary); background: transparent; cursor: pointer; }
+.section-listen:hover, .section-listen[aria-pressed="true"] { border-color: var(--color-accent); }
+.section-listen:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+[data-reading="plain"] .lesson-prose .retrieval { background: none; }
+[data-reading="plain"] .nb-grid, [data-reading="plain"] .nb-ruled { background-image: none; }

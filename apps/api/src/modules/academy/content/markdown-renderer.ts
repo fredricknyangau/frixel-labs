@@ -2,6 +2,7 @@ import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
 import container from 'markdown-it-container';
 import { createHighlighter, type Highlighter } from 'shiki';
+import { STAGES } from '../domain/capstone.js';
 
 /**
  * Markdown -> HTML at PUBLISH time (ADR-0013).
@@ -31,7 +32,21 @@ export interface TocEntry {
 export interface RenderedMarkdown {
   html: string;
   toc: TocEntry[];
+  /** Capstone milestone keys referenced by `:::project milestone=<key>` containers. */
+  milestones: string[];
 }
+
+/** Thrown for malformed notebook containers; the publisher reports it with the file name. */
+export class MarkdownContentError extends Error {}
+
+/**
+ * Notebook containers (docs 02 §3, §10), in addition to the callouts:
+ *   ::: retrieval Optional heading     -> prompt ... `---` ... explanation (hidden until revealed)
+ *   ::: margin Optional label          -> a margin note
+ *   ::: project milestone=<stage-key>  -> "Apply this to your capstone" with a link
+ * The output uses fixed markup only; author text is escaped by markdown-it (html:false).
+ */
+const STAGE_BY_KEY = new Map<string, (typeof STAGES)[number]>(STAGES.map((s) => [s.key, s]));
 
 const LANGS = ['sql', 'bash', 'shell', 'json', 'ts', 'typescript', 'text', 'yaml', 'ini'];
 
@@ -83,6 +98,66 @@ export async function createRenderer() {
       });
     }
 
+    // Retrieval prompt: everything before a line `---` is the prompt, everything after is hidden in <details>.
+    md.use(container, 'retrieval', {
+      render(tokens: Token[], idx: number) {
+        const token = tokens[idx]!;
+        if (token.nesting === 1) {
+          const title = token.info.trim().slice('retrieval'.length).trim() || 'Think first';
+          return `<div class="retrieval" data-retrieval><p class="retrieval-label">${md.utils.escapeHtml(title)}</p>\n`;
+        }
+        return '</details></div>\n';
+      },
+    });
+    md.use(container, 'margin', {
+      render(tokens: Token[], idx: number) {
+        const token = tokens[idx]!;
+        if (token.nesting === 1) {
+          const label = token.info.trim().slice('margin'.length).trim() || 'Margin note';
+          return `<aside class="margin-note" data-margin><p class="margin-note-label">${md.utils.escapeHtml(label)}</p>\n`;
+        }
+        return '</aside>\n';
+      },
+    });
+    md.use(container, 'project', {
+      validate: (params: string) => /^project\b/.test(params.trim()),
+      render(tokens: Token[], idx: number, _o: unknown, env: { milestones?: string[] }) {
+        const token = tokens[idx]!;
+        if (token.nesting === 1) {
+          const key = /milestone=([a-z-]+)/.exec(token.info)?.[1] ?? '';
+          const stage = STAGE_BY_KEY.get(key);
+          if (!stage) throw new MarkdownContentError(`:::project needs milestone=<${[...STAGE_BY_KEY.keys()].join('|')}> (got "${key}")`);
+          (env.milestones ??= []).push(key);
+          token.meta = { stage };
+          return `<aside class="callout callout-project" data-callout="project" data-milestone="${key}"><p class="callout-title">Apply this to your capstone</p>\n`;
+        }
+        const stage = (tokens.slice(0, idx).reverse().find((t) => t.type === 'container_project_open')?.meta as { stage: (typeof STAGES)[number] }).stage;
+        // `__capstone__` is replaced by the API with the learner's capstone slug when it is served (kebab-case, validated).
+        return `<p><a class="project-link" data-project-link href="/learn/capstone/__capstone__#stage-${stage.stage}">Open the ${md.utils.escapeHtml(stage.title)} milestone</a></p>\n</aside>\n`;
+      },
+    });
+
+    // Inside a retrieval block, the first `---` splits prompt from explanation.
+    md.core.ruler.push('retrieval_split', (state) => {
+      const tokens = state.tokens;
+      let open = -1;
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i]!;
+        if (t.type === 'container_retrieval_open') { open = i; continue; }
+        if (t.type === 'container_retrieval_close') {
+          if (open !== -1) throw new MarkdownContentError(':::retrieval needs a line with `---` between the prompt and the explanation');
+          continue;
+        }
+        if (open !== -1 && t.type === 'hr') {
+          const split = new state.Token('html_block', '', 0);
+          // Generated markup only (never author text).
+          split.content = '<details class="retrieval-reveal"><summary>Reveal the explanation</summary>\n';
+          tokens.splice(i, 1, split);
+          open = -1;
+        }
+      }
+    });
+
     // External links: safe rel; only http(s)/mailto/relative allowed.
     const defaultLink = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
     md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
@@ -120,9 +195,9 @@ export async function createRenderer() {
   const md = build();
   return {
     renderBlock(source: string): RenderedMarkdown {
-      const env: { toc?: TocEntry[] } = {};
+      const env: { toc?: TocEntry[]; milestones?: string[] } = {};
       const html = md.render(source, env);
-      return { html, toc: env.toc ?? [] };
+      return { html, toc: env.toc ?? [], milestones: [...new Set(env.milestones ?? [])] };
     },
     renderInline(source: string): string {
       return md.renderInline(source);
