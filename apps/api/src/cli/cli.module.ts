@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from '../core/config/env.js';
 import { CoreModule } from '../core/core.module.js';
+import { AcademyModule } from '../modules/academy/index.js';
 import { IdentityModule } from '../modules/identity/index.js';
 
 /**
@@ -10,6 +11,6 @@ import { IdentityModule } from '../modules/identity/index.js';
  * drift from the rules the API enforces.
  */
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }), CoreModule, IdentityModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }), CoreModule, IdentityModule, AcademyModule],
 })
 export class CliModule {}

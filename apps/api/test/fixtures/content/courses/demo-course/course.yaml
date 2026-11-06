@@ -1,0 +1,16 @@
+slug: demo-course
+title: Demo course
+summary: A tiny course used by automated tests.
+outcomes:
+  - Answer every question type
+prerequisites_text:
+  - Basic computer literacy
+status: in_review
+status_label: Test fixture
+owner: Test Owner
+review_status: draft
+modules:
+  - slug: only-module
+    title: The only module
+    summary: Three linked lessons.
+    lessons: [lesson-a, lesson-b, lesson-c]

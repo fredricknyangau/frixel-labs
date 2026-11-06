@@ -1,0 +1,16 @@
+slug: postgresql-foundations
+title: PostgreSQL Foundations for Backend Engineers
+summary: >-
+  A path from relational thinking and data modelling towards SQL, constraints,
+  transactions, indexes and query plans, and database integration with an API.
+outcome: >-
+  Design a small relational data model, enforce its rules in PostgreSQL, and
+  explain your modelling decisions. (Later courses cover queries, transactions,
+  indexes and API integration; they are not written yet.)
+status: in_review
+status_label: Proposed pilot
+owner: Fred
+reviewer: pending
+review_status: draft
+courses:
+  - slug: relational-foundations

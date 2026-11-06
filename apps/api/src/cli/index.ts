@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { CliModule } from './cli.module.js';
+import { publishContent } from './commands/academy.commands.js';
 import { createInvite, listUsers } from './commands/identity.commands.js';
 import { migrateStatus } from './commands/migrate-status.command.js';
 import { CliUsageError, type CliCommand } from './types.js';
@@ -9,7 +10,7 @@ import { CliUsageError, type CliCommand } from './types.js';
  * Operator CLI (v1 has no admin UI; admin operations live here).
  *   npm run build && npm run cli -- <command> [--option value]
  */
-const commands: CliCommand[] = [migrateStatus, createInvite, listUsers];
+const commands: CliCommand[] = [migrateStatus, publishContent, createInvite, listUsers];
 
 function help(): void {
   console.log('Frixel API operator CLI\n\nUsage: npm run cli -- <command> [options]\n');

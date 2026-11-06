@@ -1,0 +1,191 @@
+---
+slug: tables-rows-and-keys
+title: Tables, rows and keys
+estimated_minutes: 25
+outcomes:
+  - Describe a table as rows and typed columns
+  - Explain what a primary key guarantees
+  - Distinguish a primary key from a UNIQUE constraint
+prerequisites_text:
+  - Comfort using a terminal
+  - PostgreSQL 16 and psql available locally
+requires: []
+review_status: draft
+summary: |
+  - A **table** holds **rows**; each row has the same typed **columns**.
+  - A **primary key** identifies exactly one row: it is **unique** and **never NULL**. Every table should have one.
+  - A **UNIQUE** constraint also forbids duplicates, but a table can have several, and a UNIQUE column may still contain NULLs.
+  - Constraints are checked by PostgreSQL itself, so the rule holds no matter which program writes the data.
+next_step: |
+  Next: **Relationships and foreign keys**, where one table points at another and PostgreSQL checks the pointer.
+quiz:
+  pass_mark: 80
+  shuffle: true
+  questions:
+    - type: single_choice
+      prompt: In a relational table, what does one **row** represent?
+      options:
+        - { text: "One column definition, such as its name and type" }
+        - { text: "One record: a single thing described by a value in each column", correct: true }
+        - { text: "One index that speeds up lookups" }
+        - { text: "One database connection" }
+      explanation: A row is one record. The columns describe what every row has; each row supplies a value for each column.
+      section: the-idea-data-as-tables
+      outcomes: [0]
+    - type: true_false
+      prompt: A table with no primary key or UNIQUE constraint cannot store two identical rows.
+      answer: false
+      explanation: Without a constraint nothing stops duplicates. PostgreSQL happily stores two identical rows, which is one reason every table should have a primary key.
+      section: primary-keys
+      outcomes: [0, 1]
+    - type: multiple_select
+      prompt: Which guarantees does a **primary key** give you? Select all that apply.
+      options:
+        - { text: "No two rows share the same key value", correct: true }
+        - { text: "The key value is never NULL", correct: true }
+        - { text: "The key value is always a number" }
+        - { text: "The rows are stored in key order" }
+      explanation: A primary key is unique and NOT NULL. It can be text or a number, and a primary key does not promise any storage or result order (use ORDER BY for order).
+      section: primary-keys
+      outcomes: [1]
+    - type: single_choice
+      prompt: A table has `PRIMARY KEY (id)` and `email text UNIQUE`. How many UNIQUE constraints can a single table have?
+      options:
+        - { text: "Only one, like the primary key" }
+        - { text: "As many as the table needs", correct: true }
+        - { text: "Exactly two" }
+        - { text: "None, UNIQUE is only allowed on primary keys" }
+      explanation: A table has at most one primary key but can have many UNIQUE constraints, for example one on email and another on a username.
+      section: natural-and-surrogate-keys
+      outcomes: [2]
+    - type: single_choice
+      prompt: In PostgreSQL, a column has a UNIQUE constraint but no NOT NULL. How many rows with a NULL in that column can you insert?
+      options:
+        - { text: "Only one" }
+        - { text: "None, NULL is always rejected" }
+        - { text: "Any number, because NULLs are not considered equal to each other", correct: true }
+      explanation: By default UNIQUE does not treat NULLs as duplicates, so many NULLs are allowed. A primary key adds NOT NULL, which is the practical difference.
+      section: natural-and-surrogate-keys
+      outcomes: [2]
+---
+## The idea: data as tables
+
+A relational database stores data in **tables**. A table has named, typed **columns** (for example `id integer`, `email text`) and holds **rows**. Each row is one record: one learner, one course, one payment. Every row has a value for every column, even if that value is `NULL` (meaning "unknown or not applicable").
+
+::: definition Table, row, column
+A **table** is a collection of rows. A **row** is one record. A **column** is one named, typed attribute that every row has.
+:::
+
+Notice what is *not* promised: rows have no built-in order. If you need an order you ask for it with `ORDER BY`.
+
+## Primary keys
+
+How do you point at exactly one row? You need a value that no other row shares. That is a **primary key**.
+
+::: definition Primary key
+A column (or set of columns) whose value identifies exactly one row. PostgreSQL enforces two guarantees: values are **unique**, and values are **never NULL**.
+:::
+
+A table has **at most one** primary key. Without any key or UNIQUE constraint, PostgreSQL will store two completely identical rows without complaint, and then "update the learner with id 1" becomes ambiguous.
+
+::: warning Do not rely on row order or "the first row"
+A primary key tells you *which* row. It does not tell you where the row is stored or in what order a query returns it.
+:::
+
+## Natural and surrogate keys
+
+A **natural key** comes from the real world (an email address, a country code). A **surrogate key** is a meaningless identifier the database or application generates (an integer or a UUID). Both can work. Natural keys can change (people change email addresses), which is why many designs use a surrogate primary key and add a **UNIQUE** constraint on the natural value.
+
+A **UNIQUE** constraint also forbids duplicates, but it differs from a primary key in two ways:
+
+- a table can have **many** UNIQUE constraints, but only **one** primary key;
+- a UNIQUE column can still contain `NULL`, and by default PostgreSQL allows **any number** of NULLs in it, because two unknowns are not considered equal.
+
+## Worked example: a learners table
+
+*Every output on this page was produced by running the statements on PostgreSQL 16.15 (the `postgres:16` Docker image).*
+
+::: example Create a table with a primary key and a UNIQUE email
+We store learners with a surrogate `id` as the primary key, and keep `email` unique.
+:::
+
+```sql
+CREATE TABLE learners (
+  id           integer PRIMARY KEY,
+  email        text NOT NULL UNIQUE,
+  display_name text NOT NULL
+);
+
+INSERT INTO learners (id, email, display_name) VALUES
+  (1, 'ada@example.com',   'Ada'),
+  (2, 'grace@example.com', 'Grace');
+
+SELECT * FROM learners;
+```
+
+```text
+ id |       email       | display_name
+----+-------------------+--------------
+  1 | ada@example.com   | Ada
+  2 | grace@example.com | Grace
+(2 rows)
+```
+
+Because `id` is the key, you can fetch exactly one row:
+
+```sql
+SELECT display_name FROM learners WHERE id = 2;
+```
+
+```text
+ display_name
+--------------
+ Grace
+(1 row)
+```
+
+Now try to break the rules. First, reuse an `id`:
+
+```sql
+INSERT INTO learners (id, email, display_name) VALUES (1, 'alan@example.com', 'Alan');
+```
+
+```text
+ERROR:  duplicate key value violates unique constraint "learners_pkey"
+DETAIL:  Key (id)=(1) already exists.
+```
+
+Then reuse an email under a new `id`:
+
+```sql
+INSERT INTO learners (id, email, display_name) VALUES (3, 'ada@example.com', 'Ada again');
+```
+
+```text
+ERROR:  duplicate key value violates unique constraint "learners_email_key"
+DETAIL:  Key (email)=(ada@example.com) already exists.
+```
+
+PostgreSQL named the constraints for you: `learners_pkey` and `learners_email_key`. Inspect them with `\d learners` in `psql`:
+
+```text
+                 Table "public.learners"
+    Column    |  Type   | Collation | Nullable | Default
+--------------+---------+-----------+----------+---------
+ id           | integer |           | not null |
+ email        | text    |           | not null |
+ display_name | text    |           | not null |
+Indexes:
+    "learners_pkey" PRIMARY KEY, btree (id)
+    "learners_email_key" UNIQUE CONSTRAINT, btree (email)
+```
+
+::: tip Notice
+Both rules were enforced by the **database**, not by your application code. A bug, a second program, or a manual `psql` session cannot get around them.
+:::
+
+## Try it
+
+::: checkpoint Try it
+In a scratch database, create a `courses` table with an integer primary key and a `title`. Insert two courses. Then (1) insert a third with a repeated `id`, (2) add a `UNIQUE` constraint on `title` and try to insert a course with a repeated title. For each failure, write down the constraint name PostgreSQL reports and say which rule it enforces.
+:::
