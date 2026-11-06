@@ -39,6 +39,17 @@ npm run dev
 
 Safari may not resolve `academy.localhost`; add `127.0.0.1 academy.localhost` to `/etc/hosts`. Also start the API with `ALLOWED_ORIGINS=http://localhost:3000,http://academy.localhost:3000` (see `apps/api/.env.example`).
 
+### Known dev-only quirk (Next redirect relativization)
+
+Next turns a redirect into a *relative* one when the target host equals the host the Next server itself is bound to (`localhost:3000` by default). If the company site is `http://localhost:3000`, the Academy -> company redirects (`academy.localhost:3000/services`) therefore loop **in local dev/start**. Redirects *to* the Academy host and everything in production (distinct public hostnames) are unaffected. To exercise every redirect locally, give the company site its own hostname:
+
+```bash
+NEXT_PUBLIC_SITE_URL=http://site.localhost:3000 NEXT_PUBLIC_ACADEMY_URL=http://academy.localhost:3000 npm run dev
+# and for the API:  ALLOWED_ORIGINS=http://site.localhost:3000,http://academy.localhost:3000
+```
+
+Do not start the server with `-H 127.0.0.1`: it changes how Next builds internal URLs and breaks the Academy rewrites.
+
 ### How routing works
 
 `src/proxy.ts` matches the request's `Host` header against the **configured** hostnames only (unknown hosts get the main site), redirects between hosts using URLs built from config (never from the request), and on the Academy host rewrites clean URLs to the internal ones (`/paths/x` -> `/academy/paths/x`). Two root layouts (`app/(site)`, `app/(academy)`) give each site its own `<html>`, header, footer, metadata, sitemap and robots. See ADR-0016.
