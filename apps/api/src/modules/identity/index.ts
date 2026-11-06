@@ -1,0 +1,15 @@
+/**
+ * PUBLIC INTERFACE of the Identity module.
+ *
+ * Other modules may import ONLY from this file (enforced by ESLint
+ * `no-restricted-imports`, see eslint.config.mjs). Add something here only when
+ * another module genuinely needs it.
+ */
+export { IdentityModule } from './identity.module.js';
+export { IdentityService } from './services/identity.service.js';
+export { SessionGuard } from './guards/session.guard.js';
+export { RolesGuard } from './guards/roles.guard.js';
+export { Roles } from './decorators/roles.decorator.js';
+export { CurrentUser } from './decorators/current-user.decorator.js';
+export type { AuthenticatedUser, AuthenticatedRequest, UserSummary } from './types.js';
+export type { Role } from './domain/roles.js';

@@ -4,6 +4,7 @@ import { validateEnv } from './core/config/env.js';
 import { CoreModule } from './core/core.module.js';
 import { HealthModule } from './core/health/health.module.js';
 import { AppLoggerModule } from './core/logging/logging.module.js';
+import { IdentityModule } from './modules/identity/index.js';
 
 /**
  * Composition root: the only place that knows every module exists.
@@ -16,6 +17,7 @@ import { AppLoggerModule } from './core/logging/logging.module.js';
     CoreModule,
     AppLoggerModule,
     HealthModule,
+    IdentityModule,
   ],
 })
 export class AppModule {}
