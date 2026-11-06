@@ -36,8 +36,7 @@ export default async function OutcomesPage() {
                   return (
                     <div key={k} className="rounded-xl border border-border p-4">
                       <dt className="text-sm text-text-secondary">{label}</dt>
-                      <dd className="mt-1 text-2xl font-bold">{f.status === "ok" ? <>{f.value}{unit}<span className="ml-2 text-sm font-normal text-text-secondary">from {f.learners} learners</span></> : <span className="text-base font-medium text-text-secondary">Not enough data yet</span>}</dd>
-                      <p className="mt-1 text-sm text-text-secondary">{help}</p>
+                      <dd className="mt-1 text-2xl font-bold">{f.status === "ok" ? <>{f.value}{unit}<span className="ml-2 text-sm font-normal text-text-secondary">from {f.learners} learners</span></> : <span className="text-base font-medium text-text-secondary">Not enough data yet</span>}<span className="mt-1 block text-sm font-normal text-text-secondary">{help}</span></dd>
                     </div>
                   );
                 })}

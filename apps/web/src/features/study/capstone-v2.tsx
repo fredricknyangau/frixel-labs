@@ -5,7 +5,7 @@ import { apiSend } from "./study-api";
 import { useDraft } from "./use-draft";
 
 export type DecisionRecord = { id: string; version: number; versions: number; title: string; context: string; options: string; decision: string; consequences: string };
-const inp = "mt-1 block w-full rounded-lg border border-border bg-black px-3 py-2 text-base";
+const inp = "mt-1 block min-h-11 w-full rounded-lg border border-border bg-black px-3 py-2 text-base";
 
 /** Decision records (G7): learner-authored. Editing saves a NEW version; earlier versions are kept. */
 export function DecisionRecords({ slug, items, template }: { slug: string; items: DecisionRecord[]; template: string }) {

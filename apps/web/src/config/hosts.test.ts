@@ -49,6 +49,9 @@ describe("hosts config", () => {
   it("classifies Academy public paths", () => {
     assert.ok(host.isAcademyPublicPath("/"));
     assert.ok(host.isAcademyPublicPath("/paths/a"));
+    assert.ok(host.isAcademyPublicPath("/outcomes"));
+    assert.ok(host.isAcademyPublicPath("/p/some-slug"));
+    assert.ok(!host.isAcademyPublicPath("/pricing-page"));
     assert.ok(!host.isAcademyPublicPath("/learn"));
     assert.ok(!host.isAcademyPublicPath("/pathsx"));
   });

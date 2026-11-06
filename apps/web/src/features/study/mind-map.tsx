@@ -48,9 +48,9 @@ export function MindMap({ map }: { map: PathMap }) {
   for (const { b, a } of bpos) b.lessons.forEach((l, j) => { const a2 = a + (b.lessons.length === 1 ? 0 : (j - (b.lessons.length - 1) / 2) * 0.42); pos.set(l.id, { x: Math.max(92, Math.min(W - 92, CX + Math.cos(a2) * 375)), y: Math.max(26, Math.min(H - 26, CY + Math.sin(a2) * 318)) }); });
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div>
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h1 className="hand text-4xl font-bold leading-none">Your learning map</h1>
           <div role="group" aria-label="Map view" className="flex gap-2">
             <button className="btn-pill" aria-pressed={view === "map"} onClick={() => setView("map")}>Map</button>
@@ -64,15 +64,16 @@ export function MindMap({ map }: { map: PathMap }) {
                 {bpos.map(({ b, x, y }) => <path key={b.key} d={curve(CX, CY, x, y, 26)} stroke={b.lessons.some((l) => l.state === "in_progress" || l.isNext) ? "#C6F115" : "var(--ink-soft)"} strokeWidth={b.lessons.some((l) => l.isNext) ? 3.4 : 2.2} opacity={b.lessons.some((l) => l.isNext) ? 1 : 0.55} />)}
                 {bpos.map(({ b, x, y }) => b.lessons.map((l, j) => { const p = pos.get(l.id)!; return <path key={l.id} d={curve(x, y, p.x, p.y, j % 2 ? 14 : -14)} stroke={l.isNext ? "#C6F115" : "var(--ink-soft)"} strokeWidth={l.isNext ? 3 : 2} strokeDasharray={b.optional ? "2 7" : undefined} opacity={0.7} />; }))}
               </g>
-              <g transform={`translate(${CX} ${CY}) rotate(-2)`}><ellipse rx="105" ry="62" fill="var(--card)" stroke="var(--ink)" strokeWidth="3" /><text textAnchor="middle" className="hand" fontSize="26" fontWeight="700" fill="var(--ink)"><tspan x="0" dy="-4">{map.path.title.length > 22 ? map.path.title.slice(0, 22) + "…" : map.path.title}</tspan></text></g>
+              <g transform={`translate(${CX} ${CY}) rotate(-2)`}><ellipse rx="105" ry="62" fill="var(--card)" stroke="var(--ink)" strokeWidth="3" /><text textAnchor="middle" className="hand" fontSize="21" fontWeight="700" fill="var(--ink)"><tspan x="0" dy="-4">{map.path.title.length > 26 ? map.path.title.slice(0, 26) + "…" : map.path.title}</tspan></text></g>
               {bpos.map(({ b, x, y }, i) => <g key={b.key} transform={`translate(${x} ${y}) rotate(${i % 2 ? 1.5 : -1.5})`}><rect x="-80" y="-20" width="160" height="40" rx="12" fill={b.lessons.some((l) => l.isNext) ? "#C6F115" : "var(--card)"} stroke="var(--ink)" strokeWidth="2" /><text textAnchor="middle" y="7" className="hand" fontSize="19" fontWeight="700" fill={b.lessons.some((l) => l.isNext) ? "#0A0A0A" : "var(--ink)"}>{b.title.length > 18 ? b.title.slice(0, 17) + "…" : b.title}</text></g>)}
               {all.map((l) => { const p = pos.get(l.id)!; const done = l.state === "completed"; const on = l.id === sel;
                 return (
-                  <g key={l.id} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-pressed={on} aria-label={`${l.title}, ${STATE_TEXT[l.state] ?? l.state}${l.isNext ? ", you are here" : ""}`} style={{ cursor: "pointer" }}
+                  <g key={l.id} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-pressed={on} aria-labelledby={`n-${l.id}`} aria-describedby={`d-${l.id}`} style={{ cursor: "pointer" }}
                     onClick={() => setSel(l.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(l.id); } }}>
-                    <rect x="-85" y="-18" width="170" height="36" rx="8" fill={on ? "rgba(198,241,21,.35)" : "transparent"} />
-                    <text textAnchor="middle" y="5" className="ink" fontSize="16" fill="var(--ink)" textDecoration={done ? "line-through" : undefined} opacity={done ? 0.75 : 1}>{ICON[l.state] ?? "○"} {l.title.length > 22 ? l.title.slice(0, 21) + "…" : l.title}</text>
-                    {l.isNext && <text x="92" y="-14" className="hand" fontSize="22" fill="var(--note)" transform="rotate(-6)">← you are here</text>}
+                    <desc id={`d-${l.id}`}>{STATE_TEXT[l.state] ?? l.state}{l.isNext ? ", you are here" : ""}</desc>
+                    <rect x="-95" y="-32" width="190" height="64" rx="8" fill={on ? "rgba(198,241,21,.35)" : "transparent"} />
+                    <text id={`n-${l.id}`} textAnchor="middle" y="5" className="ink" fontSize="15" fill="var(--ink)" textDecoration={done ? "line-through" : undefined} opacity={done ? 0.75 : 1}>{ICON[l.state] ?? "○"} {l.title}</text>
+                    {l.isNext && <text aria-hidden="true" x="92" y="-14" className="hand" fontSize="22" fill="var(--note)" transform="rotate(-6)">← you are here</text>}
                   </g>); })}
             </svg>
           </section>

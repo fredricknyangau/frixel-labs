@@ -24,7 +24,7 @@ export function PlanForm({ next }: { next: Next }) {
     clearGoal(); rememberSession(r.data.id); router.push(go);
   }
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <Paper aria-labelledby="plan-h">
         <Eyebrow>02 · PLAN</Eyebrow>
         <HandTitle id="plan-h">What do you need to learn today?</HandTitle>

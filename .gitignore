@@ -70,3 +70,6 @@ docs/.obsidian/workspace-mobile.json
 
 # apps/api generated Prisma client and build output
 apps/api/src/generated/
+
+# verification builds (NEXT_DIST_DIR)
+.next-*/

@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Paper, Eyebrow, HandTitle } from "./paper";
-import { apiSend, rememberedSession } from "./study-api";
+import { apiSend, rememberedSession, rememberSession } from "./study-api";
 import { useDraft } from "./use-draft";
 import type { JournalEntry, Session } from "./types";
 
@@ -26,12 +26,20 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
     if (!r.ok) { setMsg(r.status === 404 && !editing ? "Saved without linking to a session." : "Could not save. Your words are kept on this device; try again."); if (r.status !== 404) return; if (!editing) { const r2 = await apiSend("POST", "/academy/me/journal", body); if (!r2.ok) return; } }
     c1(); c2(); c3(); setLearned(""); setHard(""); setNext(""); setEditing(null); setMsg("Saved. Only you can see it."); router.refresh();
   }
+  /** Close the session (no penalty either way). Completing it counts towards this week's target. */
+  async function finish(verb: "complete" | "abandon") {
+    const sid = recap?.id ?? rememberedSession();
+    if (!sid) { setMsg("There is no open session to close."); return; }
+    setBusy(true); const r = await apiSend("POST", `/academy/me/sessions/${sid}/${verb}`); setBusy(false);
+    if (r.ok) { rememberSession(null); setMsg(verb === "complete" ? "Session finished. Nicely done." : "Session closed. No penalty."); router.refresh(); }
+    else setMsg(r.status === 409 ? "That session is already closed." : "Could not close the session. Try again.");
+  }
   async function remove(id: string) {
     const r = await apiSend("DELETE", `/academy/me/journal/${id}?permanent=true`);
     setMsg(r.ok ? "Deleted for good." : "Could not delete. Try again."); if (r.ok) router.refresh();
   }
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       <aside className="h-fit rounded-2xl border border-border p-5 text-sm" aria-label="This session">
         <p className="text-text-secondary">This session</p>
         {recap ? (
@@ -42,6 +50,13 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
             <div><dt className="text-text-secondary">Quiz</dt><dd>{recap.recap.quiz ? `${recap.recap.quiz.attempts} attempt(s), best ${recap.recap.quiz.bestPercent}%` : "Not taken yet"}</dd></div>
           </dl>
         ) : <p className="mt-2 text-text-secondary">No session yet. You can still write.</p>}
+        {recap && (recap.status === "planned" || recap.status === "active") && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button className="btn-pill btn-lime" disabled={busy} onClick={() => finish("complete")}>Finish session</button>
+            <button className="btn-pill" disabled={busy} onClick={() => finish("abandon")}>Close without finishing</button>
+          </div>
+        )}
+        {recap && (recap.status === "completed" || recap.status === "abandoned") && <p className="mt-3 text-text-secondary">This session is {recap.status === "completed" ? "finished" : "closed"}.</p>}
       </aside>
       <div className="space-y-6">
         <Paper aria-labelledby="j-h">

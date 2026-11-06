@@ -96,7 +96,9 @@ export class CapstoneService {
       brief: 'Take a small database-backed application through the SDLC: design the data model, enforce its rules in PostgreSQL, ship it, operate it, and explain your data model and query decisions. Evidence is links and notes only; do not submit secrets or real users\' personal data.',
       level: 'foundation',
     };
-    return this.prisma.capstoneDefinition.upsert({ where: { slug: `${pathSlug}-capstone` }, create: { slug: `${pathSlug}-capstone`, ...data }, update: data });
+    const existing = await this.prisma.capstoneDefinition.findUnique({ where: { slug: `${pathSlug}-capstone` } });
+    // A definition published from content (with a client brief) is never overwritten by this fallback seed.
+    return this.prisma.capstoneDefinition.upsert({ where: { slug: `${pathSlug}-capstone` }, create: { slug: `${pathSlug}-capstone`, ...data }, update: existing?.clientBrief ? {} : data });
   }
 
   async pendingSubmissions() {

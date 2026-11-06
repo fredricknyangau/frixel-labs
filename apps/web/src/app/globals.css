@@ -452,8 +452,8 @@ body {
 .study .ink-body { font-family: var(--font-kalam), cursive; font-size: 1.1875rem; line-height: 32px; color: var(--ink); }
 .study[data-plain="true"] .ink-body { font-family: var(--font-inter), sans-serif; font-size: 1rem; line-height: 1.7; }
 .study .note-red { color: var(--note); }
-.study .sticky { background: #F7F3A6; color: #23295A; transform: rotate(-1deg); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-.study[data-plain="true"] .sticky { transform: none; }
+.study .sticky-note { background: #F7F3A6; color: #23295A; transform: rotate(-1deg); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.study[data-plain="true"] .sticky-note { transform: none; }
 .study .btn-pill { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 999px; padding: 0 1.1rem; font: 600 0.875rem var(--font-inter), sans-serif; border: 1px solid #2A2A2A; background: #141414; color: #F5F5F0; cursor: pointer; }
 .study .btn-pill:hover { border-color: #555; }
 .study .btn-lime { background: #C6F115; color: #0A0A0A; border-color: #C6F115; }
@@ -494,3 +494,5 @@ body {
 .study[data-plain="false"] #takeaways li, .study[data-plain="false"] #takeaways p { font-size: 1.45rem; line-height: 1.3; }
 .study[data-plain="false"] .reader-surface #outcomes { background: rgba(31,42,92,.06); color: var(--ink); }
 .study[data-plain="false"] .reader-surface #outcomes * { color: var(--ink); }
+/* Rotated notes would poke past the viewport on phones: no rotation below 640px. */
+@media (max-width: 639px) { .study[data-plain="false"] #takeaways, .study[data-plain="false"] .lesson-prose .margin-note, .study .sticky-note { transform: none; } }

@@ -17,12 +17,12 @@ export function StudyNav() {
   const path = usePathname();
   return (
     <nav aria-label="Study session" className="border-b border-border/60 bg-black/90">
-      <ol className="gutter mx-auto flex max-w-6xl gap-0.5 overflow-x-auto py-1">
+      <ol className="gutter relative mx-auto flex max-w-6xl gap-0.5 overflow-x-auto py-1">
         {TABS.map((t) => {
           const current = t.match.some((m) => path === m || path.startsWith(`${m}/`));
           return (
             <li key={t.n} className="shrink-0">
-              <Link href={t.href} aria-current={current ? "step" : undefined} className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${current ? "bg-accent text-canvas" : "text-text-secondary hover:text-text-primary"}`}>
+              <Link href={t.href} aria-current={current ? "step" : undefined} className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3 text-[0.8125rem] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${current ? "bg-accent text-canvas" : "text-text-secondary hover:text-text-primary"}`}>
                 <span className="font-mono text-[0.6875rem] opacity-70">{t.n}</span>
                 <span className={current ? "" : "sr-only sm:not-sr-only"}>{t.label}</span>
               </Link>

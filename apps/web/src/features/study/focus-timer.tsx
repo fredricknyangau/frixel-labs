@@ -68,8 +68,8 @@ export function FocusTimer() {
 
   const btn = "inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs font-semibold hover:border-neutral-4 disabled:opacity-50";
   return (
-    <div className="flex items-center gap-2 rounded-full border border-border py-0.5 pl-3 pr-1" data-testid="focus-timer">
-      <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="#C6F115" strokeWidth="2"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>
+    <div className="flex items-center gap-1.5 rounded-full border border-border py-0.5 pl-2 pr-0.5 sm:gap-2 sm:pl-3" data-testid="focus-timer">
+      <svg aria-hidden viewBox="0 0 24 24" className="hidden size-4 shrink-0 sm:block" fill="none" stroke="#C6F115" strokeWidth="2"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>
       <span role="timer" aria-live="off" aria-label={block ? `${block.kind === "focus" ? "Focus" : "Break"} time remaining` : "Focus timer"} className="font-mono text-sm tabular-nums">{block ? fmt(remaining) : "--:--"}</span>
       {block ? (
         <>
@@ -78,7 +78,7 @@ export function FocusTimer() {
           <button className={`${btn} hidden sm:inline-flex`} disabled={busy} onClick={() => act("cancel")}>Stop</button>
         </>
       ) : (
-        <button className={`${btn} bg-accent text-canvas`} disabled={busy} onClick={() => start(msg.startsWith("Focus block done") ? "break" : "focus")}>{msg.startsWith("Focus block done") ? "Start break" : "Start focus"}</button>
+        <button className={`${btn} bg-accent text-canvas`} disabled={busy} onClick={() => start(msg.startsWith("Focus block done") ? "break" : "focus")}>{msg.startsWith("Focus block done") ? "Break" : "Start"}<span className="hidden sm:inline">{msg.startsWith("Focus block done") ? "" : " focus"}</span></button>
       )}
       <span role="status" className="sr-only">{msg}</span>
       {msg && <span aria-hidden className="absolute left-0 right-0 top-full hidden border-b border-border bg-black px-4 py-1 text-center text-xs text-text-secondary md:block">{msg}</span>}
