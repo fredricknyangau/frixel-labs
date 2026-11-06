@@ -1,27 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { apiSend } from "@/lib/client-api";
 import { LessonToolbar, NotebookPanel, ProgressRing } from "@/components/notebook";
 import { CodeCopy } from "./code-copy";
 import { SectionListen } from "./section-listen";
 import { useReadAloud } from "./read-aloud";
 import type { LessonPayload } from "../types";
 
-const KEY = "frixel.reading-mode";
 const ARTICLE_ID = "lesson-article";
-
-// Tiny external store for the reading-mode preference (localStorage can throw or be empty).
-let memoryPlain = false;
-const listeners = new Set<() => void>();
-function subscribePlain(cb: () => void) {
-  listeners.add(cb);
-  window.addEventListener("storage", cb);
-  return () => { listeners.delete(cb); window.removeEventListener("storage", cb); };
-}
-function readPlain(): boolean {
-  try { return localStorage.getItem(KEY) === "plain"; } catch { return memoryPlain; }
-}
 
 const pill = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-medium hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
 
@@ -29,9 +18,10 @@ const pill = "inline-flex min-h-11 items-center justify-center gap-2 rounded-ful
  * Lesson reading surface (docs 02). Client component because of interaction only: plain-reading switch,
  * outline drawer, read-aloud, and the section tracker. The article itself is server-produced HTML.
  */
-export function LessonReader({ data, assessmentSlot, finishSlot }: { data: LessonPayload; assessmentSlot: React.ReactNode; finishSlot: React.ReactNode }) {
+export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }: { data: LessonPayload; assessmentSlot: React.ReactNode; finishSlot: React.ReactNode; plainInitial: boolean }) {
   const { lesson } = data;
-  const plain = useSyncExternalStore(subscribePlain, readPlain, () => false);
+  const router = useRouter();
+  const [plain, setPlain] = useState(plainInitial); // saved on the account, so it follows the learner across devices
   const [drawer, setDrawer] = useState(false);
   const ra = useReadAloud(ARTICLE_ID);
 
@@ -62,9 +52,10 @@ export function LessonReader({ data, assessmentSlot, finishSlot }: { data: Lesso
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (raf) cancelAnimationFrame(raf); };
   }, [stepIds]);
 
-  const togglePlain = () => {
-    try { localStorage.setItem(KEY, plain ? "notebook" : "plain"); } catch { memoryPlain = !plain; /* storage unavailable: keep it for this page view */ }
-    listeners.forEach((l) => l());
+  const togglePlain = async () => {
+    const next = !plain; setPlain(next);
+    const r = await apiSend("PUT", "/academy/me/preferences", { plainReading: next });
+    if (!r.ok) setPlain(!next); else router.refresh();
   };
   const drawerRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);

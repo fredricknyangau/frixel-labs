@@ -29,6 +29,7 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
   }
   const lessonData = data as LessonPayload;
 
+  const prefs = await apiGet<{ plainReading: boolean }>("/academy/me/preferences");
   let quiz: React.ReactNode = null;
   let quizPassed = false;
   if (lessonData.assessment) {
@@ -46,6 +47,7 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
       <div className="mb-4"><DraftBanner reviewStatus={lessonData.lesson.reviewStatus} /></div>
       <LessonReader
         data={lessonData}
+        plainInitial={prefs.ok ? prefs.data.plainReading : false}
         assessmentSlot={quiz}
         finishSlot={<FinishChecklist courseSlug={course} lessonSlug={lesson} initialStatus={lessonData.progress.status} hasAssessment={!!lessonData.assessment} quizPassed={quizPassed} next={lessonData.next} previous={lessonData.previous} nextStepHtml={lessonData.lesson.nextStepHtml} />}
       />

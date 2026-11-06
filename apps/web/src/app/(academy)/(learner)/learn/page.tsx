@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { NotebookPanel, ProgressRing, Highlight } from "@/components/notebook";
 import { DraftBanner } from "@/features/learn/draft-banner";
 import { StateBadge } from "@/features/learn/state-badge";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { Dashboard } from "@/features/learn/types";
+import type { Prefs, Trial, Week } from "@/features/study/types";
 
 export const metadata = { title: "Dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -15,9 +17,39 @@ const STATUS: Record<string, string> = { not_started: "Not started", submitted: 
 /** The dashboard answers the five learner questions of docs 00 §1, in order. */
 export default async function LearnDashboard() {
   const d = unwrap(await apiGet<Dashboard>("/learn/dashboard"), "/learn") as Dashboard;
+  const prefs = unwrap(await apiGet<Prefs>("/academy/me/preferences"), "/learn") as Prefs;
+  if (!prefs.onboardingCompleted) redirect("/learn/welcome");
+  const [weekRes, setupRes, trialsRes] = await Promise.all([apiGet<Week>("/academy/me/week"), apiGet<{ done: string[] }>("/academy/me/setup-progress"), apiGet<{ items: Trial[] }>("/academy/me/method-trials")]);
+  const week = weekRes.ok ? weekRes.data : null;
+  const setupDone = setupRes.ok ? setupRes.data.done.length : 0;
+  const trial = trialsRes.ok ? trialsRes.data.items.find((t) => t.status === "trying") : undefined;
   return (
     <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-8 focus:outline-none md:py-12">
       <h1 className="text-h2 font-medium text-balance">Your <Highlight>learning</Highlight></h1>
+
+      {week?.welcomeBack && (
+        <section aria-labelledby="wb" className="mt-6 rounded-2xl border border-accent/40 bg-accent/[0.05] p-5">
+          <h2 id="wb" className="hand text-3xl font-bold text-accent">Welcome back.</h2>
+          <p className="mt-1 text-sm text-text-secondary">
+            {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}
+            {week.welcomeBack.reviewDue > 0 ? `${week.welcomeBack.reviewDue} review question(s) are waiting. ` : ""}
+            Here is one easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {week.welcomeBack.suggestedSession.lesson && <Button href={`/learn/courses/${week.welcomeBack.suggestedSession.lesson.courseSlug}/${week.welcomeBack.suggestedSession.lesson.lessonSlug}`} size="md">Open {week.welcomeBack.suggestedSession.lesson.title}</Button>}
+            {week.welcomeBack.reviewDue > 0 && <Button href="/learn/review" variant="secondary" size="md">Review first</Button>}
+          </div>
+        </section>
+      )}
+
+      {week && (
+        <section aria-label="This week" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">This week</p><p className="mt-1 text-2xl font-bold">{week.sessionsDone} <span className="text-base font-medium text-text-secondary">of {week.sessionTarget} sessions</span></p><div className="mt-2 h-2 rounded-full bg-surface-2"><div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, Math.round((week.sessionsDone / week.sessionTarget) * 100))}%` }} /></div><Link href="/learn/plan" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Plan a session</Link></div>
+          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">Review due today</p><p className="mt-1 text-2xl font-bold">{week.reviewDue}</p><Link href="/learn/review" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">{week.reviewDue > 0 ? "Start review" : "Nothing due"}</Link></div>
+          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">Method trial</p><p className="mt-1 font-semibold">{trial ? `${trial.method.name}: ${trial.sessionsRated} of ${trial.sessionsTarget} rated` : prefs.defaultMethod ? `Default: ${prefs.defaultMethod}` : "None yet"}</p><Link href="/learn/method" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Pick a method</Link></div>
+          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">Setup</p><p className="mt-1 font-semibold">{setupDone} step(s) ticked</p><Link href="/learn/start" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Start here</Link></div>
+        </section>
+      )}
 
       {d.courses.length === 0 ? (
         <p className="mt-6 max-w-prose text-text-secondary">You do not have access to any course yet. Access is granted by the Academy team during the pilot.</p>

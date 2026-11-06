@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { apiSend } from "@/lib/client-api";
+import { useDraft } from "@/features/study/use-draft";
 import { Html, QuestionFeedback } from "../feedback-card";
 import type { AssessmentPayload, AttemptView } from "../types";
 
@@ -17,6 +18,44 @@ function shuffled<T>(items: T[], seed: string): T[] {
   return a;
 }
 
+type Reflection = { id: string; modelAnswerHtml: string; selfRating: string | null };
+const RATE = [["got_it", "I got it"], ["partly", "Partly"], ["not_yet", "Not yet"]] as const;
+
+/** explain_why: write your own explanation, then compare with the model answer and rate yourself. NEVER auto-scored. */
+function ExplainWhy({ q, index, courseSlug, lessonSlug, versionId }: { q: AssessmentPayload["questions"][number]; index: number; courseSlug: string; lessonSlug: string; versionId: string }) {
+  const [text, setText, clear] = useDraft(`explain-${versionId}-${q.id}`);
+  const [ref, setRef] = useState<Reflection | null>(null);
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  async function compare() {
+    if (!text.trim()) { setErr("Write your own explanation first."); return; }
+    setBusy(true); setErr("");
+    const r = await apiSend<Reflection>("POST", `/learn/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonSlug)}/assessment/reflections`, { questionId: q.id, response: text });
+    setBusy(false);
+    if (r.ok) { setRef(r.data); clear(); } else setErr(r.message ?? "Could not save. Your words are kept on this device.");
+  }
+  async function rate(v: string) {
+    if (!ref) return;
+    const r = await apiSend<Reflection>("POST", `/learn/reflections/${ref.id}/rating`, { selfRating: v });
+    if (r.ok) setRef(r.data);
+  }
+  return (
+    <fieldset className="rounded-lg border border-dashed border-border bg-black/30 p-4">
+      <legend className="px-1 font-medium ink"><span className="font-mono">{index}.</span> <Html html={q.promptHtml} /> <span className="ml-2 text-xs font-normal text-text-secondary">(explain it; not scored)</span></legend>
+      <label htmlFor={`ew-${q.id}`} className="sr-only">Your explanation</label>
+      <textarea id={`ew-${q.id}`} rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} disabled={!!ref} className="mt-2 w-full rounded-lg border border-border bg-black p-3 text-base" />
+      {!ref ? <Button type="button" variant="secondary" size="md" className="mt-2" onClick={compare} disabled={busy}>Compare with the model answer</Button> : (
+        <div role="status" aria-live="polite" className="mt-3 border-l-2 border-accent pl-3 text-sm">
+          <p className="font-medium">Model answer</p><p className="text-text-secondary"><Html html={ref.modelAnswerHtml} /></p>
+          <p className="mt-2 font-medium">How close was your explanation?</p>
+          <div className="mt-1 flex flex-wrap gap-2">{RATE.map(([v, l]) => <button key={v} type="button" aria-pressed={ref.selfRating === v} onClick={() => rate(v)} className={`min-h-11 rounded-full border px-4 text-sm ${ref.selfRating === v ? "border-accent bg-accent text-canvas" : "border-border"}`}>{l}</button>)}</div>
+          <p className="mt-1 text-xs text-text-secondary">Your own rating is kept as reflection. It does not change your score.</p>
+        </div>
+      )}
+      <div role="alert">{err && <p className="mt-2 text-sm text-danger">{err}</p>}</div>
+    </fieldset>
+  );
+}
+
 /**
  * Formative quiz (docs 03). Each submission carries a client-generated UUID (the idempotency key).
  * The score and what may be revealed are decided ONLY by the server: after a first wrong attempt the
@@ -26,7 +65,9 @@ function shuffled<T>(items: T[], seed: string): T[] {
 export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { courseSlug: string; lessonSlug: string; data: AssessmentPayload; history: AttemptView[]; toc: { id: string; text: string }[] }) {
   const router = useRouter();
   const base = `/learn/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonSlug)}/assessment/attempts`;
-  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const [draftJson, setDraftJson, clearAnswers] = useDraft(`quiz-${data.lessonVersionId}`, "{}");
+  const answers: Record<string, string[]> = (() => { try { return JSON.parse(draftJson) as Record<string, string[]>; } catch { return {}; } })();
+  const setAnswers = (fn: (a: Record<string, string[]>) => Record<string, string[]>) => setDraftJson(JSON.stringify(fn(answers))); // drafts survive bad connections until the server confirms
   const [result, setResult] = useState<AttemptView | null>(null);
   const [attempts, setAttempts] = useState<AttemptView[]>(history);
   const [error, setError] = useState("");
@@ -47,10 +88,11 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const missing = order.filter((q) => (answers[q.id]?.length ?? 0) === 0);
+    const missing = order.filter((q) => q.type !== "explain_why" && (answers[q.id]?.length ?? 0) === 0);
     if (missing.length) { setError(`Please answer every question. Unanswered: ${missing.map((q) => q.position).join(", ")}.`); return; }
     setBusy(true); setError("");
     const r = await apiSend<{ attempt: AttemptView }>("POST", base, { id: attemptId.current, lessonVersionId: data.lessonVersionId, answers });
+    if (r.ok) clearAnswers();
     setBusy(false);
     if (!r.ok) { setError(r.code === "conflict" ? (r.message ?? "No attempts remaining.") : (r.message ?? "Could not submit. Your answers are kept; try again.")); return; }
     setResult(r.data.attempt);
@@ -70,7 +112,7 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
 
   function retry() {
     attemptId.current = crypto.randomUUID(); // a NEW attempt gets a NEW key
-    setAnswers({}); setResult(null);
+    clearAnswers(); setDraftJson("{}"); setResult(null);
   }
 
   const first = attempts.length ? attempts[attempts.length - 1]! : null;
@@ -109,17 +151,18 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
         <form onSubmit={submit} noValidate className="mt-5 space-y-6">
           {everPassed && <p className="text-sm text-success">You have already passed this quiz. You can retake it for practice.</p>}
           {order.map((q, qi) => {
+            if (q.type === "explain_why") return <ExplainWhy key={q.id} q={q} index={qi + 1} courseSlug={courseSlug} lessonSlug={lessonSlug} versionId={data.lessonVersionId} />;
             const multi = q.type === "multiple_select";
             return (
               <fieldset key={q.id} className="rounded-lg border border-border bg-black/30 p-4">
-                <legend className="px-1 font-medium"><span className="font-mono">{qi + 1}.</span> <Html html={q.promptHtml} />
+                <legend className="px-1 font-medium ink text-[1.2rem] leading-snug"><span className="font-mono">{qi + 1}.</span> <Html html={q.promptHtml} />
                   <span className="ml-2 text-xs font-normal text-text-secondary">{multi ? "(select all that apply)" : "(select one)"}</span>
                 </legend>
                 <div className="mt-2 space-y-1">
                   {q.options.map((o) => {
                     const id = `${q.id}-${o.id}`;
                     return (
-                      <label key={o.id} htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-surface-2">
+                      <label key={o.id} htmlFor={id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-1 hover:bg-surface-2 has-[:checked]:border-accent has-[:checked]:bg-accent/10">
                         <input id={id} type={multi ? "checkbox" : "radio"} name={q.id} value={o.id} checked={(answers[q.id] ?? []).includes(o.id)}
                           onChange={(e) => set(q.id, o.id, multi, e.target.checked)} className="size-5 accent-[#C6F115]" />
                         <span><Html html={o.labelHtml} /></span>

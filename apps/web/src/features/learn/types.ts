@@ -52,7 +52,7 @@ export type LessonPayload = {
 
 export type AssessmentPayload = {
   lessonVersionId: string; passMarkPercent: number; attemptsAllowed: number | null; attemptsUsed: number; shuffleOptions: boolean;
-  questions: { id: string; position: number; type: "single_choice" | "multiple_select" | "true_false"; points: number; promptHtml: string; options: { id: string; labelHtml: string }[] }[];
+  questions: { id: string; position: number; type: "single_choice" | "multiple_select" | "true_false" | "debug_scenario" | "explain_why"; points: number; promptHtml: string; options: { id: string; labelHtml: string }[] }[];
 };
 
 /** A missed question carries NO correctOptionIds / explanationHtml until the server opens the answers. */
