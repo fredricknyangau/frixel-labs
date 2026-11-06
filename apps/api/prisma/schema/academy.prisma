@@ -143,13 +143,15 @@ model Lesson {
   estimatedMinutes Int      @map("estimated_minutes")
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  module         Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  course         Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module         Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   versions       LessonVersion[]
-  prerequisites  Prerequisite[]   @relation("PrerequisiteSubject")
-  requiredBy     Prerequisite[]   @relation("PrerequisiteRequiredLesson")
+  prerequisites  Prerequisite[]     @relation("PrerequisiteSubject")
+  requiredBy     Prerequisite[]     @relation("PrerequisiteRequiredLesson")
   progress       LessonProgress[]
   progressEvents ProgressEvent[]
+  twigs          MapTwig[]
+  competencies   LessonCompetency[]
 
   @@unique([courseId, slug])
   @@index([moduleId])
@@ -244,7 +246,7 @@ model Question {
   id              String  @id @default(uuid(7)) @db.Uuid
   assessmentId    String  @map("assessment_id") @db.Uuid
   position        Int
-  /// CHECK (type IN ('single_choice','multiple_select','true_false'))
+  /// CHECK (type IN ('single_choice','multiple_select','true_false','debug_scenario','explain_why'))
   type            String
   promptHtml      String  @map("prompt_html")
   /// Revealed to the learner only AFTER they submit an attempt.
@@ -257,8 +259,10 @@ model Question {
   outcomeRefs     Json    @map("outcome_refs")
   points          Int     @default(1)
 
-  assessment Assessment     @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  options    AnswerOption[]
+  assessment  Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  options     AnswerOption[]
+  reviewItems ReviewItem[]
+  reflections ReflectionResponse[]
 
   @@unique([assessmentId, position])
   @@map("questions")
@@ -382,14 +386,16 @@ model AssessmentAttempt {
 // ---------------------------------------------------------------------------
 
 model CapstoneDefinition {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  slug      String   @unique
-  pathId    String   @map("path_id") @db.Uuid
-  title     String
-  brief     String
+  id          String   @id @default(uuid(7)) @db.Uuid
+  slug        String   @unique
+  pathId      String   @map("path_id") @db.Uuid
+  title       String
+  brief       String
+  /// Structured client-style brief (fictional client, problem, users, constraints, acceptance criteria, milestones, templates). Validated by Zod at publish.
+  clientBrief Json?    @map("client_brief")
   /// CHECK (level IN ('foundation','intermediate','advanced'))
-  level     String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  level       String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   path     LearningPath     @relation(fields: [pathId], references: [id], onDelete: Cascade)
   projects LearnerProject[]
@@ -407,8 +413,11 @@ model LearnerProject {
   summary      String
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  definition CapstoneDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
-  milestones Milestone[]
+  definition      CapstoneDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  milestones      Milestone[]
+  decisionRecords DecisionRecord[]
+  aiDisclosure    AiUseDisclosure?
+  defenses        CapstoneDefense[]
 
   @@unique([userId, definitionId])
   @@map("learner_projects")
@@ -523,5 +532,70 @@ model SetupGuideVersion {
 
   @@unique([guideId, version])
   @@map("setup_guide_versions")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Capstone v2 extensions (doc 11 G1, G7, G8, G9)
+// ---------------------------------------------------------------------------
+
+/// Learner-authored, versioned: editing creates a new version row (immutable, trigger in migration).
+/// `record_key` groups the versions of one record; the highest version is current.
+model DecisionRecord {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  recordKey    String   @map("record_key") @db.Uuid
+  version      Int
+  title        String
+  context      String
+  options      String
+  decision     String
+  consequences String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project LearnerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([recordKey, version])
+  @@index([projectId])
+  @@map("decision_records")
+  @@schema("academy")
+}
+
+/// One per project, editable by the learner.
+model AiUseDisclosure {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  projectId String   @unique @map("project_id") @db.Uuid
+  toolsUsed String   @map("tools_used")
+  usedFor   String   @map("used_for")
+  verified  String
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project LearnerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("ai_use_disclosures")
+  @@schema("academy")
+}
+
+/// Recorded by a reviewer (CLI), like milestone reviews. Append-only (trigger).
+model CapstoneDefense {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  projectId         String   @map("project_id") @db.Uuid
+  /// CHECK (format IN ('live','recorded'))
+  format            String
+  recordingUrl      String?  @map("recording_url")
+  /// string[]
+  reviewerQuestions Json     @map("reviewer_questions")
+  /// Result of the debug / change task the learner was given.
+  changeTaskResult  String   @map("change_task_result")
+  /// CHECK (outcome IN ('passed','revisit'))
+  outcome           String
+  notes             String   @default("")
+  reviewer          String
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project LearnerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("capstone_defenses")
   @@schema("academy")
 }

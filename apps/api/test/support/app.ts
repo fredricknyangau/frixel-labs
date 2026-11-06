@@ -31,7 +31,8 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
     DECLARE tables text;
     BEGIN
       SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') INTO tables
-      FROM pg_tables WHERE schemaname IN ('identity', 'academy');
+      FROM pg_tables WHERE schemaname IN ('identity', 'academy')
+        AND NOT (schemaname = 'academy' AND tablename = 'study_methods'); -- seeded reference data
       IF tables IS NOT NULL THEN
         EXECUTE 'TRUNCATE ' || tables || ' RESTART IDENTITY CASCADE';
       END IF;
