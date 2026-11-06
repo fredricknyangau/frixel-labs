@@ -99,6 +99,8 @@ model CourseVersion {
   prerequisiteText Json     @map("prerequisite_text")
   /// Whole-course estimate in minutes, clearly an ESTIMATE (docs 01 §5).
   estimateMinutes  Int      @map("estimate_minutes")
+  /// Capstone SDLC stage keys this course supports (docs 01 §10).
+  capstoneSupports Json     @default("[]") @map("capstone_supports")
   /// SHA-256 over the canonical course definition; identical => publish is a no-op.
   contentHash      String   @map("content_hash")
   gitSha           String?  @map("git_sha")
@@ -159,27 +161,31 @@ model Lesson {
 /// at the exact version the learner saw (docs 01 §6).
 /// A trigger rejects UPDATE and DELETE (see migration).
 model LessonVersion {
-  id               String   @id @default(uuid(7)) @db.Uuid
-  lessonId         String   @map("lesson_id") @db.Uuid
-  version          Int
-  title            String
+  id                String   @id @default(uuid(7)) @db.Uuid
+  lessonId          String   @map("lesson_id") @db.Uuid
+  version           Int
+  title             String
   /// string[]: measurable outcomes shown at the top of the lesson
-  outcomes         Json
+  outcomes          Json
   /// string[]: prerequisite knowledge/tools shown in the lesson (informational)
-  prerequisiteText Json     @map("prerequisite_text")
+  prerequisiteText  Json     @map("prerequisite_text")
   /// Rendered at publish time with markdown-it (html:false). See ADR-0013.
-  bodyHtml         String   @map("body_html")
+  bodyHtml          String   @map("body_html")
   /// Author-written key takeaways, rendered HTML.
-  summaryHtml      String   @map("summary_html")
+  summaryHtml       String   @map("summary_html")
   /// "Next step" block, rendered HTML.
-  nextStepHtml     String   @map("next_step_html")
+  nextStepHtml      String   @map("next_step_html")
   /// [{ id, text, level }]: heading outline used for the sticky navigation and read-aloud sections.
-  toc              Json
+  toc               Json
+  /// Capstone milestone keys from `:::project milestone=<key>` (docs 02 §10).
+  projectMilestones Json     @default("[]") @map("project_milestones")
+  /// Setup guide linked from the lesson prerequisites (docs 05).
+  setupGuideSlug    String?  @map("setup_guide_slug")
   /// CHECK (review_status IN ('draft','in_review','approved')): drives the visible draft banner.
-  reviewStatus     String   @default("draft") @map("review_status")
-  contentHash      String   @map("content_hash")
-  gitSha           String?  @map("git_sha")
-  publishedAt      DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  reviewStatus      String   @default("draft") @map("review_status")
+  contentHash       String   @map("content_hash")
+  gitSha            String?  @map("git_sha")
+  publishedAt       DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
 
   lesson     Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   assessment Assessment?
@@ -235,19 +241,21 @@ model Assessment {
 }
 
 model Question {
-  id              String @id @default(uuid(7)) @db.Uuid
-  assessmentId    String @map("assessment_id") @db.Uuid
+  id              String  @id @default(uuid(7)) @db.Uuid
+  assessmentId    String  @map("assessment_id") @db.Uuid
   position        Int
   /// CHECK (type IN ('single_choice','multiple_select','true_false'))
   type            String
-  promptHtml      String @map("prompt_html")
+  promptHtml      String  @map("prompt_html")
   /// Revealed to the learner only AFTER they submit an attempt.
-  explanationHtml String @map("explanation_html")
+  explanationHtml String  @map("explanation_html")
+  /// Hint or diagnostic question shown after a wrong attempt, before the answer (docs 03 §10).
+  hintHtml        String? @map("hint_html")
   /// Heading id in the lesson that supports the answer (feedback links to it).
-  sectionRef      String @map("section_ref")
+  sectionRef      String  @map("section_ref")
   /// int[]: zero-based indexes into the lesson's outcomes that this question checks.
-  outcomeRefs     Json   @map("outcome_refs")
-  points          Int    @default(1)
+  outcomeRefs     Json    @map("outcome_refs")
+  points          Int     @default(1)
 
   assessment Assessment     @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   options    AnswerOption[]
@@ -258,12 +266,14 @@ model Question {
 }
 
 model AnswerOption {
-  id         String  @id @default(uuid(7)) @db.Uuid
-  questionId String  @map("question_id") @db.Uuid
-  position   Int
-  labelHtml  String  @map("label_html")
+  id           String  @id @default(uuid(7)) @db.Uuid
+  questionId   String  @map("question_id") @db.Uuid
+  position     Int
+  labelHtml    String  @map("label_html")
+  /// Option-level explanation: the misconception behind this wrong option (docs 03 §10).
+  feedbackHtml String? @map("feedback_html")
   /// Never sent to the learner before submission.
-  isCorrect  Boolean @map("is_correct")
+  isCorrect    Boolean @map("is_correct")
 
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
@@ -359,7 +369,8 @@ model AssessmentAttempt {
   results         Json
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  assessment Assessment @relation(fields: [assessmentId], references: [id])
+  assessment Assessment     @relation(fields: [assessmentId], references: [id])
+  reveal     AttemptReveal?
 
   @@index([userId, assessmentId, createdAt])
   @@map("assessment_attempts")
@@ -456,5 +467,61 @@ model Review {
   submission MilestoneSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@map("reviews")
+  @@schema("academy")
+}
+
+/// The learner explicitly asked to see the answers for an attempt ("Show the answer").
+/// Attempts are immutable (trigger), so the reveal is its own append-only row linked to the attempt.
+model AttemptReveal {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  attemptId  String   @unique @map("attempt_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  revealedAt DateTime @default(now()) @map("revealed_at") @db.Timestamptz(6)
+
+  attempt AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  @@map("attempt_reveals")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Setup guides (docs 05): published from content/academy/guides/*.md as immutable versions
+// ---------------------------------------------------------------------------
+
+model SetupGuide {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  versions SetupGuideVersion[]
+
+  @@map("setup_guides")
+  @@schema("academy")
+}
+
+model SetupGuideVersion {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  guideId        String   @map("guide_id") @db.Uuid
+  version        Int
+  title          String
+  summary        String
+  ownerName      String   @map("owner_name")
+  reviewerName   String?  @map("reviewer_name")
+  /// CHECK (review_status IN ('draft','in_review','approved'))
+  reviewStatus   String   @default("draft") @map("review_status")
+  lastVerified   String?  @map("last_verified")
+  testedVersions Json     @map("tested_versions")
+  /// [{id,label,verified,note}]. Only platforms with verified=true have steps.
+  platforms      Json
+  bodyHtml       String   @map("body_html")
+  toc            Json
+  contentHash    String   @map("content_hash")
+  gitSha         String?  @map("git_sha")
+  publishedAt    DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  guide SetupGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([guideId, version])
+  @@map("setup_guide_versions")
   @@schema("academy")
 }
