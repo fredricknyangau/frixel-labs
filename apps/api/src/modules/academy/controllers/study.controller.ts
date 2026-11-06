@@ -1,0 +1,74 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
+import { PageQueryDto } from '../dto/page-query.dto.js';
+import { DeleteQueryDto, JournalCreateDto, JournalUpdateDto, OnboardingDto, PlanSessionDto, ReviewResultDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto } from '../dto/study.dto.js';
+import { JournalService } from '../services/study/journal.service.js';
+import { MapService } from '../services/study/map.service.js';
+import { MethodService } from '../services/study/method.service.js';
+import { PreferencesService } from '../services/study/preferences.service.js';
+import { ReviewService } from '../services/study/review.service.js';
+import { SessionService } from '../services/study/session.service.js';
+import { SetupService, WeekService } from '../services/study/setup-week.service.js';
+
+const uuid = new ParseUUIDPipe({ version: undefined });
+
+/** The study system (doc 11). Everything here is owner-only: the userId comes from the session, never from the request. */
+@Controller({ path: 'academy', version: '1' })
+@UseGuards(SessionGuard)
+export class StudyController {
+  constructor(
+    private readonly prefs: PreferencesService, private readonly sessions: SessionService, private readonly methods: MethodService,
+    private readonly journal: JournalService, private readonly review: ReviewService, private readonly map: MapService,
+    private readonly setup: SetupService, private readonly week: WeekService,
+  ) {}
+
+  // preferences + onboarding
+  @Get('me/preferences') getPrefs(@CurrentUser() u: AuthenticatedUser) { return this.prefs.get(u.userId); }
+  @Put('me/preferences') putPrefs(@CurrentUser() u: AuthenticatedUser, @Body() b: UpdatePreferencesDto) { return this.prefs.update(u.userId, b); }
+  @Post('me/onboarding') @HttpCode(200) onboard(@CurrentUser() u: AuthenticatedUser, @Body() b: OnboardingDto) { return this.prefs.onboard(u.userId, b); }
+
+  // sessions
+  @Post('me/sessions') plan(@CurrentUser() u: AuthenticatedUser, @Body() b: PlanSessionDto) { return this.sessions.plan(u.userId, b); }
+  @Get('me/sessions') listSessions(@CurrentUser() u: AuthenticatedUser) { return this.sessions.list(u.userId); }
+  @Get('me/sessions/:id') getSession(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.get(u.userId, id); }
+  @Post('me/sessions/:id/start') @HttpCode(200) start(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.start(u.userId, id); }
+  @Post('me/sessions/:id/complete') @HttpCode(200) complete(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.complete(u.userId, id); }
+  @Post('me/sessions/:id/abandon') @HttpCode(200) abandon(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.abandon(u.userId, id); }
+
+  // focus blocks
+  @Get('me/blocks/current') currentBlock(@CurrentUser() u: AuthenticatedUser) { return this.sessions.currentBlock(u.userId); }
+  @Post('me/sessions/:id/blocks') @HttpCode(200) startBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: StartBlockDto) { return this.sessions.startBlock(u.userId, id, b); }
+  @Post('me/blocks/:id/pause') @HttpCode(200) pause(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.pause(u.userId, id); }
+  @Post('me/blocks/:id/resume') @HttpCode(200) resume(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.resume(u.userId, id); }
+  @Post('me/blocks/:id/complete') @HttpCode(200) completeBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.completeBlock(u.userId, id); }
+  @Post('me/blocks/:id/cancel') @HttpCode(200) cancelBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.cancel(u.userId, id); }
+
+  // methods + trials
+  @Get('methods') listMethods() { return this.methods.list(); }
+  @Get('me/method-trials') trials(@CurrentUser() u: AuthenticatedUser) { return this.methods.current(u.userId); }
+  @Post('me/method-trials') startTrial(@CurrentUser() u: AuthenticatedUser, @Body() b: StartTrialDto) { return this.methods.startTrial(u.userId, b.methodId); }
+  @Post('me/method-trials/:id/feedback') @HttpCode(200) feedback(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: TrialFeedbackDto) { return this.methods.feedback(u.userId, id, b); }
+  @Post('me/method-trials/:id/keep') @HttpCode(200) keep(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.methods.keep(u.userId, id); }
+  @Post('me/method-trials/:id/drop') @HttpCode(200) drop(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.methods.drop(u.userId, id); }
+
+  // journal (private to the learner: ADR-0017)
+  @Post('me/journal') createEntry(@CurrentUser() u: AuthenticatedUser, @Body() b: JournalCreateDto) { return this.journal.create(u.userId, b); }
+  @Get('me/journal') listEntries(@CurrentUser() u: AuthenticatedUser, @Query() q: PageQueryDto) { return this.journal.list(u.userId, q.limit, q.offset); }
+  @Get('me/journal/:id') getEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.journal.get(u.userId, id); }
+  @Put('me/journal/:id') updateEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: JournalUpdateDto) { return this.journal.update(u.userId, id, b); }
+  @Delete('me/journal/:id') deleteEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Query() q: DeleteQueryDto) { return this.journal.remove(u.userId, id, q.permanent === 'true'); }
+
+  // spaced review
+  @Get('me/review') due(@CurrentUser() u: AuthenticatedUser) { return this.review.due(u.userId); }
+  @Post('me/review/:id/result') @HttpCode(200) reviewResult(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewResultDto) { return this.review.result(u.userId, id, b); }
+
+  // map + twigs
+  @Get('me/paths/:slug/map') pathMap(@CurrentUser() u: AuthenticatedUser, @Param('slug') slug: string) { return this.map.map(u.userId, slug); }
+  @Post('me/twigs') addTwig(@CurrentUser() u: AuthenticatedUser, @Body() b: TwigDto) { return this.map.addTwig(u.userId, b); }
+  @Delete('me/twigs/:id') removeTwig(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.map.removeTwig(u.userId, id); }
+
+  // setup + week
+  @Get('me/setup-progress') getSetup(@CurrentUser() u: AuthenticatedUser) { return this.setup.get(u.userId); }
+  @Put('me/setup-progress') putSetup(@CurrentUser() u: AuthenticatedUser, @Body() b: SetupStepDto) { return this.setup.put(u.userId, b.stepKey, b.done); }
+  @Get('me/week') getWeek(@CurrentUser() u: AuthenticatedUser) { return this.week.week(u.userId); }
+}

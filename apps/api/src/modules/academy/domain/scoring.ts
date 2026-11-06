@@ -4,7 +4,10 @@
  * same score, and the result never depends on the ORDER of options (answers
  * are option IDs, not positions), so shuffling in the UI cannot change scoring.
  */
-export type QuestionType = 'single_choice' | 'multiple_select' | 'true_false';
+export type QuestionType = 'single_choice' | 'multiple_select' | 'true_false' | 'debug_scenario' | 'explain_why';
+
+/** explain_why is reflection evidence: never auto-scored, never part of an attempt. */
+export const isScored = (type: string): boolean => type !== 'explain_why';
 
 export interface ScorableQuestion {
   id: string;

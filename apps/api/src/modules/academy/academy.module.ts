@@ -12,6 +12,14 @@ import { LearnerContextService } from './services/learner-context.service.js';
 import { LearnerService } from './services/learner.service.js';
 import { AccessAdminService } from './services/access-admin.service.js';
 import { CatalogueService } from './services/catalogue.service.js';
+import { StudyController } from './controllers/study.controller.js';
+import { JournalService } from './services/study/journal.service.js';
+import { MapService } from './services/study/map.service.js';
+import { MethodService } from './services/study/method.service.js';
+import { PreferencesService } from './services/study/preferences.service.js';
+import { ReviewService } from './services/study/review.service.js';
+import { SessionService } from './services/study/session.service.js';
+import { SetupService, WeekService } from './services/study/setup-week.service.js';
 import { PublishService } from './services/publish.service.js';
 
 /**
@@ -21,7 +29,7 @@ import { PublishService } from './services/publish.service.js';
  */
 @Module({
   imports: [IdentityModule],
-  controllers: [CatalogueController, LearnController, CapstoneController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService],
+  controllers: [CatalogueController, LearnController, CapstoneController, StudyController],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService],
 })
 export class AcademyModule {}

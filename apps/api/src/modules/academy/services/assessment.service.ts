@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
 import { AppError } from '../../../core/errors/app-error.js';
-import { answerProblems, hasPassed, scoreAttempt, type Answers, type QuestionType, type ScorableQuestion } from '../domain/scoring.js';
+import { dueAfterBox } from '../domain/study.js';
+import { answerProblems, hasPassed, isScored, scoreAttempt, type Answers, type QuestionType, type ScorableQuestion } from '../domain/scoring.js';
 import { LearnerRepository } from '../repositories/learner.repository.js';
 import { LearnerContextService } from './learner-context.service.js';
 import { LearnerService } from './learner.service.js';
@@ -80,7 +81,8 @@ export class AssessmentService {
     // Score against the version the learner was SHOWN (immutable), not necessarily the latest.
     const assessment = await this.repo.assessmentForScoring(input.lessonVersionId);
     if (!assessment || assessment.lessonVersion.lessonId !== lessonId) throw AppError.validation('Unknown assessment version for this lesson');
-    const questions: ScorableQuestion[] = assessment.questions.map((q) => ({
+    // explain_why is reflection evidence: it is not part of an attempt and never scored (doc 11 Part 4).
+    const questions: ScorableQuestion[] = assessment.questions.filter((q) => isScored(q.type)).map((q) => ({
       id: q.id, type: q.type as QuestionType, points: q.points, options: q.options.map((o) => ({ id: o.id, isCorrect: o.isCorrect })),
     }));
     const problems = answerProblems(input.answers, questions);
@@ -100,6 +102,7 @@ export class AssessmentService {
         throw AppError.conflict('No attempts remaining for this assessment');
       }
 
+      const priorAttempts = await this.repo.countAttempts(userId, assessment.id, tx);
       const scored = scoreAttempt(questions, answers);
       const passed = hasPassed(scored.percent, assessment.passMarkPercent);
       const byId = new Map(assessment.questions.map((q) => [q.id, q]));
@@ -123,6 +126,14 @@ export class AssessmentService {
       if (inserted.count === 0) {
         const winner = await this.repo.findAttempt(input.id, tx);
         if (winner) return this.replayOrConflict(winner, userId, tx);
+      }
+
+      // Spaced review (G5): questions missed on the FIRST attempt enter the learner's review queue (Leitner box 1).
+      if (priorAttempts === 0) {
+        const missed = scored.results.filter((r) => !r.correct).map((r) => r.questionId);
+        if (missed.length > 0) {
+          await tx.reviewItem.createMany({ data: missed.map((questionId) => ({ userId, questionId, box: 1, dueAt: dueAfterBox(1, new Date()), lastResult: 'missed' })), skipDuplicates: true });
+        }
       }
 
       if (passed) await this.repo.addEvent(userId, lessonId, assessment.lessonVersion.id, 'assessment_passed', tx);
