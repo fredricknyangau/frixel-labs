@@ -3,12 +3,14 @@ import { Section } from "@/components/ui/section";
 import { Block, BulletList, PageHeader } from "@/components/shared/page-header";
 import { contactEmail } from "@/config/contact";
 import { buildMailto } from "@/lib/mailto";
+import Link from "next/link";
+import { academyHref } from "@/config/hosts";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   path: "/privacy",
   title: "Privacy",
-  description: "How Frixel Labs handles personal data when you contact us by email or use an Academy pilot account. Draft, pending review.",
+  description: "How Frixel Labs handles personal data when you contact us by email. Draft, pending review.",
 });
 
 // Plain-language notice for contact by email, written with Kenya's Data Protection Act, 2019 in mind.
@@ -28,7 +30,7 @@ export default function PrivacyPage() {
         eyebrow="Legal"
         title="Privacy"
         serif="notice."
-        body="How Frixel Labs handles personal data when you contact us by email or use an invited Academy pilot account."
+        body="How Frixel Labs handles personal data when you contact us by email."
       >
         <div className="mt-8"><Badge tone="accent">Draft, pending review</Badge></div>
       </PageHeader>
@@ -37,7 +39,7 @@ export default function PrivacyPage() {
           <p>Frixel Labs is an engineering company. In this notice, &ldquo;we&rdquo; means Frixel Labs, and we decide how the personal data described here is used.</p>
         </Block>
         <Block title="What we collect">
-          <p>The public pages of this website have no comment boxes and run no analytics. The contact form does not send or store anything itself: it opens your email app with your message filled in. Public pages set no cookies. Accounts exist only for invited Academy pilot learners (see &ldquo;Academy learner accounts&rdquo; below).</p>
+          <p>The public pages of this website have no comment boxes and run no analytics. The contact form does not send or store anything itself: it opens your email app with your message filled in. Public pages set no cookies. This website has no accounts. Invited Academy pilot learners have accounts on the Academy site, which has its own <Link href={academyHref("/privacy")} className="underline underline-offset-4">privacy notice</Link>.</p>
           <p>We receive personal data only when you choose to email us, for example by sending the message the contact form prepares:</p>
           <BulletList
             label="Data we receive by email"
@@ -48,25 +50,6 @@ export default function PrivacyPage() {
             ]}
           />
           <p>Please do not send us sensitive personal data, passwords or secrets by email.</p>
-        </Block>
-        <Block title="Academy learner accounts (pilot)">
-          <p>Accounts are by invitation only. If you accept an invitation and use the Academy learner area, we store the following, on our own database server:</p>
-          <BulletList
-            label="Data stored for Academy accounts"
-            items={[
-              "account details: your e-mail address, the name you entered, your role, and when the account was created",
-              "your password, stored only as a salted argon2id hash. We cannot read it",
-              "sign-in sessions: a hash of your session token, when it was created, last used and when it expires. The raw token exists only in your browser cookie",
-              "sign-in attempts: a hash of the e-mail address typed, the IP address, the time and whether it succeeded, used to block password guessing",
-              "course access: which courses you were given access to, by whom, and when",
-              "learning progress: which lessons you opened, confirmed as understood and completed, with timestamps",
-              "quiz attempts: your answers, score, whether you passed, the time, and which version of the lesson you saw",
-            ]}
-          />
-          <p>We use this to let you sign in, show your progress, score your quizzes, keep the service secure, and understand whether the pilot works. We do not sell it, show adverts, or use it for profiling. The Academy does not use third-party analytics.</p>
-          <p>Cookies and browser storage: signing in sets one essential cookie that keeps you signed in. It is HttpOnly, SameSite=Lax, and Secure on HTTPS. The lesson reader can remember your &ldquo;plain reading&rdquo; choice in your browser&rsquo;s local storage; that choice never leaves your device. Read-aloud uses your browser&rsquo;s own speech feature; the lesson text is not sent to us for that.</p>
-          <p>Server logs record a request id, the route, the status, how long it took and your account id. They do not record passwords, session tokens, invite links, cookies or request bodies.</p>
-          <p>Retention and deletion: progress and quiz attempts are kept while your account exists so you can review them. Sign-in attempt records are only needed for recent guessing detection, but automatic clean-up has not been built yet. A fixed retention period will be set and stated here before real learners are invited. You can ask us to delete your account and learning data at any time; at present an operator carries this out by hand after you email us (see below).</p>
         </Block>
         <Block title="Why we use it">
           <p>To read and reply to your message, to discuss whether and how we can help, and, for Academy interest, to understand whether there is demand for the proposed pilot before we build or publish it. We do not use it for anything else.</p>
@@ -106,7 +89,7 @@ export default function PrivacyPage() {
             items={[
               "the contact address for privacy requests",
               "which hosting and email providers handle messages, and where they store data (including outside Kenya)",
-              "the retention period (including automatic clean-up of sign-in attempt records) and a documented account-deletion procedure for Academy accounts",
+              "the retention period",
               "whether any server logs are kept, and for how long",
               "legal review of this notice",
             ]}

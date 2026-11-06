@@ -51,7 +51,20 @@ function Field({ fid, label, hint, optional, error, children }: { fid: string; l
  * accessible error summary and per-field aria-invalid. On a valid submit it opens the visitor's
  * email app through the single mailto helper; nothing is sent by this site.
  */
-export function ContactForm({ context }: { context: ContactContext }) {
+export interface FormVariant {
+  /** Where the "privacy notice" link points (the Academy has its own notice). */
+  privacyHref?: string;
+  /** Extra "Label: value" lines added to the email (for example a preselected course). */
+  extraFields?: readonly (readonly [string, string])[];
+  buildingLabel?: string;
+  buildingHint?: string;
+  stageLabel?: string;
+  stages?: readonly string[];
+  needLabel?: string;
+}
+
+export function ContactForm({ context, variant = {} }: { context: ContactContext; variant?: FormVariant }) {
+  const stages = variant.stages ?? STAGES;
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -85,9 +98,10 @@ export function ContactForm({ context }: { context: ContactContext }) {
         ["Email", v("email")],
         ...(v("organisation") ? ([["Organisation", v("organisation")]] as const) : []),
         ["Topic", context.topic],
-        ["What I am building", v("building")],
-        ["Current stage", v("stage")],
-        ["What I need", v("need")],
+        ...(variant.extraFields ?? []),
+        [variant.buildingLabel ?? "What I am building", v("building")],
+        [variant.stageLabel ?? "Current stage", v("stage")],
+        [variant.needLabel ?? "What I need", v("need")],
       ],
     });
     setOpened(true);
@@ -131,16 +145,16 @@ export function ContactForm({ context }: { context: ContactContext }) {
           <input id={id("organisation")} name="organisation" type="text" autoComplete="organization" className={`${fieldBase} min-h-12 border-border`} />
         </Field>
 
-        <Field fid={id("building")} error={errors.building} label="What are you building?" hint="A sentence or two is enough.">
+        <Field fid={id("building")} error={errors.building} label={variant.buildingLabel ?? "What are you building?"} hint={variant.buildingHint ?? "A sentence or two is enough."}>
           <textarea id={id("building")} name="building" rows={4} required minLength={10} placeholder={context.placeholder} aria-invalid={!!errors.building} aria-describedby={describe("building", true)} className={`${fieldBase} py-3 ${errors.building ? "border-danger" : "border-border"}`} />
         </Field>
 
-        <Field fid={id("stage")} error={errors.stage} label="Current stage">
+        <Field fid={id("stage")} error={errors.stage} label={variant.stageLabel ?? "Current stage"}>
           <select id={id("stage")} name="stage" required defaultValue="" aria-invalid={!!errors.stage} aria-describedby={describe("stage")} className={`${fieldBase} min-h-12 ${errors.stage ? "border-danger" : "border-border"}`}>
             <option value="" disabled>
               Select a stage
             </option>
-            {STAGES.map((s) => (
+            {stages.map((s) => (
               <option key={s} value={s} className="bg-surface-1">
                 {s}
               </option>
@@ -148,14 +162,14 @@ export function ContactForm({ context }: { context: ContactContext }) {
           </select>
         </Field>
 
-        <Field fid={id("need")} error={errors.need} label="What do you need from us?">
+        <Field fid={id("need")} error={errors.need} label={variant.needLabel ? `${variant.needLabel}?` : "What do you need from us?"}>
           <textarea id={id("need")} name="need" rows={4} required minLength={10} aria-invalid={!!errors.need} aria-describedby={describe("need")} className={`${fieldBase} py-3 ${errors.need ? "border-danger" : "border-border"}`} />
         </Field>
 
         <div className="border-t border-border/60 pt-6">
           <p className="text-sm leading-relaxed text-text-secondary text-pretty">
             Submitting opens your email app with this message filled in. Nothing is sent until you send it from there. How we handle what you send is explained in our{" "}
-            <Link href="/privacy" className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <Link href={variant.privacyHref ?? "/privacy"} className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               privacy notice
             </Link>
             .

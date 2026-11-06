@@ -4,9 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { Block, BulletList, PageHeader } from "@/components/shared/page-header";
-import { academyInterestHref } from "@/config/site";
+import { academyHref } from "@/config/hosts";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE } from "@/lib/session-cookie";
 import { apiGet } from "@/lib/api";
-import { pageMetadata } from "@/lib/metadata";
+import { academyMetadata } from "@/lib/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +21,12 @@ type Course = {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return pageMetadata({ path: `/academy/courses/${slug}`, title: "Academy course", description: "A proposed Frixel Academy course." });
+  return academyMetadata({ path: `/courses/${slug}`, title: "Academy course", description: "A proposed Frixel Academy course." });
 }
 
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const signedIn = (await cookies()).has(SESSION_COOKIE);
   const res = await apiGet<Course>(`/catalogue/courses/${encodeURIComponent(slug)}`);
   if (!res.ok && res.status === 404) notFound();
   if (!res.ok) {
@@ -63,10 +66,10 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
         <Block title="Access">
           <p>This course is part of a pilot. Lesson content is available to invited learners after signing in.</p>
           <div className="flex flex-wrap gap-3">
-            <Button href="/login" size="lg">Sign in</Button>
-            <Button href={academyInterestHref} size="lg" variant="secondary">Request access</Button>
+            {signedIn ? <Button href={academyHref("/learn")} size="lg">Continue learning</Button> : <Button href={academyHref("/login")} size="lg">Sign in</Button>}
+            <Button href={academyHref(`/request-access?course=${encodeURIComponent(c.slug)}`)} size="lg" variant="secondary">Request access</Button>
           </div>
-          <p className="text-sm">Owner: {c.owner}. Reviewer: {c.reviewer ?? "pending"}. <Link href="/academy" className="underline">Back to Academy</Link></p>
+          <p className="text-sm">Owner: {c.owner}. Reviewer: {c.reviewer ?? "pending"}. <Link href={academyHref("/")} className="underline">Back to Academy</Link></p>
         </Block>
       </Section>
     </main>

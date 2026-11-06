@@ -41,9 +41,9 @@ export function PageHeader({
 }
 
 /** A titled block inside a ruled page section. */
-export function Block({ title, children }: { title: string; children: ReactNode }) {
+export function Block({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-6 border-b border-border/60 px-4 py-10 last:border-b-0 sm:px-6 md:py-14 lg:grid-cols-12 lg:px-10">
+    <div id={id} className="scroll-mt-24 grid gap-6 border-b border-border/60 px-4 py-10 last:border-b-0 sm:px-6 md:py-14 lg:grid-cols-12 lg:px-10">
       <h2 className="text-h3 font-medium text-balance lg:col-span-4">{title}</h2>
       <div className="space-y-4 text-base leading-relaxed text-text-secondary text-pretty lg:col-span-8">{children}</div>
     </div>

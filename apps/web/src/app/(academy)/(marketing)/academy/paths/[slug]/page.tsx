@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Section } from "@/components/ui/section";
 import { Block, BulletList, PageHeader } from "@/components/shared/page-header";
 import { apiGet } from "@/lib/api";
-import { pageMetadata } from "@/lib/metadata";
+import { academyHref } from "@/config/hosts";
+import { academyMetadata } from "@/lib/metadata";
 
 export const dynamic = "force-dynamic"; // reads the live catalogue
 
@@ -15,7 +16,7 @@ type PathDetail = {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return pageMetadata({ path: `/academy/paths/${slug}`, title: "Academy path", description: "A proposed Frixel Academy learning path." });
+  return academyMetadata({ path: `/paths/${slug}`, title: "Academy path", description: "A proposed Frixel Academy learning path." });
 }
 
 export default async function PathPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -41,7 +42,7 @@ export default async function PathPage({ params }: { params: Promise<{ slug: str
           <ol aria-label="Courses" className="space-y-6">
             {p.courses.map((c) => (
               <li key={c.slug}>
-                <Link href={`/academy/courses/${c.slug}`} className="font-medium text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+                <Link href={academyHref(`/courses/${c.slug}`)} className="font-medium text-text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent">
                   {c.position}. {c.title}
                 </Link>
                 {c.optional && <span className="ml-2 text-sm">(optional)</span>}

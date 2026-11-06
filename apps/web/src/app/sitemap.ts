@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/config/contact";
+import { siteUrl } from "@/config/hosts";
 import { caseStudies } from "@/features/work/content";
 
-const routes: string[] = ["/", "/services", "/academy", "/company", "/contact", "/privacy", ...caseStudies.map((c) => `/work/${c.slug}`)];
+// Company site only. Academy URLs live in the Academy's own sitemap (ADR-0016).
+const routes: string[] = ["/", "/services", "/company", "/contact", "/privacy", ...caseStudies.map((c) => `/work/${c.slug}`)];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return routes.map((path) => ({

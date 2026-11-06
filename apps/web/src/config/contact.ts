@@ -6,10 +6,3 @@
  * recipient. Never invent an address.
  */
 export const contactEmail = "";
-
-/**
- * TODO(fred): set the public origin, e.g. "https://example.com".
- * DEPLOY BLOCKER #2: canonical URLs, sitemap.xml and robots.txt are built from this.
- * The localhost fallback is for development only and must not ship.
- */
-export const siteUrl = "http://localhost:3000";

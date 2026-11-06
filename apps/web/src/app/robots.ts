@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/config/contact";
+import { hosts, siteUrl } from "@/config/hosts";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    // The learner app and auth pages hold no public content.
-    rules: { userAgent: "*", allow: "/", disallow: ["/learn", "/login", "/invite"] },
-    sitemap: `${siteUrl}/sitemap.xml`,
+    // PATH mode: the learner app shares this host, so keep it out of search. In HOST mode
+    // those paths redirect to the Academy host and the Academy's own robots.txt applies.
+    rules: { userAgent: "*", allow: "/", ...(hosts.mode === "path" ? { disallow: ["/learn", "/login", "/invite"] } : {}) },
+    sitemap: [`${siteUrl}/sitemap.xml`, ...(hosts.mode === "path" ? [`${siteUrl}/academy/sitemap.xml`] : [])],
   };
 }
