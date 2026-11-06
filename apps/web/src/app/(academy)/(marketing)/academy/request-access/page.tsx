@@ -4,7 +4,7 @@ import { Section } from "@/components/ui/section";
 import { PageHeader } from "@/components/shared/page-header";
 import { academyHref } from "@/config/hosts";
 import { CONTACT_CONTEXTS, type ContactContext } from "@/features/contact-contexts";
-import { ContactForm } from "@/features/contact-form";
+import { AccessRequestForm } from "@/features/study/access-request-form";
 import { academyMetadata } from "@/lib/metadata";
 
 export const metadata = academyMetadata({
@@ -14,7 +14,7 @@ export const metadata = academyMetadata({
 });
 
 // The Academy owns this page; it reuses the contact form and the single mailto helper.
-// Nothing is sent by this site: the form opens the visitor's email app.
+// The form stores the answers listed on /privacy. The Academy is free during the pilot.
 const context: ContactContext = {
   ...CONTACT_CONTEXTS.academy,
   slug: "academy",
@@ -22,11 +22,10 @@ const context: ContactContext = {
   topic: "Academy access",
   heading: "Request access to the Academy pilot",
   intro:
-    "Access is by invitation during the pilot. Tell us a little about yourself and what you want to learn. A request is not an enrolment, and we do not promise a place, a date or a price.",
+    "Access is by invitation during the pilot. Tell us a little about yourself and what you want to learn. A request is not an enrolment, and we do not promise a place or a date. The Academy is free during the pilot.",
   placeholder: "Example: I am a self-taught developer who wants a coherent path into backend engineering.",
 };
 
-const STAGES = ["Complete beginner", "Self-taught developer", "Early-career developer", "Working developer", "Not sure"] as const;
 
 export default async function RequestAccessPage({ searchParams }: { searchParams: Promise<{ course?: string | string[] }> }) {
   const raw = (await searchParams).course;
@@ -39,19 +38,7 @@ export default async function RequestAccessPage({ searchParams }: { searchParams
       </PageHeader>
       <Section variant="ruled" aria-label="Request access form">
         <div className="min-w-0 px-4 py-10 sm:px-6 lg:px-10 lg:py-14"><NotebookPanel variant="ruled" className="p-5 pl-12 sm:p-8 sm:pl-14">
-          {course && <p className="mb-6 text-sm text-text-secondary">Course of interest: <span className="font-mono text-text-primary">{course}</span></p>}
-          <ContactForm
-            context={context}
-            variant={{
-              privacyHref: academyHref("/privacy"),
-              extraFields: course ? [["Course of interest", course]] : [],
-              buildingLabel: "What do you want to learn?",
-              buildingHint: "A sentence or two is enough.",
-              stageLabel: "Your background",
-              stages: STAGES,
-              needLabel: "What would help you most",
-            }}
-          />
+          <AccessRequestForm course={course} privacyHref={academyHref("/privacy")} />
         </NotebookPanel></div>
       </Section>
     </main>

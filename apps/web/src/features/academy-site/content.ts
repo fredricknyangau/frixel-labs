@@ -4,11 +4,12 @@
  */
 
 // 00 §4 (discovery journey), §1 (five questions), §10 (positioning, audience priority)
-export const STATUS_STRIP = "Pilot · by invitation · lessons under technical review";
+export const STATUS_STRIP = "Pilot · free during the pilot · by invitation · lessons under technical review";
 export const HERO = {
-  title: "Don't just learn how to write code.",
-  serif: "Learn how to think, build, debug, and engineer.",
-  whoFor: "For self-taught and early-career developers who want a coherent path, feedback on their reasoning, and a product they ship and can defend.",
+  title: "Study like an engineer.",
+  serif: "Then prove it.",
+  // docs 11 §1: the positioning sentence, verbatim
+  whoFor: "Frixel Academy teaches you how to study like an engineer, then makes you prove it by shipping a real system and defending every decision.",
 };
 
 // 00 §10 "Initial audience priority"
@@ -21,13 +22,13 @@ export const SEGMENTS = [
 // 00 §10 learning loop and 02 §2/§10 lesson structure
 export const LOOP = [
   { step: "Goal", where: "What you will learn", note: "Two to five measurable outcomes at the top of every lesson.", live: true },
-  { step: "Plan", where: "Guided study session", note: "Planned: it comes after the basic lesson and assessment flow is reliable (docs 00 §4).", live: false },
+  { step: "Plan", where: "Plan a session", note: "Write your goal, pick outcomes and time. Every step is optional.", live: true },
   { step: "Understand", where: "Core explanation and worked example", note: "Short sections, code you can copy, real output.", live: true },
   { step: "Retrieve", where: "Think first", note: "A prompt before the explanation: try to recall it, then reveal.", live: true },
   { step: "Practise", where: "Try it and Check your understanding", note: "A small task and a short quiz with feedback.", live: true },
   { step: "Build", where: "Apply this to your capstone", note: "A link to the milestone the lesson supports. Always optional.", live: true },
   { step: "Explain", where: "Capstone walkthrough", note: "Explain, debug and change your own work when a milestone is reviewed.", live: true },
-  { step: "Reflect", where: "Study journal", note: "Planned, with the guided study session.", live: false },
+  { step: "Reflect", where: "Study journal", note: "Three short prompts. Private to you; nobody on the team can read it.", live: true },
   { step: "Review", where: "Key takeaways and the revisit list", note: "An author-written summary, and lessons to revisit on your dashboard.", live: true },
 ] as const;
 
@@ -63,3 +64,13 @@ export const PILOT = {
     explanationHtml: "By default UNIQUE does not treat NULLs as duplicates, so many NULLs are allowed. A primary key adds NOT NULL, which is the practical difference.",
   },
 } as const;
+
+// docs 11 §1/§3: what makes the Academy different, with no claim beyond what exists today
+export const DIFFERENTIATORS = [
+  { title: "A study system", body: "Plan, pick a method and try it for three sessions, focus with a timer, quiz, journal, then spaced review of what you missed." },
+  { title: "Production depth", body: "Each path covers data integrity, testing, failure handling, security basics and operations, not only syntax." },
+  { title: "A proof portfolio", body: "Ship a capstone for a client-style (fictional) brief. If you choose, share the work and reviewed results on a page only you can switch on or off." },
+  { title: "AI-literate", body: "A lesson on asking precise questions and verifying AI output, and an AI-use disclosure in the capstone." },
+  { title: "Phone-first reading", body: "Lessons, quizzes and the journal work on a phone, drafts survive a bad connection, and a laptop is needed for setup and the capstone." },
+  { title: "Free during the pilot", body: "There is nothing to pay. We never ask for payment details." },
+] as const;

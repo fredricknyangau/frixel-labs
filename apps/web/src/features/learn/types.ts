@@ -76,7 +76,12 @@ export type Guide = {
 
 export type Submission = { id: string; version: number; links: string[]; notes: string; submittedAt: string; review: null | { reviewer: string; decision: string; scores: Record<string, number>; feedback: string; reviewedAt: string } };
 export type CapstonePayload = {
-  definition: { slug: string; title: string; brief: string; level: string };
+  definition: { slug: string; title: string; brief: string; level: string; clientBrief?: ClientBrief | null };
   stages: { stage: number; key: string; title: string; evidence: string }[];
   project: null | { id: string; title: string; summary: string; milestones: { stage: number; key: string; status: "not_started" | "submitted" | "revision_requested" | "accepted"; latestSubmission?: Submission }[] };
+};
+
+export type ClientBrief = {
+  fictional: true; client: string; problem: string; users: string[]; constraints: string[]; acceptance_criteria: string[];
+  milestones: { stage: string; deliverable: string }[]; decision_record_template: string; ai_disclosure_template: string;
 };

@@ -8,7 +8,7 @@ import { academyHref } from "@/config/hosts";
 import { FeedbackDemo } from "@/features/academy-site/feedback-demo";
 import { feedbackFor } from "@/features/academy-site/demo-feedback";
 import { NbSection } from "@/features/academy-site/nb-section";
-import { HERO, LOOP, PILOT, SEGMENTS, STAGES, STATUS_STRIP } from "@/features/academy-site/content";
+import { DIFFERENTIATORS, HERO, LOOP, PILOT, SEGMENTS, STAGES, STATUS_STRIP } from "@/features/academy-site/content";
 import { QuestionFeedback } from "@/features/learn/feedback-card";
 import { PathRoadmap } from "@/features/learn/roadmap/path-roadmap";
 import { StateBadge } from "@/features/learn/state-badge";
@@ -86,6 +86,14 @@ export default async function AcademyPage() {
           </div>
         </Container>
       </header>
+
+      {/* 1b. Differentiators (docs 11 §1) */}
+      <NbSection id="different" eyebrow="What is different" title={<>Study system, <Highlight>production depth</Highlight>, proof you can show.</>} reveal>
+        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {DIFFERENTIATORS.map((d) => <li key={d.title}><NotebookPanel variant="grid" className="h-full p-5"><h3 className="text-lg font-medium">{d.title}</h3><p className="mt-2 text-sm text-text-secondary">{d.body}</p></NotebookPanel></li>)}
+        </ul>
+        <p className="mt-6 text-sm text-text-secondary">We publish real pilot numbers, and hide any figure based on fewer than 10 learners: <Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={academyHref("/outcomes")}>see the pilot outcomes</Link>.</p>
+      </NbSection>
 
       {/* 2. Who it is for */}
       <NbSection id="who" eyebrow="Who it is for" title={<>Built for developers who <Highlight>need coherence</Highlight>, not more content.</>} reveal>
@@ -166,7 +174,7 @@ export default async function AcademyPage() {
           <div className="px-4 py-14 sm:px-6 md:py-20 lg:px-10">
             <NotebookPanel variant="ruled" className="p-6 pl-14 sm:p-8 sm:pl-16">
               <h2 id="ra-h" className="max-w-2xl text-h3 font-medium text-balance">Ask for a place in the pilot.</h2>
-              <p className="mt-3 max-w-xl text-text-secondary">Access is by invitation. A request is not an enrolment, and we do not promise a place, a date or a price. Tell us a little about yourself and what you want to learn.</p>
+              <p className="mt-3 max-w-xl text-text-secondary">Access is by invitation. A request is not an enrolment, and we do not promise a place or a date. The Academy is free during the pilot. Tell us a little about yourself and what you want to learn.</p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button href={academyHref("/request-access?course=relational-foundations")} size="lg" className="w-full sm:w-auto">Request access</Button>
                 <p className="text-sm text-text-secondary">Already invited? <Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={academyHref(signedIn ? "/learn" : "/login")}>{signedIn ? "Continue learning" : "Sign in"}</Link></p>
