@@ -12,6 +12,11 @@ import type { NextConfig } from "next";
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4000";
 
 const nextConfig: NextConfig = {
+  // ADR-0016: src/proxy.ts redirects between the company host and the Academy host with
+  // absolute URLs built from config. By default Next rewrites a redirect's Location to a
+  // relative URL when it thinks the target is its own host, which sent
+  // academy.<host> -> <host> redirects in circles. This flag sends them exactly as written.
+  skipProxyUrlNormalize: true,
   async rewrites() {
     return [
       {
