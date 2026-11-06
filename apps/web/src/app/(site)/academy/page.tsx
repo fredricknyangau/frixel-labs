@@ -88,7 +88,7 @@ export default async function AcademyPage() {
         <div id="register-interest" className="scroll-mt-24 px-4 py-10 sm:px-6 md:py-14 lg:px-10">
           <h2 className="text-h3 font-medium text-balance">{academy.interest.title}</h2>
           <p className="mt-3 max-w-xl text-base leading-relaxed text-text-secondary text-pretty">{academy.interest.body}</p>
-          <Button href={academyInterestHref} size="lg" className="mt-6 w-full sm:w-auto">
+          <Button href={academyInterestHref} size="lg" className="mt-6 w-full !h-auto min-h-12 !whitespace-normal py-3 text-center sm:w-auto">
             {academy.interest.cta} <Arrow />
           </Button>
         </div>
