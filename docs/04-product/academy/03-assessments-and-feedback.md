@@ -3,6 +3,8 @@
 **Status:** Proposed  
 **Priority:** P1
 
+> **Updated by doc 11 (2026-11-06):** two question types are added: `debug_scenario` (scored deterministically) and `explain_why` (free text, never auto-scored, stored as reflection evidence). Missed questions enter a spaced review queue (Leitner boxes, 1/3/7/14/30 days). See doc 11 §3 (G5, G7).
+
 ## 1. Purpose
 
 Assessments should help learners retrieve, apply, and check what they have learned. They are not merely a gate that turns a lesson card green.

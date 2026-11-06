@@ -3,6 +3,8 @@
 **Status:** Proposed  
 **Priority:** P3, except AI literacy as course content
 
+> **Updated by doc 11 (2026-11-06):** AI literacy is a first-release curriculum module ("Working with AI as an engineer") and the capstone includes an AI-use disclosure. The tutor/chatbot remains later: hint-only and rationed first. No fake chat in the UI. See doc 11 §2 features 9-10.
+
 ## 1. Separate the three support ideas
 
 The handwritten note groups "chatbot", "AI summaries", and "1 on 1" together. These are different capabilities with different costs and operating models.

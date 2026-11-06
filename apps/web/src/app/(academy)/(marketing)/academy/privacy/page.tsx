@@ -44,8 +44,18 @@ export default function AcademyPrivacyPage() {
               "course access: which courses you were given access to, by whom, and when",
               "learning progress: which lessons you opened, confirmed as understood and completed, with timestamps",
               "quiz attempts: your answers, score, whether you passed, the time, and which version of the lesson you saw",
+              "study preferences: Plain reading, paper theme, focus and break length, weekly session target, default study method",
+              "study sessions: the goal you typed, outcomes chosen, planned time, method, and the start, pause and end times of each focus block",
+              "method trials: which method you tried and your \u201cdid it help?\u201d ratings",
+              "journal entries: what you wrote under \u201cI learned / what was hard / next time\u201d. Only you can read them. Staff cannot, and they are never used in any statistic. You can edit or delete them",
+              "review items: questions you missed and when they are next due; your map twigs (short notes you add to the learning map); and which setup steps you ticked",
+              "capstone work: your decision records, AI-use disclosure and defence outcome, visible to you and the reviewer",
+              "portfolio (optional): nothing is public unless you choose items, pick a web address and confirm consent. You can switch it off at any time",
             ]}
           />
+          <p>Access requests (the form on the request-access page, no account needed): name, e-mail, course of interest, experience level, hours per week band, device, a short note on why you want to join, the time you consented, and a salted one-way hash of your IP address used only to limit repeated submissions. We use these only to decide and contact you about pilot places. Submitting the same request twice does not create a second record.</p>
+          <p>Public statistics: the outcomes page shows totals and medians across learners only. Any figure based on fewer than 10 learners is hidden. It never shows individuals.</p>
+          <p>Study timers, drafts: your quiz answers, journal text and session goal may be kept in your browser&rsquo;s local storage as a draft until our server confirms they are saved, then removed. Read-aloud, Plain reading and paper theme are also saved with your account.</p>
           <p>We use this to let you sign in, show your progress, score your quizzes, keep the service secure, and understand whether the pilot works. We do not sell it, show adverts, or use it for profiling. The Academy does not use third-party analytics.</p>
           <p>Cookies and browser storage: signing in sets one essential cookie that keeps you signed in. It is HttpOnly, SameSite=Lax, and Secure on HTTPS. The lesson reader can remember your &ldquo;plain reading&rdquo; choice in your browser&rsquo;s local storage; that choice never leaves your device. Read-aloud uses your browser&rsquo;s own speech feature; the lesson text is not sent to us for that.</p>
           <p>Server logs record a request id, the route, the status, how long it took and your account id. They do not record passwords, session tokens, invite links, cookies or request bodies.</p>

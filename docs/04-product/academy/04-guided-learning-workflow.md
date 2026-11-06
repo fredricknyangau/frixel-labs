@@ -1,7 +1,9 @@
 # 04 - Guided Learning Workflow
 
 **Status:** Proposed  
-**Priority:** P2
+**Priority:** ~~P2~~ P1 (first release)
+
+> **Updated by doc 11 (2026-11-06):** this workflow (plan, method trial, focus timer, quiz, journal, spaced review) moved into the first release as the core study session. Every step stays optional. Timer state is server-authoritative (timestamps). See doc 11 §2 features 4, 6, 11.
 
 ## 1. Purpose
 

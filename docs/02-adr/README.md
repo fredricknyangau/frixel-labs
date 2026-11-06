@@ -82,6 +82,7 @@ An ADR should therefore not duplicate an entire architecture document.
 | [0014](0014-authentication-implementation.md) | Invite-only accounts, argon2id, server-side Postgres sessions, lockout. Refines ADR-0006. |
 | [0015](0015-web-api-integration.md) | Same-origin rewrites of `/api/v1/*`; CSRF via SameSite + Origin check + required header. |
 | [0016](0016-academy-own-host.md) | Serve the Academy on its own host from the same Next.js app via host-based routing; host-only session cookie. |
+| [0017](0017-learner-data-exposure.md) | Learner data is private by default (journal never staff-readable); portfolios public only by revocable consent; outcomes aggregates suppress figures from fewer than 10 learners. |
 
 ---
 

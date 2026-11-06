@@ -10,7 +10,7 @@ paths:
 - Keep server/client component boundaries deliberate. Do not add `use client` without a browser interaction or client-only requirement.
 - Avoid unnecessary dependencies, state libraries, component libraries, and abstraction layers.
 - Preserve accessibility: semantic HTML, keyboard operation, visible focus, labels, contrast, reduced motion, and responsive layouts.
-- Use approved Inter and JetBrains Mono typography and existing design tokens. Do not introduce another typeface or invent brand tokens. The only exception is Instrument Serif, recorded below.
+- Use approved Inter and JetBrains Mono typography and existing design tokens. Do not introduce another typeface or invent brand tokens. The only exceptions are Instrument Serif and, for the Academy only, Kalam and Caveat, recorded below.
 - Verify using scripts declared in `apps/web/package.json`; do not assume root scripts exist.
 
 ## Recorded exception: Instrument Serif (display accent)
@@ -39,6 +39,15 @@ Exceptions to documented rules must be explicit (`docs/01-architecture/03-archit
 - Generic motion helpers live in `src/components/shared/motion/`. Generic primitives (`Button`, `Section`, `Container`, `Badge`, `Glass`) live in `src/components/ui/`; `ui` and `layout` must not import from `features`.
 - Responsive baseline: mobile-first, no horizontal scroll from 320px up, body copy at least 16px on phones, interactive targets at least 44px, safe-area insets respected, expensive effects (backdrop blur, animated light lines) limited to `lg` and up on hover-capable devices.
 
+## Recorded exception: Kalam and Caveat (Academy handwriting fonts)
+
+- **Exception:** Kalam (400, 700) and Caveat (500, 700), loaded with `next/font/google`, Latin subset, `display: swap`, in the Academy layout only. Kalam is the lesson body text and quiz question text; Caveat is titles, margin notes, sticky notes and the journal. Inter stays for UI chrome and for "Plain reading"; JetBrains Mono stays for code and commands. Never loaded under the marketing site `(site)` group.
+- **Approved:** Fred, 2026-11-06 (`docs/04-product/academy/11-research-and-positioning.md` §2 feature 7, §4).
+- **Reason:** the notebook study-session concept Fred approved; handwriting makes the Academy feel like personal engineering notes.
+- **Risk:** slanted/italic-style fonts slow some dyslexic readers (Rello & Baeza-Yates 2013), and decorative fonts do not improve memory (Geller & Peterson 2021).
+- **Mitigation:** "Plain reading" (Inter, no paper texture) is offered at onboarding and as a `role="switch"` at the top of every lesson, and is saved per account. All essential text is real, selectable text. Contrast for Kalam on cream and graph themes is measured with a tool.
+- **Review trigger:** Plain reading adoption above 40% of pilot learners, any report of readability problems, or a Brand Identity Guidelines update.
+
 ## Academy visual language: "the engineering notebook"
 
 Applies to `apps/web` Academy routes (marketing pages and `/learn`). Same tokens, accent `#C6F115`, canvas `#000`, Inter + JetBrains Mono as the rest of Frixel. Source: `docs/04-product/academy/02-lesson-experience.md` §3, §10.
@@ -47,7 +56,7 @@ Applies to `apps/web` Academy routes (marketing pages and `/learn`). Same tokens
 - **Marks:** `Highlight` (lime highlighter), `HandUnderline`, `Bracket`, `StepArrow`, `CircledNumber` in `components/notebook/marks.tsx`. SVG/CSS only, no images. Marks are decorative (`aria-hidden`); meaning is always real text beside them.
 - **Components, built once, reused:** `NotebookPanel`, `MarginNote`, `BracketCallout`, `StateBadge` (icon + text + colour, never colour alone), `ProgressRing` (always renders its value as text), `LessonToolbar` (sticky). Import from `@/components/notebook`.
 - **Margin column:** lesson `:::margin` notes sit in a right-hand column from 1280px (`.has-margin`) and inline below that.
-- **Typography:** Instrument Serif only on Academy MARKETING heading accents (e.g. the landing hero line). Never under `/learn`, `/login`, `/invite`. No handwriting font (docs 02 §3): the handwritten feel comes from layout and linework.
+- **Typography:** Instrument Serif only on Academy MARKETING heading accents (e.g. the landing hero line). Never under `/learn`, `/login`, `/invite`. Kalam/Caveat per the recorded exception above (superseding docs 02 §3 on this point).
 - **Motion:** the existing CSS blur-reveal, sparingly, on marketing pages only. In the reader, none beyond state transitions (ring, toggle). Everything respects `prefers-reduced-motion`.
 - **Reader rules:** ~70ch line length; code blocks scroll inside themselves; no `aria-live` except for status changes (quiz result, read-aloud state, progress save); retrieval prompts use native `<details>`; every control is at least 44px.
 - **Content/HTML:** lesson HTML is produced at publish time with `html:false` (ADR-0013). Do not add author-controlled attributes to new containers.

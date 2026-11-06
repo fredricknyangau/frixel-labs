@@ -3,6 +3,8 @@
 **Status:** Proposed  
 **Priority:** P0 / P1
 
+> **Updated by doc 11 (2026-11-06):** study techniques, session planning, the journal and the focus timer are in the **first release** (see [doc 11](11-research-and-positioning.md) §2); the Academy is **free during the pilot**.
+
 ## 1. Purpose
 
 Frixel Academy develops practical software-engineering capability through structured learning paths, technically rigorous lessons, deliberate practice, and feedback.
@@ -103,12 +105,12 @@ The guided study session can be introduced after the basic lesson and assessment
 - Basic read-aloud using browser speech synthesis where supported.
 - Setup instructions needed by the initial technical courses.
 
-### Should follow after the first useful release
+### Moved into the first release by doc 11 (2026-11-06)
 
-- Learner-selected study techniques.
+- Learner-selected study techniques (3-session trials).
 - Session planning and reflection journal.
-- Configurable focus timer.
-- Review queue for previously studied material.
+- Configurable focus timer (12/25/50 min).
+- Review queue for previously studied material (spaced review).
 
 ### Defer
 
@@ -117,7 +119,7 @@ The guided study session can be introduced after the basic lesson and assessment
 - AI-personalized learning paths.
 - Live collaborative classrooms.
 - Certificate issuing and verification.
-- Payments, ISA calculations, and financing workflows.
+- Payments, ISA calculations, and financing workflows. (The Academy is free during the pilot; no pricing or payment features. Doc 11, 2026-11-06.)
 - Public social feeds, discussion forums, and peer ranking.
 
 ## 6. Out of scope for the initial Academy

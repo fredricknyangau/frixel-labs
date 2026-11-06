@@ -165,6 +165,8 @@ Define exact routes, request schemas, response schemas, and error contracts when
 
 ### Slice 5 - Guided study
 
+> **Updated by doc 11 (2026-11-06):** delivered in the first release (Academy v2) with the models in `apps/api/prisma/schema/academy.prisma`: LearnerPreference, StudyMethod, MethodTrial, StudySession, FocusBlock, JournalEntry, ReviewItem, MapTwig, SetupProgress, Competency, AccessRequest, Portfolio and capstone extensions. Data exposure rules: ADR-0017.
+
 - Add study plan, technique preferences, focus timer, and journal.
 - Test timer recovery in background tabs and mobile browsers.
 - Keep all workflow steps optional.

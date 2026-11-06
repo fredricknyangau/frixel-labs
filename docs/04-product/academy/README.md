@@ -17,6 +17,8 @@
 > | Redis where justified | Unchanged: not used in v1 |
 
 
+> **Updated by doc 11 (2026-11-06):** [11 - Research, positioning and market gaps](11-research-and-positioning.md) is the build spec and overrides older docs where they conflict. Pomodoro/focus timer, method trials, session planning and the journal are in the first release; the handwriting fonts Kalam and Caveat are approved for the Academy; the Academy is free during the pilot.
+
 **Status:** Proposed product specification  
 **Last reviewed:** 2026-11-04  
 **Scope:** Frixel Academy learning experience, assessment, capstone delivery, and platform literacy
@@ -56,6 +58,7 @@ These are connected but distinct loops. Not every lesson must produce a capstone
 | 08 | [Feasibility and research](08-feasibility-and-research.md) | Competitive landscape, evidence, validation plan, constraints |
 | 09 | [Engineering capstone framework](09-engineering-capstone-framework.md) | SDLC stages, evidence, rubrics, graduation requirements |
 | 10 | [Engineering tools and platform selection](10-engineering-tools-and-platform-selection.md) | Tool literacy, selection criteria, reference stack, onboarding standards |
+| 11 | [Research, positioning and market gaps](11-research-and-positioning.md) | **Build spec (overrides older docs):** positioning, Fred's 11 features, gaps G1-G11, notebook visual spec |
 
 ## Strategic decisions
 
@@ -67,7 +70,8 @@ These are connected but distinct loops. Not every lesson must produce a capstone
 - **Capstone:** every complete software-engineering path culminates in a product shipped through an iterative SDLC and defended by the learner.
 - **Platforms:** teach tool selection and trade-offs, not just click-by-click use of one vendor.
 - **AI:** assistant that supports judgement; never a substitute for learner understanding.
-- **Brand:** notebook-inspired visual treatment must retain approved Inter and JetBrains Mono typography unless Brand Governance approves a change.
+- **Brand:** Inter (UI, Plain reading) and JetBrains Mono (code) remain. Kalam (lesson body) and Caveat (titles, notes, journal) are an approved Academy-only exception (doc 11 §4; `.claude/rules/frontend.md`).
+- **Price:** free during the pilot (Fred, 2026-11-06). No pricing, payments or paywalls.
 
 ## Delivery sequence
 
@@ -91,7 +95,7 @@ These are connected but distinct loops. Not every lesson must produce a capstone
 - Manual review rubric and final learner walkthrough.
 - Tool/platform decision record.
 
-### P2 - Guided learning
+### Guided learning (moved into the first release by doc 11, 2026-11-06; was P2)
 
 - Study planning, reflection journal, focus timer, learner-selected techniques.
 - Review reminders and spaced practice where supported by course design.

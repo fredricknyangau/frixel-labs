@@ -3,6 +3,8 @@
 **Status:** Proposed  
 **Priority:** P1
 
+> **Updated by doc 11 (2026-11-06):** the handwriting fonts are **approved** for the Academy: Kalam for lesson body text, Caveat for titles, margin notes and the journal; Inter and JetBrains Mono remain for UI, Plain reading and code. The brand-constraint paragraphs below are superseded; see doc 11 §4 and `.claude/rules/frontend.md`.
+
 ## 1. Purpose
 
 The lesson reader is the Academy's central learning surface. It should combine clear technical explanations with a notebook-inspired presentation without sacrificing semantic HTML, readability, accessibility, or Frixel's visual identity.
@@ -39,7 +41,7 @@ The handwritten idea should be implemented as a **reading presentation**, not as
 
 ### Brand constraint
 
-Frixel Brand Identity Guidelines v2 specify Inter for display/body text and JetBrains Mono for code/data. Source Serif 4 is restricted to selected pull-quotes, and a third typeface requires Brand Governance sign-off. Therefore, do not silently add a handwriting font for all lesson text.
+Frixel Brand Identity Guidelines v2 specify Inter for display/body text and JetBrains Mono for code/data. Source Serif 4 is restricted to selected pull-quotes, and a third typeface requires Brand Governance sign-off. (Superseded 2026-11-06: Kalam and Caveat are approved Academy-only fonts; Plain reading keeps Inter available.)
 
 The initial implementation should create the handwritten character through layout, spacing, rules, annotation shapes, and custom SVG linework. If a script font is later proposed for tiny decorative labels, treat it as a scoped brand exception requiring explicit approval. Never render essential educational text only as a bitmap or SVG path.
 
@@ -130,7 +132,7 @@ The lesson reader may borrow the familiarity of well-organised engineering notes
 
 - retain Inter and JetBrains Mono;
 - create the notebook character through layout, spacing, paper surfaces, ruled separators, diagrams, labels, and annotation components;
-- do not introduce a handwriting/script font without formal approval;
+- (superseded by doc 11) Kalam and Caveat are approved for the Academy only, with Plain reading as the saved opt-out;
 - preserve readable contrast, text zoom, keyboard access, and responsive layouts.
 
 ### Lesson-to-project connection
