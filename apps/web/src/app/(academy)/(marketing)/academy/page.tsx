@@ -3,9 +3,10 @@ import { cookies } from "next/headers";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Reveal } from "@/components/shared/motion/reveal";
-import { CircledNumber, HandUnderline, Highlight, MarginNote, NotebookPanel, StepArrow } from "@/components/notebook";
+import { CircledNumber, Highlight, MarginNote, NotebookPanel, StepArrow } from "@/components/notebook";
 import { academyHref } from "@/config/hosts";
-import { FeedbackDemo, feedbackFor } from "@/features/academy-site/feedback-demo";
+import { FeedbackDemo } from "@/features/academy-site/feedback-demo";
+import { feedbackFor } from "@/features/academy-site/demo-feedback";
 import { NbSection } from "@/features/academy-site/nb-section";
 import { HERO, LOOP, PILOT, SEGMENTS, STAGES, STATUS_STRIP } from "@/features/academy-site/content";
 import { QuestionFeedback } from "@/features/learn/feedback-card";
@@ -52,7 +53,7 @@ export default async function AcademyPage() {
               <Reveal onPageLoad>
                 <h1 className="max-w-2xl text-h2 font-medium text-balance">
                   {HERO.title}{" "}
-                  <span className="relative inline-block font-serif font-normal italic tracking-[-0.01em]">{HERO.serif}<HandUnderline /></span>
+                  <span className="font-serif font-normal italic tracking-[-0.01em]"><Highlight>{HERO.serif}</Highlight></span>
                 </h1>
                 <p className="mt-8 max-w-xl text-lead text-text-secondary text-pretty">{HERO.whoFor}</p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">

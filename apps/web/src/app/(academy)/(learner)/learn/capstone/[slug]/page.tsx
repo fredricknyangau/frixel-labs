@@ -34,11 +34,12 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
   const byStage = new Map(c.project?.milestones.map((m) => [m.stage, m]));
   const histories = new Map<number, Awaited<ReturnType<typeof history>>>();
   if (c.project) for (const m of c.project.milestones) if (m.latestSubmission) histories.set(m.stage, await history(c.definition.slug, m.stage));
+  const firstOpen = c.project?.milestones.find((m) => m.status === "not_started" || m.status === "revision_requested")?.stage;
   const accepted = c.project?.milestones.filter((m) => m.status === "accepted").length ?? 0;
 
   return (
     <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-4xl flex-1 py-8 focus:outline-none md:py-12">
-      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-8 items-center underline-offset-4 hover:underline">Dashboard</Link> / Capstone</nav>
+      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Dashboard</Link> / Capstone</nav>
       <h1 className="mt-3 text-h2 font-medium text-balance">{c.definition.title}</h1>
       <div className="mt-3 space-y-3"><DraftBanner reviewStatus="draft" />
         <p role="note" className="rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm">Capstone pilot: reviewed by hand by the Academy team, with no fixed timeline. Level: {c.definition.level}. Completing it does not guarantee employment, commercial success, or production readiness.</p>
@@ -95,7 +96,12 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
                       </ol>
                     </details>
                   )}
-                  {open && <SubmissionForm slug={c.definition.slug} stage={s.stage} />}
+                  {open && (
+                    <details className="mt-3 rounded-lg border border-border/70 px-3" open={s.stage === firstOpen}>
+                      <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium">{m.status === "revision_requested" ? "Resubmit evidence" : "Submit evidence for this milestone"}</summary>
+                      <div className="pb-3"><SubmissionForm slug={c.definition.slug} stage={s.stage} /></div>
+                    </details>
+                  )}
                 </div>
               </li>
             );

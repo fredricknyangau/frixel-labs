@@ -17,6 +17,7 @@ content/academy/
   paths/<slug>/path.yaml
   courses/<slug>/course.yaml
   courses/<slug>/lessons/<lesson-slug>.md    # YAML front matter + Markdown body
+  guides/<slug>.md                           # setup guide: YAML front matter + Markdown body
 ```
 
 Slugs are lowercase-kebab-case and must match the folder / file name. Unknown keys are errors.
@@ -27,8 +28,9 @@ Slugs are lowercase-kebab-case and must match the folder / file name. Unknown ke
 
 ## course.yaml
 
-`slug, title, summary, outcomes[1..8], prerequisites_text[], requires_courses[], status, status_label?, owner, reviewer?, review_status, self_enrol, modules: [{slug, title, summary, lessons: [lesson-slug]}]`
+`slug, title, summary, outcomes[1..8], prerequisites_text[], requires_courses[], capstone_supports[]?, status, status_label?, owner, reviewer?, review_status, self_enrol, modules: [{slug, title, summary, lessons: [lesson-slug]}]`
 
+- `capstone_supports`: SDLC stage keys this course supports (`discovery, requirements, design, development, verification, release, operations, evaluation`), shown on the public course and path pages (docs 01 §10).
 - `status`: `draft | in_review | published | retired`. Only `in_review` and `published` appear in the public catalogue.
 - `review_status`: `draft | in_review | approved`. Anything other than `approved` shows a visible **"Draft, under review"** banner to learners.
 
@@ -44,6 +46,7 @@ outcomes:                        # 1-5 measurable outcomes (0-based index used b
 prerequisites_text: []           # informational: knowledge/tools
 requires: []                     # lesson slugs in THIS course that must be completed first
 review_status: draft
+setup_guide: postgresql-nodejs-ubuntu-24-04   # optional: slug of a guide in guides/, linked from the lesson prerequisites
 summary: |                       # Markdown: author-written key takeaways
   - ...
 next_step: |                     # Markdown: what to do next
@@ -56,15 +59,18 @@ quiz:                            # optional
     - type: single_choice        # single_choice | multiple_select | true_false
       prompt: Inline **Markdown** allowed
       options:
-        - { text: "A" }
+        - { text: "A", why: "The misconception behind choosing A." }   # shown when A is chosen wrongly
         - { text: "B", correct: true }
         - { text: "C" }
-      explanation: Shown only AFTER the learner submits.
+      hint: A hint or diagnostic question. Shown after a wrong attempt, BEFORE the answer.
+      explanation: Revealed only after a second attempt, or when the learner asks to see the answer.
       section: heading-id        # id of a heading in this lesson (feedback links to it)
       outcomes: [0]              # which outcomes this question checks
     - type: true_false           # use `answer: true|false`, no options
       prompt: ...
       answer: false
+      feedback_true: Why choosing True is a misconception.   # true_false only; feedback_false likewise
+      hint: ...
       explanation: ...
       section: heading-id
       outcomes: [0]
@@ -80,6 +86,36 @@ Validation rules (all enforced at publish; one failure rejects the whole publish
 - Every quiz question's `section` must be a heading id in the lesson; every outcome must be checked by at least one question.
 - `requires` must name existing lessons of the same course, with no cycles.
 - Raw HTML in Markdown is **escaped, not rendered** (`html: false`).
+
+## Feedback model (docs 03 §4, §10)
+
+- After a **first wrong attempt** the learner sees "Not yet", the `why` of each wrongly chosen option, the `hint` and the `section` link, but **not** the correct answer or the `explanation` (the explanation usually states the answer).
+- Answers and explanations open after a **second attempt** (or when all allowed attempts are used, or the quiz is passed), or when the learner presses "Show the answer". That press is recorded (`attempt_reveals`). The **server** enforces this; the client never receives the answer early.
+- `hint` and `why` are optional in the schema but expected on every pilot question. They are inline Markdown.
+
+## Notebook containers
+
+```markdown
+::: retrieval Think first          <!-- title optional; default "Think first" -->
+Prompt shown immediately.
+
+---
+
+Explanation, hidden until the learner reveals it (a native <details>).
+:::
+
+::: margin Aside                   <!-- a margin note: right-hand column on wide screens, inline elsewhere -->
+Short annotation.
+:::
+
+::: project milestone=design       <!-- "Apply this to your capstone" + a link to that milestone -->
+What to do in the capstone.
+:::
+```
+
+- `retrieval` **must** contain a `---` line (with blank lines around it) between prompt and explanation, or publishing fails. Use it at least once per lesson.
+- `project milestone=<key>` must be one of the 8 SDLC keys. The key is stored on the lesson version and drives the roadmap's capstone track and the lesson's contextual link. A lesson stays independently understandable.
+- All three render fixed markup; author text is escaped (`html: false`).
 
 ## Callouts
 
@@ -98,3 +134,7 @@ Fenced blocks with a language (`sql`, `bash`, `json`, `ts`, `yaml`, `text`) are 
 ## Honesty rules
 
 No invented learner counts, outcomes, testimonials, dates, prices, employment claims or mentor availability. Mark unreviewed material `review_status: draft`.
+
+## Setup guides (docs 05)
+
+`guides/<slug>.md`, front matter keys: `slug, title, summary, owner, reviewer?, review_status, last_verified? (YYYY-MM-DD), tested_versions[], platforms: [{id, label, verified, note?}]`. The reader shows an OS selector; only platforms with `verified: true` have steps, the others state plainly that they are not covered. Write the body following docs 05 §2 (who it is for, what is installed, steps with the *why*, expected output, readiness checklist, common failures, cleanup, how it was verified). Guides are published as immutable versions like lessons.

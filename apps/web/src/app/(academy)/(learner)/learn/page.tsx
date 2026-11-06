@@ -22,7 +22,7 @@ export default async function LearnDashboard() {
       {d.courses.length === 0 ? (
         <p className="mt-6 max-w-prose text-text-secondary">You do not have access to any course yet. Access is granted by the Academy team during the pilot.</p>
       ) : (
-        <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
           {/* 1 */}
           <NotebookPanel as="section" aria-labelledby="q1" variant="ruled" className="p-5 pl-12 sm:p-6 sm:pl-14">
             <p className={q}>1 · What am I becoming capable of?</p>
@@ -32,7 +32,7 @@ export default async function LearnDashboard() {
                 <p className="mt-2 text-sm text-text-secondary">{d.path.outcome}</p>
                 <div className="mt-4"><ProgressRing value={d.path.completed} max={Math.max(1, d.path.total)} label="lessons completed on this path. Progress is a guide to where you are, not a measure of mastery." /></div>
                 <ul className="mt-3 space-y-1 text-sm">
-                  {d.path.courses.map((c) => <li key={c.slug}>{c.enrolled ? <Link className="inline-flex min-h-8 items-center underline underline-offset-4" href={`/learn/courses/${c.slug}`}>{c.title}</Link> : c.title}: <span className="font-mono">{c.completed}/{c.total}</span>{c.optional ? " (optional)" : ""}{!c.enrolled ? ", no access yet" : ""}</li>)}
+                  {d.path.courses.map((c) => <li key={c.slug}>{c.enrolled ? <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/learn/courses/${c.slug}`}>{c.title}</Link> : c.title}: <span className="font-mono">{c.completed}/{c.total}</span>{c.optional ? " (optional)" : ""}{!c.enrolled ? ", no access yet" : ""}</li>)}
                 </ul>
               </>
             )}
@@ -63,7 +63,7 @@ export default async function LearnDashboard() {
                   <thead className="text-text-secondary"><tr><th scope="col" className="py-1 pr-3 font-medium">Lesson</th><th scope="col" className="py-1 pr-3 font-medium">First attempt</th><th scope="col" className="py-1 pr-3 font-medium">Latest</th><th scope="col" className="py-1 font-medium">Attempts</th></tr></thead>
                   <tbody>{d.evidence.map((e) => (
                     <tr key={e.lessonSlug} className="border-t border-border/60">
-                      <th scope="row" className="py-2 pr-3 font-normal"><Link className="inline-flex min-h-8 items-center underline underline-offset-4" href={`/learn/courses/${e.courseSlug}/${e.lessonSlug}#quiz`}>{e.title}</Link></th>
+                      <th scope="row" className="py-2 pr-3 font-normal"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/learn/courses/${e.courseSlug}/${e.lessonSlug}#quiz`}>{e.title}</Link></th>
                       <td className="py-2 pr-3 font-mono">{e.first.percent}%<span className="sr-only">{e.first.passed ? " passed" : " not passed"}</span></td>
                       <td className="py-2 pr-3 font-mono">{e.latest.percent}% <span className="font-sans text-xs text-text-secondary">{e.latest.passed ? "passed" : "not passed"}</span></td>
                       <td className="py-2 font-mono">{e.attempts}</td>
@@ -81,7 +81,7 @@ export default async function LearnDashboard() {
               <ul className="mt-3 space-y-3 text-sm">
                 {d.revisit.map((r) => (
                   <li key={r.lessonSlug}>
-                    <Link className="inline-flex min-h-8 items-center font-medium underline underline-offset-4" href={`/learn/courses/${r.courseSlug}/${r.lessonSlug}${r.sectionRef ? `#${r.sectionRef}` : ""}`}>{r.title}</Link>
+                    <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href={`/learn/courses/${r.courseSlug}/${r.lessonSlug}${r.sectionRef ? `#${r.sectionRef}` : ""}`}>{r.title}</Link>
                     <p className="text-text-secondary">{r.reason === "latest_not_passed" ? "Your latest quiz attempt did not pass." : `You missed ${r.missed} question${r.missed === 1 ? "" : "s"} on your first attempt.`}</p>
                   </li>
                 ))}

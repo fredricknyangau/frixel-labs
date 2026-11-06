@@ -37,6 +37,7 @@ export const publishContent: CliCommand = {
         for (const l of c.lessonsUnchanged) console.log(`  = lesson ${l}: unchanged`);
       }
       for (const p of report.paths) console.log(`path ${p}: upserted`);
+      for (const g of report.guides) console.log(`guide ${g}: new version`);
     } catch (error) {
       if (error instanceof ContentValidationError) {
         console.error(error.message);

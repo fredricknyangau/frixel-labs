@@ -53,7 +53,7 @@ export default async function PathPage({ params }: { params: Promise<{ slug: str
             const s = syllabi[i];
             return (
               <div key={c.slug} className="space-y-3">
-                <h3 className="text-lg font-medium text-text-primary"><Link href={academyHref(`/courses/${c.slug}`)} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent">{c.position}. {c.title}</Link>{c.optional && <span className="ml-2 text-sm font-normal">(optional)</span>}</h3>
+                <h3 className="text-lg font-medium text-text-primary"><Link href={academyHref(`/courses/${c.slug}`)} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent">{c.position}. {c.title}</Link>{c.optional && <span className="ml-2 text-sm font-normal">(optional)</span>}</h3>
                 <p className="text-sm">{c.lessonCount} lessons · about {c.estimateMinutes} minutes (an estimate). {c.summary}</p>
                 {s?.ok && <Syllabus modules={s.data.syllabus} />}
               </div>

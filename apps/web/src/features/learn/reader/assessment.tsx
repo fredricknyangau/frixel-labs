@@ -7,9 +7,13 @@ import { apiSend } from "@/lib/client-api";
 import { Html, QuestionFeedback } from "../feedback-card";
 import type { AssessmentPayload, AttemptView } from "../types";
 
-function shuffled<T>(items: T[]): T[] {
+/** Deterministic shuffle (seeded per lesson version + question), so server and client render the same order. Scoring never depends on order. */
+function shuffled<T>(items: T[], seed: string): T[] {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rand = () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
   return a;
 }
 
@@ -28,7 +32,7 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const attemptId = useRef<string>(crypto.randomUUID());
-  const [order] = useState(() => data.questions.map((q) => ({ ...q, options: data.shuffleOptions ? shuffled(q.options) : q.options })));
+  const [order] = useState(() => data.questions.map((q) => ({ ...q, options: data.shuffleOptions ? shuffled(q.options, `${data.lessonVersionId}:${q.id}`) : q.options })));
   const questionById = new Map(order.map((q) => [q.id, q]));
   const sectionText = new Map(toc.map((t) => [t.id, t.text]));
   const exhausted = data.attemptsAllowed !== null && attempts.length >= data.attemptsAllowed;

@@ -135,7 +135,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot }: { data: Lesso
                     </select>
                   </label>
                   <label className="mt-3 block text-sm">Speed: {ra.rate.toFixed(1)}×
-                    <input type="range" min={0.6} max={1.6} step={0.1} value={ra.rate} onChange={(e) => ra.setRate(Number(e.target.value))} className="mt-2 block min-h-6 w-full" />
+                    <input type="range" min={0.6} max={1.6} step={0.1} value={ra.rate} onChange={(e) => ra.setRate(Number(e.target.value))} className="mt-2 block h-11 w-full" />
                   </label>
                 </div>
               </details>
@@ -165,7 +165,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot }: { data: Lesso
                 <h3 className="mt-4 text-sm font-semibold">Before you start</h3>
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-text-secondary">
                   {lesson.prerequisites.map((p) => <li key={p}>{p}</li>)}
-                  {lesson.setupGuide && <li><Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={`/learn/guides/${lesson.setupGuide.slug}`}>Setup guide: {lesson.setupGuide.title}</Link></li>}
+                  {lesson.setupGuide && <li><Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={`/learn/guides/${lesson.setupGuide.slug}`}>{lesson.setupGuide.title}</Link></li>}
                 </ul>
               </>
             )}

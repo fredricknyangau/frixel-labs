@@ -3,23 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuestionFeedback } from "@/features/learn/feedback-card";
-import type { QuestionFeedbackData } from "@/features/learn/types";
-import { PILOT } from "./content";
 
-const q = PILOT.question;
-const correctIds: string[] = q.options.filter((o) => "correct" in o).map((o) => o.id);
-
-/** Builds the same feedback shape the API returns. Nothing is sent anywhere. */
-export function feedbackFor(selected: string, reveal: boolean): QuestionFeedbackData {
-  const ok = correctIds.includes(selected);
-  const opt = q.options.find((o) => o.id === selected);
-  return {
-    questionId: "demo", correct: ok, selectedOptionIds: [selected], sectionRef: q.sectionRef, outcomeRefs: [2],
-    hintHtml: q.hintHtml,
-    optionFeedback: !ok && opt && "why" in opt ? [{ optionId: selected, html: opt.why }] : [],
-    ...(ok || reveal ? { correctOptionIds: correctIds, explanationHtml: q.explanationHtml } : {}),
-  };
-}
+import { feedbackFor, q } from "./demo-feedback";
 
 /** A sample interaction with a REAL pilot question: hint, then misconception, then the explanation. */
 export function FeedbackDemo() {

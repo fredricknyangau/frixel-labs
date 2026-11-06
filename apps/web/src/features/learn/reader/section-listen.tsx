@@ -43,6 +43,6 @@ export function SectionListen({ articleId, ra }: { articleId: string; ra: ReadAl
       b.setAttribute("aria-label", mine && ra.state === "playing" ? `Pause: ${title}` : mine && ra.state === "paused" ? `Resume: ${title}` : `Listen to section: ${title}`);
       b.textContent = mine && ra.state === "playing" ? "Pause" : mine && ra.state === "paused" ? "Resume" : "Listen";
     });
-  }, [articleId, ra.state, ra.activeId]);
+  }, [articleId, ra.supported, ra.state, ra.activeId]);
   return null;
 }

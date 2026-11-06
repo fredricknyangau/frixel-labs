@@ -12,7 +12,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const g = unwrap(await apiGet<Guide>(`/learn/guides/${encodeURIComponent(slug)}`), `/learn/guides/${slug}`) as Guide;
   return (
     <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-4xl flex-1 py-8 focus:outline-none md:py-12">
-      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-8 items-center underline-offset-4 hover:underline">Dashboard</Link> / Setup guide</nav>
+      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Dashboard</Link> / Setup guide</nav>
       <h1 className="mt-3 text-h2 font-medium text-balance">{g.title}</h1>
       <p className="mt-3 max-w-2xl text-lead text-text-secondary text-pretty">{g.summary}</p>
       <div className="mt-4"><DraftBanner reviewStatus={g.reviewStatus} /></div>

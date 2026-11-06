@@ -31,7 +31,7 @@ export default async function CourseRoadmapPage({ params }: { params: Promise<{ 
 
   return (
     <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-8 focus:outline-none md:py-12">
-      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-8 items-center underline-offset-4 hover:underline">Dashboard</Link> / {o.course.title}</nav>
+      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Dashboard</Link> / {o.course.title}</nav>
       <h1 className="mt-3 text-h2 font-medium text-balance">{o.course.title}</h1>
       <p className="mt-3 max-w-2xl text-lead text-text-secondary text-pretty">{o.course.summary}</p>
       <div className="mt-4 max-w-2xl space-y-3">
@@ -40,7 +40,7 @@ export default async function CourseRoadmapPage({ params }: { params: Promise<{ 
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        {o.resume && <Button href={`/learn/courses/${o.course.slug}/${o.resume.lessonSlug}`} size="lg">Continue: {o.resume.title}</Button>}
+        {o.resume && <Button href={`/learn/courses/${o.course.slug}/${o.resume.lessonSlug}`} size="lg" className="!h-auto min-h-12 !whitespace-normal py-3 text-center">Continue: {o.resume.title}</Button>}
         <ProgressRing value={o.progress.completed} max={Math.max(1, o.progress.total)} label="lessons completed. Progress is a navigation aid, not a measure of mastery." />
       </div>
       {o.course.locked && (

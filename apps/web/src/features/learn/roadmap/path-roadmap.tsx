@@ -104,7 +104,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
             <div key={g.id} className="mt-4">
               <h3 className="font-medium">{g.title}</h3>
               <ol className="mt-2 list-decimal space-y-1.5 pl-6 text-sm">
-                {g.nodes.map((n) => <li key={n.id}>{n.href && n.state !== "locked" ? <Link className="inline-flex min-h-8 items-center underline underline-offset-4" href={n.href}>{n.title}</Link> : n.title}: {stateText(n.state)}, about {n.estimate} min (estimate){n.requires.length && n.state === "locked" ? `. Complete first: ${n.requires.join(", ")}` : ""}</li>)}
+                {g.nodes.map((n) => <li key={n.id}>{n.href && n.state !== "locked" ? <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={n.href}>{n.title}</Link> : n.title}: {stateText(n.state)}, about {n.estimate} min (estimate){n.requires.length && n.state === "locked" ? `. Complete first: ${n.requires.join(", ")}` : ""}</li>)}
               </ol>
             </div>
           ))}
