@@ -98,3 +98,30 @@ describe('progress rules', () => {
     expect(resumeLessonId(lessons, done, lessonStates(lessons, done))).toBeNull();
   });
 });
+
+import { canSubmit, linkProblems, reviewProblems, STAGES } from './capstone.js';
+describe('capstone rules', () => {
+  it('has the 8 SDLC stages in order', () => expect(STAGES.map((s) => s.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]));
+  it('only allows submission when nothing is pending or accepted', () => {
+    expect(canSubmit('not_started')).toBe(true);
+    expect(canSubmit('revision_requested')).toBe(true);
+    expect(canSubmit('submitted')).toBe(false);
+    expect(canSubmit('accepted')).toBe(false);
+  });
+  it('validates links', () => {
+    expect(linkProblems(['https://github.com/a/b'])).toEqual([]);
+    expect(linkProblems(['javascript:alert(1)']).length).toBeGreaterThan(0);
+    expect(linkProblems(['https://user:pw@example.com']).length).toBeGreaterThan(0);
+    expect(linkProblems(Array(6).fill('https://a.example')).length).toBeGreaterThan(0);
+    expect(linkProblems('x').length).toBeGreaterThan(0);
+  });
+  it('validates reviews', () => {
+    expect(reviewProblems('accepted', { design_judgement: 3 })).toEqual([]);
+    expect(reviewProblems('accepted', { design_judgement: 1 }).length).toBeGreaterThan(0);
+    expect(reviewProblems('revision_requested', { design_judgement: 1 })).toEqual([]);
+    expect(reviewProblems('accepted', {}).length).toBeGreaterThan(0);
+    expect(reviewProblems('accepted', { bogus: 3 }).length).toBeGreaterThan(0);
+    expect(reviewProblems('accepted', { design_judgement: 5 }).length).toBeGreaterThan(0);
+    expect(reviewProblems('maybe', { design_judgement: 3 }).length).toBeGreaterThan(0);
+  });
+});

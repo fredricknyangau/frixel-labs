@@ -69,7 +69,8 @@ export class LearnerService {
           state: pc.optional && state === 'not_started' ? 'optional' : state,
         });
       }
-      roadmap.push({ slug: p.slug, title: p.title, statusLabel: p.statusLabel, nodes });
+      const capstone = await this.prisma.capstoneDefinition.findFirst({ where: { pathId: p.id }, select: { slug: true, title: true } });
+      roadmap.push({ slug: p.slug, title: p.title, statusLabel: p.statusLabel, capstone, nodes });
     }
 
     return {

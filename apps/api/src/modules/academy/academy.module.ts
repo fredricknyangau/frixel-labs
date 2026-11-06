@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/index.js';
+import { CapstoneController } from './controllers/capstone.controller.js';
+import { CapstoneService } from './services/capstone.service.js';
 import { LearnController } from './controllers/learn.controller.js';
 import { CatalogueController } from './controllers/catalogue.controller.js';
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
@@ -19,7 +21,7 @@ import { PublishService } from './services/publish.service.js';
  */
 @Module({
   imports: [IdentityModule],
-  controllers: [CatalogueController, LearnController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService],
+  controllers: [CatalogueController, LearnController, CapstoneController],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService],
 })
 export class AcademyModule {}

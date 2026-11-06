@@ -34,7 +34,8 @@ model LearningPath {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  courses PathCourse[]
+  courses   PathCourse[]
+  capstones CapstoneDefinition[]
 
   @@map("learning_paths")
   @@schema("academy")
@@ -362,5 +363,98 @@ model AssessmentAttempt {
 
   @@index([userId, assessmentId, createdAt])
   @@map("assessment_attempts")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Capstone pilot foundation (docs 09, 07 §10). Manual review; links + text only.
+// ---------------------------------------------------------------------------
+
+model CapstoneDefinition {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  pathId    String   @map("path_id") @db.Uuid
+  title     String
+  brief     String
+  /// CHECK (level IN ('foundation','intermediate','advanced'))
+  level     String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  path     LearningPath     @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  projects LearnerProject[]
+
+  @@map("capstone_definitions")
+  @@schema("academy")
+}
+
+model LearnerProject {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Soft reference to identity.users.id
+  userId       String   @map("user_id") @db.Uuid
+  definitionId String   @map("definition_id") @db.Uuid
+  title        String
+  summary      String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  definition CapstoneDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  milestones Milestone[]
+
+  @@unique([userId, definitionId])
+  @@map("learner_projects")
+  @@schema("academy")
+}
+
+/// One of the 8 SDLC stages of a learner's project.
+model Milestone {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  /// 1..8 (CHECK)
+  stage     Int
+  stageKey  String   @map("stage_key")
+  /// CHECK (status IN ('not_started','submitted','revision_requested','accepted'))
+  status    String   @default("not_started")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project     LearnerProject        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submissions MilestoneSubmission[]
+
+  @@unique([projectId, stage])
+  @@map("milestones")
+  @@schema("academy")
+}
+
+/// Immutable evidence submission (a new version per resubmission).
+model MilestoneSubmission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  milestoneId String   @map("milestone_id") @db.Uuid
+  version     Int
+  /// string[] of http(s) URLs. No files and no secrets are collected.
+  links       Json
+  notes       String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  milestone Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  review    Review?
+
+  @@unique([milestoneId, version])
+  @@map("milestone_submissions")
+  @@schema("academy")
+}
+
+/// Immutable review of one submission (history is never rewritten).
+model Review {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  submissionId String   @unique @map("submission_id") @db.Uuid
+  reviewer     String
+  /// CHECK (decision IN ('accepted','revision_requested'))
+  decision     String
+  /// { [rubricDimension]: 1..4 }
+  scores       Json
+  feedback     String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  submission MilestoneSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
   @@schema("academy")
 }

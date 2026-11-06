@@ -37,6 +37,7 @@ export default async function CourseOutlinePage({ params }: { params: Promise<{ 
         <section key={path.slug} aria-labelledby={`road-${path.slug}`} className="mt-10">
           <h2 id={`road-${path.slug}`} className="text-h3 font-medium">Roadmap: {path.title}</h2>
           {path.statusLabel && <p className="text-sm text-text-secondary">{path.statusLabel}</p>}
+          {path.capstone && <p className="mt-2 text-sm">Path capstone: <Link href={`/learn/capstone/${path.capstone.slug}`} className="underline">{path.capstone.title}</Link></p>}
           {/* Vertical, mostly linear. This ordered list IS the accessible outline equivalent. */}
           <ol className="relative mt-4 space-y-4 border-l border-border pl-5">
             {path.nodes.map((n) => (

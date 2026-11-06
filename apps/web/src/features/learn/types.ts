@@ -18,7 +18,7 @@ export type Outline = {
   course: { slug: string; title: string; summary: string; outcomes: string[]; estimateMinutes: number; statusLabel: string | null; reviewStatus: string; locked: boolean; unmetCourses: { slug: string; title: string }[] };
   progress: { completed: number; total: number };
   resume: { lessonSlug: string; title: string } | null;
-  roadmap: { slug: string; title: string; statusLabel: string | null; nodes: { slug: string; title: string; outcomes: string[]; estimateMinutes: number; optional: boolean; enrolled: boolean; current: boolean; state: NodeState }[] }[];
+  roadmap: { slug: string; title: string; statusLabel: string | null; capstone: { slug: string; title: string } | null; nodes: { slug: string; title: string; outcomes: string[]; estimateMinutes: number; optional: boolean; enrolled: boolean; current: boolean; state: NodeState }[] }[];
   modules: { slug: string; title: string; summary: string; lessons: OutlineLesson[] }[];
 };
 
@@ -47,3 +47,10 @@ export type AttemptView = {
 };
 
 export type ProgressView = { status: string; viewed: boolean; understood: boolean; completed: boolean; hasAssessment: boolean };
+
+export type Submission = { id: string; version: number; links: string[]; notes: string; submittedAt: string; review: null | { reviewer: string; decision: string; scores: Record<string, number>; feedback: string; reviewedAt: string } };
+export type CapstonePayload = {
+  definition: { slug: string; title: string; brief: string; level: string };
+  stages: { stage: number; key: string; title: string; evidence: string }[];
+  project: null | { id: string; title: string; summary: string; milestones: { stage: number; key: string; status: "not_started" | "submitted" | "revision_requested" | "accepted"; latestSubmission?: Submission }[] };
+};

@@ -78,3 +78,43 @@ async function resolveTarget(app: import('@nestjs/common').INestApplicationConte
   if (!userId) throw new CliUsageError(`No user with e-mail ${email}`);
   return { userId, courseSlug };
 }
+
+import { CapstoneService } from '../../modules/academy/services/capstone.service.js';
+
+export const seedCapstone: CliCommand = {
+  name: 'seed-capstone',
+  summary: 'Create/update the pilot capstone definition for a path',
+  usage: 'seed-capstone [--path postgresql-foundations]',
+  async run({ app, options }) {
+    const path = typeof options.path === 'string' ? options.path : 'postgresql-foundations';
+    const def = await app.get(CapstoneService).seedPilotDefinition(path);
+    console.log(`Capstone "${def.slug}" ready.`);
+  },
+};
+
+export const listSubmissions: CliCommand = {
+  name: 'list-submissions',
+  summary: 'List capstone submissions awaiting review',
+  usage: 'list-submissions',
+  async run({ app }) {
+    const rows = await app.get(CapstoneService).pendingSubmissions();
+    if (rows.length === 0) return console.log('Nothing awaiting review.');
+    for (const r of rows) console.log(`${r.submissionId}  [stage ${r.stage} ${r.stageKey} v${r.version}] ${r.project}\n  links: ${JSON.stringify(r.links)}\n  notes: ${r.notes}\n`);
+  },
+};
+
+export const reviewSubmission: CliCommand = {
+  name: 'review-submission',
+  summary: 'Review a capstone submission: accept, or request a revision',
+  usage: `review-submission --id <submissionId> --decision <accepted|revision_requested> --scores '{"design_judgement":3}' --feedback "..."  (scores 1-4 per rubric dimension)`,
+  async run({ app, options }) {
+    const ctx = { app, options };
+    let scores: unknown;
+    try { scores = JSON.parse(requireOption(ctx, 'scores')); } catch { throw new CliUsageError('--scores must be valid JSON'); }
+    const review = await app.get(CapstoneService).review({
+      submissionId: requireOption(ctx, 'id'), decision: requireOption(ctx, 'decision'), scores,
+      feedback: requireOption(ctx, 'feedback'), reviewer: `cli:${process.env.USER ?? 'unknown'}`,
+    });
+    console.log(`Recorded review ${review.id}: ${review.decision}.`);
+  },
+};
