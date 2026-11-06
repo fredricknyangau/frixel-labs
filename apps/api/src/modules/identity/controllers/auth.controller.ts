@@ -13,11 +13,12 @@ import type { AuthenticatedRequest, AuthenticatedUser } from '../types.js';
  * Transport layer only (ADR-0011): parse input, call ONE service method, set
  * the cookie. No business rules here.
  *
- * ThrottlerGuard rate-limits every route in this controller per client IP, on
- * top of the per-account lockout in AuthService.
+ * ThrottlerGuard rate-limits the CREDENTIAL routes (login, invite accept) per client
+ * IP, on top of the per-account lockout in AuthService. It is deliberately NOT applied
+ * to /auth/me or /auth/logout: the web app calls /auth/me on every page render, and
+ * throttling it logged busy learners out of the UI (found during subdomain testing).
  */
 @Controller({ path: 'auth', version: '1' })
-@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
@@ -26,11 +27,13 @@ export class AuthController {
   ) {}
 
   @Post('invites/:token/accept')
+  @UseGuards(ThrottlerGuard)
   async acceptInvite(@Param('token') token: string, @Body() body: AcceptInviteDto) {
     return { user: await this.auth.acceptInvite(token, body) };
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(200)
   async login(@Body() body: LoginDto, @Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
     const presented = req.cookies?.[this.config.sessionCookieName];
