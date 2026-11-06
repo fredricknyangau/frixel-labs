@@ -4,6 +4,7 @@ import { Section } from "@/components/ui/section";
 import { PageHeader } from "@/components/shared/page-header";
 import { CONTACT_CONTEXTS, CONTEXT_ORDER, resolveContext } from "@/features/contact-contexts";
 import { ContactForm } from "@/features/contact-form";
+import { academyHref } from "@/config/hosts";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
@@ -33,6 +34,13 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       <Section variant="ruled" aria-label="Contact form">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="min-w-0 px-4 py-10 sm:px-6 lg:col-span-8 lg:border-r lg:border-border/60 lg:px-10 lg:py-14">
+            {ctx.slug === "academy" && (
+              <p role="note" className="mb-8 rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm text-text-secondary">
+                The preferred way to ask for Academy access is the Academy&apos;s own{" "}
+                <Link href={academyHref("/request-access?course=relational-foundations")} className="text-text-primary underline underline-offset-4">request access page</Link>
+                . You can still use this form.
+              </p>
+            )}
             <ContactForm key={ctx.slug} context={ctx} />
           </div>
           <aside aria-label="Other ways to start" className="min-w-0 border-t border-border/60 px-4 py-10 sm:px-6 lg:col-span-4 lg:border-t-0 lg:px-8 lg:py-14">

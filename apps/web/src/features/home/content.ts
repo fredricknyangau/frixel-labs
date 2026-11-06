@@ -161,7 +161,8 @@ export const academy = {
   interest: {
     title: "Register interest in the PostgreSQL pilot",
     body: "The pilot is a proposal, not a published course. Registering interest helps us validate demand before anything is built or published. It is not an enrolment.",
-    cta: "Register interest in the PostgreSQL pilot",
+    cta: "Request access to the PostgreSQL pilot",
+    explore: "Explore Frixel Academy",
   },
 } as const;
 

@@ -1,3 +1,5 @@
+import { academyHref } from "./hosts";
+
 export interface NavItem {
   title: string;
   href: string;
@@ -23,7 +25,6 @@ const ctaLabel = "Request a consultation";
 
 /** Every call to action opens the context-aware contact page, which builds the mailto. */
 const contactHref = "/contact?engagement=general";
-const academyInterestHref = "/contact?engagement=academy";
 
 export const siteConfig: SiteConfig = {
   name: "Frixel Labs",
@@ -36,7 +37,7 @@ export const siteConfig: SiteConfig = {
   navItems: [
     { title: "Services", href: "/services" },
     { title: "Work", href: "/#work" },
-    { title: "Academy", href: "/academy" },
+    { title: "Academy", href: academyHref("/") },
     { title: "Company", href: "/company" },
   ],
   footerGroups: [
@@ -58,8 +59,9 @@ export const siteConfig: SiteConfig = {
     {
       title: "Academy",
       links: [
-        { title: "Academy", href: "/academy" },
-        { title: "Register interest", href: "/academy#register-interest" },
+        { title: "Academy", href: academyHref("/") },
+        { title: "Request access", href: academyHref("/request-access?course=relational-foundations") },
+        { title: "Learner sign-in", href: academyHref("/login") },
       ],
     },
     {
@@ -69,5 +71,3 @@ export const siteConfig: SiteConfig = {
   ],
 } as const;
 
-/** Targets for the Academy interest CTA, shared by the homepage and /academy. */
-export { academyInterestHref };

@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Section } from "@/components/ui/section";
 import { Reveal } from "@/components/shared/motion/reveal";
-import { academyInterestHref } from "@/config/site";
+import { academyHref } from "@/config/hosts";
 import { academy } from "../content";
 import { Arrow } from "./arrow";
 
@@ -48,9 +48,14 @@ export function Academy() {
           <div id="register-interest" className="scroll-mt-24 border-t border-border/60 px-4 py-8 sm:px-6 lg:px-10">
             <h3 className="text-h3 font-medium text-balance">{academy.interest.title}</h3>
             <p className="mt-3 max-w-md text-base leading-relaxed text-text-secondary text-pretty">{academy.interest.body}</p>
-            <Button href={academyInterestHref} className="mt-6 w-full sm:w-auto">
-              {academy.interest.cta} <Arrow />
-            </Button>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Button href={academyHref("/")} className="w-full sm:w-auto">
+                {academy.interest.explore} <Arrow />
+              </Button>
+              <Button href={academyHref("/request-access?course=relational-foundations")} variant="secondary" className="w-full !h-auto min-h-11 !whitespace-normal py-2 text-center sm:w-auto">
+                {academy.interest.cta}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
