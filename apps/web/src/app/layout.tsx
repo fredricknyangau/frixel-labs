@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
-import { Navbar, Footer } from "@/components/layout";
 import { MotionProvider } from "@/components/shared/motion/motion-provider";
 import { siteUrl } from "@/config/contact";
 import { siteConfig } from "@/config/site";
@@ -78,9 +77,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }}
         />
         <MotionProvider>
-          <Navbar />
           {children}
-          <Footer />
         </MotionProvider>
       </body>
     </html>

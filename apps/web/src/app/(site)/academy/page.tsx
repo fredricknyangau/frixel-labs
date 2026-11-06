@@ -5,7 +5,13 @@ import { Block, BulletList, PageHeader } from "@/components/shared/page-header";
 import { academyInterestHref } from "@/config/site";
 import { academy } from "@/features/home/content";
 import { Arrow } from "@/features/home/components/arrow";
+import Link from "next/link";
+import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/metadata";
+
+export const dynamic = "force-dynamic"; // lists the live catalogue
+
+type PathList = { items: { slug: string; title: string; summary: string; statusLabel: string | null; courseCount: number }[] };
 
 export const metadata = pageMetadata({
   path: "/academy",
@@ -15,7 +21,9 @@ export const metadata = pageMetadata({
 
 // Sources: docs/04-product/academy/README.md, 00-product-brief.md, 01-curriculum-and-roadmaps.md,
 // 08-feasibility-and-research.md, 09-engineering-capstone-framework.md.
-export default function AcademyPage() {
+export default async function AcademyPage() {
+  const catalogue = await apiGet<PathList>("/catalogue/paths?limit=10");
+  const livePaths = catalogue.ok ? catalogue.data.items : [];
   return (
     <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
       <PageHeader
@@ -51,6 +59,22 @@ export default function AcademyPage() {
           </ul>
           <p>The PostgreSQL pilot is a proposal, not a locked curriculum commitment. Demand, learner prerequisites and authoring capacity are to be validated before anything is published.</p>
         </Block>
+        {livePaths.length > 0 && (
+          <Block title="Paths you can read about now">
+            <ul aria-label="Catalogue paths" className="space-y-4">
+              {livePaths.map((p) => (
+                <li key={p.slug} className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <Link href={`/academy/paths/${p.slug}`} className="font-medium text-text-primary underline-offset-4 hover:underline">{p.title}</Link>
+                    <p>{p.summary}</p>
+                  </div>
+                  {p.statusLabel && <Badge className="shrink-0">{p.statusLabel}</Badge>}
+                </li>
+              ))}
+            </ul>
+            <p>Access to lessons is by invitation during the pilot. <Link href="/login" className="underline">Sign in</Link>.</p>
+          </Block>
+        )}
         <Block title="What we are not claiming">
           <BulletList
             label="Claims we do not make"
