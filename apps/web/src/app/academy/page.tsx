@@ -1,0 +1,74 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Section } from "@/components/ui/section";
+import { Block, BulletList, PageHeader } from "@/components/shared/page-header";
+import { academyInterestHref } from "@/config/site";
+import { academy } from "@/features/home/content";
+import { Arrow } from "@/features/home/components/arrow";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata = pageMetadata({
+  path: "/academy",
+  title: "Academy",
+  description: "Frixel Academy: a proposed, practical engineering learning environment, currently in development.",
+});
+
+// Sources: docs/04-product/academy/README.md, 00-product-brief.md, 01-curriculum-and-roadmaps.md,
+// 08-feasibility-and-research.md, 09-engineering-capstone-framework.md.
+export default function AcademyPage() {
+  return (
+    <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+      <PageHeader
+        eyebrow="Frixel Academy"
+        title="Learn how to think,"
+        serif="build, debug, and engineer."
+        body="A practical engineering learning environment focused on developing independent engineering competence, for self-taught and early-career developers. Frixel Academy is in development, and what follows is a proposal, not a published product."
+      >
+        <div className="mt-8"><Badge>{academy.status}</Badge></div>
+      </PageHeader>
+      <Section variant="ruled" aria-label="Academy details">
+        <Block title="The aim">
+          <p>The intended learner outcome is not simply course completion. Learners should understand technical concepts, practise and retrieve knowledge, solve unfamiliar problems, use real engineering tools, and demonstrate their capability by shipping a product through an appropriate software-delivery process.</p>
+        </Block>
+        <Block title="How learning is proposed to work">
+          <p>The proposed learning loop:</p>
+          <p className="font-mono text-sm text-text-primary">Goal → Plan → Understand → Retrieve → Practise → Build → Explain → Reflect → Review</p>
+          <p>The proposed software-delivery loop, which is connected to but distinct from it:</p>
+          <p className="font-mono text-sm text-text-primary">Discover → Specify → Design → Build → Verify → Deploy → Operate → Improve</p>
+          <p>Content is organised as learning paths, made of courses, modules and lessons. Every complete software-engineering path is planned to end in a capstone project that the learner ships and defends.</p>
+        </Block>
+        <Block title="Proposed learning paths">
+          <ul aria-label="Proposed learning paths" className="space-y-4">
+            {academy.paths.map((p) => (
+              <li key={p.name} className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="font-medium text-text-primary text-balance">{p.name}</p>
+                  {p.detail && <p>{p.detail}</p>}
+                </div>
+                <Badge className="shrink-0">{p.state}</Badge>
+              </li>
+            ))}
+          </ul>
+          <p>The PostgreSQL pilot is a proposal, not a locked curriculum commitment. Demand, learner prerequisites and authoring capacity are to be validated before anything is published.</p>
+        </Block>
+        <Block title="What we are not claiming">
+          <BulletList
+            label="Claims we do not make"
+            items={[
+              "That roadmaps, projects, mentorship, quizzes or AI assistance are unique to Frixel.",
+              "That the Academy already delivers all of its intended outcomes.",
+              "That learning improves because of engagement or completion numbers alone.",
+            ]}
+          />
+        </Block>
+        <div id="register-interest" className="scroll-mt-24 px-4 py-10 sm:px-6 md:py-14 lg:px-10">
+          <h2 className="text-h3 font-medium text-balance">{academy.interest.title}</h2>
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-text-secondary text-pretty">{academy.interest.body}</p>
+          <Button href={academyInterestHref} size="lg" className="mt-6 w-full sm:w-auto">
+            {academy.interest.cta} <Arrow />
+          </Button>
+        </div>
+      </Section>
+    </main>
+  );
+}

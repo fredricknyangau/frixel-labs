@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #0A0A0A;
+  --color-canvas: #000000;
   --color-surface-1: #141414;
   --color-surface-2: #1E1E1E;
   --color-border: #2A2A2A;
@@ -18,29 +18,216 @@
 
   --font-sans: var(--font-inter), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
+  /*
+   * Display accent only: the italic second line of a heading.
+   * Approved by Fred 2026-11-06 as an explicit exception to the documented
+   * Source Serif 4 rule. See .claude/rules/frontend.md.
+   */
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
 
   --radius-card: 8px;
   --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /*
+   * Fluid type scale. Each step is a clamp() so there are no breakpoint jumps.
+   * Minimums keep body copy at 16px on phones; the display minimum is sized so
+   * "Production-grade" still fits one line inside a 320px viewport.
+   */
+  --text-display: clamp(2rem, 1.2rem + 4vw, 4.25rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.045em;
+  --text-h2: clamp(1.875rem, 1.25rem + 2.9vw, 3.5rem);
+  --text-h2--line-height: 1.05;
+  --text-h2--letter-spacing: -0.035em;
+  --text-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.02em;
+  --text-lead: clamp(1rem, 0.95rem + 0.25vw, 1.1875rem);
+  --text-lead--line-height: 1.6;
+
+  --animate-stream: stream 6s linear infinite;
+
+  @keyframes stream {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -1000; }
+  }
 }
 
 :root {
   color-scheme: dark;
+  /* Horizontal page gutter; safe-area insets are applied in .gutter. */
+  --gutter: 1rem;
+  /* Blur used by reveals. Zero on small screens to keep low-end phones smooth. */
+  --reveal-blur: 0px;
+  --reveal-shift: 1rem;
+}
+
+@media (min-width: 640px) {
+  :root { --gutter: 1.5rem; }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --reveal-blur: 14px;
+    --reveal-shift: 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root { --gutter: 2.5rem; }
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 56px;
+  /* Sticky nav is 4rem plus the notch inset; keep anchor targets clear of it. */
+  scroll-padding-top: calc(4rem + env(safe-area-inset-top) + 0.5rem);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  background-color: var(--color-canvas);
+  background: var(--color-canvas);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: #000;
+}
+
+@layer components {
+  /* Page gutter that also clears display cut-outs in landscape. */
+  .gutter {
+    padding-inline-start: max(var(--gutter), env(safe-area-inset-left));
+    padding-inline-end: max(var(--gutter), env(safe-area-inset-right));
+  }
+
+  /* Ruled columns own their inner padding; only clear display cut-outs. */
+  .ruled-safe {
+    padding-inline-start: env(safe-area-inset-left);
+    padding-inline-end: env(safe-area-inset-right);
+  }
+
+  /*
+   * Glass surface: translucent fill + gradient hairline via mask-composite.
+   * The backdrop blur is the expensive part, so it only applies on md+ and
+   * only when the user has not asked for reduced motion. Below that, the fill
+   * is more opaque so the panel still reads as a surface.
+   */
+  .glass {
+    position: relative;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.03));
+  }
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 0.18),
+      rgb(255 255 255 / 0.04) 35%,
+      rgb(198 241 21 / 0.12) 70%,
+      rgb(255 255 255 / 0.06)
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  @media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .glass {
+      background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.012));
+      /* Unprefixed only: the build adds -webkit- for Safari and drops it otherwise. */
+      backdrop-filter: blur(16px) saturate(140%);
+    }
+  }
+
+  .grid-dots {
+    background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  /* Small mono label. Full-strength secondary text keeps it above 4.5:1 on #000. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  /*
+   * Hero height lock, large and tall screens only. On short viewports
+   * (phone landscape, small laptops) the content sets its own height so the
+   * CTAs are never pushed below the fold.
+   */
+  .hero-min {
+    min-height: 0;
+  }
+  @media (min-width: 1024px) and (min-height: 700px) {
+    .hero-min {
+      min-height: calc(100svh - 4rem - env(safe-area-inset-top));
+    }
+  }
+}
+
+@layer utilities {
+  /*
+   * Entrance on page load (hero). Time-based, no JavaScript, so the headline
+   * is real server-rendered text that is already visible without hydration.
+   */
+  .enter {
+    animation: enter-in 0.9s var(--ease-brand) both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+
+  /*
+   * Entrance on scroll (below the fold). Pure CSS scroll-driven animation:
+   * browsers without animation-timeline simply show the content, so there is
+   * never a hidden state that depends on script. --i staggers siblings.
+   */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: enter-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 4%) entry calc(60% + var(--i, 0) * 4%);
+    }
+  }
+
+  /* Animated strokes (HUD edges, light-stream sparks) are desktop-only. */
+  .stream-dash {
+    stroke-dasharray: 3 5;
+    animation: stream 3s linear infinite;
+  }
+}
+
+@keyframes enter-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-shift));
+    filter: blur(var(--reveal-blur));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  /* Show final state immediately; nothing is hidden waiting for motion. */
+  .enter,
+  .reveal,
+  .stream-dash {
+    animation: none !important;
   }
 
   *,
@@ -50,5 +237,71 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * From lg the hero is two columns, so the headline must be sized to its half-width
+ * column (not the viewport): "Production-grade" has to fit on one line there. The
+ * column is ~ (viewport - gutters - gap) / 2 up to the 1200px container cap.
+ */
+@media (min-width: 1024px) {
+  :root {
+    --text-display: clamp(2.75rem, calc((100vw - 8.5rem) / 18), 3.75rem);
+  }
+}
+@media (min-width: 1920px) {
+  :root {
+    --text-display: 4.25rem;
+  }
+}
+
+/* Short portrait phones (e.g. 320x568): tighten vertical rhythm so the CTAs stay in view. */
+@media (max-height: 640px) {
+  .hero-pad {
+    padding-block: 1.25rem;
+  }
+  .hero-title,
+  .hero-body,
+  .hero-actions {
+    margin-top: 0.75rem;
+  }
+}
+
+/*
+ * Short landscape viewports (phones on their side, ~375-520px tall): keep the hero
+ * headline, copy and CTAs above the fold. Deliberately unlayered so it wins over
+ * Tailwind utilities, which live in a cascade layer.
+ */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero-display {
+    font-size: clamp(1.625rem, 8.5vh, 2.5rem);
+  }
+  .hero-pad {
+    padding-block: 1rem;
+    gap: 1rem;
+  }
+  .hero-title,
+  .hero-body,
+  .hero-actions {
+    margin-top: 0.75rem;
+  }
+  .hero-body {
+    max-width: none;
+  }
+}
+
+/*
+ * Decorative animation is skipped below lg and on touch-only devices (phones and
+ * tablets, including landscape iPads) to protect lower-end hardware.
+ */
+@media (hover: none) {
+  .spark-layer {
+    display: none;
+  }
+}
+@media (max-width: 1023px), (hover: none) {
+  .stream-dash {
+    animation: none;
   }
 }

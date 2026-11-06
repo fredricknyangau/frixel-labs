@@ -1,38 +1,45 @@
 import React from "react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+
+/**
+ * Server component. Sticky, hairline-bordered bar. Desktop links show from lg so
+ * the bar never wraps; below that the (client) MobileNav takes over.
+ */
 export function Navbar() {
   return (
     <>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:h-[36px] focus:items-center focus:px-4 focus:bg-accent focus:text-canvas focus:font-medium focus:rounded-card focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-canvas transition-colors duration-100 ease-brand"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-accent focus:px-5 focus:text-sm focus:font-medium focus:text-canvas focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-canvas"
       >
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-canvas">
-        <Container className="flex h-[56px] items-center justify-between">
-          <div className="flex items-center">
-            {/* TODO: Replace text placeholder with official brand mark asset when available */}
-            <Link
-              href="/"
-              className="text-lg font-semibold tracking-tight text-text-primary rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-            >
-              Frixel
-            </Link>
-          </div>
+      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-black/90 pt-[env(safe-area-inset-top)] md:bg-black/70 md:backdrop-blur-xl">
+        <Container className="flex h-16 items-center justify-between gap-4">
+          <Link
+            href="/"
+            aria-label={`${siteConfig.name} home`}
+            className={`-mx-2 inline-flex min-h-11 items-center rounded-full px-2 ${focusRing}`}
+          >
+            <Logo />
+          </Link>
 
-          <nav aria-label="Main navigation" className="hidden md:flex md:items-center md:gap-8">
+          <nav aria-label="Main navigation" className="hidden lg:block">
             <ul className="flex items-center gap-8">
               {siteConfig.navItems.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-sm font-medium text-text-secondary hover:text-text-primary transition-colors duration-100 ease-brand rounded-card px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className={`inline-flex min-h-11 items-center rounded-full px-1 text-sm whitespace-nowrap text-text-secondary transition-colors duration-200 hover:text-text-primary ${focusRing}`}
                   >
                     {item.title}
                   </Link>
@@ -41,7 +48,12 @@ export function Navbar() {
             </ul>
           </nav>
 
-          <MobileNav items={siteConfig.navItems} />
+          <div className="flex items-center gap-3">
+            <Button href={siteConfig.contactHref} size="sm" className="max-lg:hidden">
+              {siteConfig.ctaLabel}
+            </Button>
+            <MobileNav items={siteConfig.navItems} ctaHref={siteConfig.contactHref} ctaLabel={siteConfig.ctaLabel} />
+          </div>
         </Container>
       </header>
     </>
