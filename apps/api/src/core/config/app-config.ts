@@ -20,20 +20,21 @@ export class AppConfig {
   get port() { return this.config.get('PORT', { infer: true }); }
   get logLevel() { return this.config.get('LOG_LEVEL', { infer: true }); }
   get databaseUrl() { return this.config.get('DATABASE_URL', { infer: true }); }
-  get allowedOrigins(): string[] { return this.config.get('PUBLIC_ORIGINS', { infer: true }); }
+  get allowedOrigins(): string[] { return this.config.get('ALLOWED_ORIGINS', { infer: true }); }
+  get inviteBaseUrl(): string { return this.config.get('INVITE_BASE_URL', { infer: true }) ?? this.allowedOrigins[0]!; }
   get trustProxyHops() { return this.config.get('TRUST_PROXY_HOPS', { infer: true }); }
   get authThrottleLimit() { return this.config.get('AUTH_THROTTLE_LIMIT', { infer: true }); }
   get sessionCookieName() { return this.config.get('SESSION_COOKIE_NAME', { infer: true }); }
 
   /**
-   * Cookies are `Secure` unless EVERY public origin is a localhost origin.
+   * Cookies are `Secure` unless EVERY allowed origin is a localhost origin (localhost, 127.0.0.1, *.localhost).
    * Browsers refuse to store Secure cookies from plain http, except on localhost,
    * so this keeps local development working without weakening production.
    */
   get cookieSecure(): boolean {
     return !this.allowedOrigins.every((origin) => {
       const host = new URL(origin).hostname;
-      return host === 'localhost' || host === '127.0.0.1';
+      return host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost'); // academy.localhost in dev
     });
   }
 }

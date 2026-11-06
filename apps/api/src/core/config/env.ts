@@ -25,7 +25,10 @@ export const envSchema = z.object({
     .refine((v) => v.startsWith('postgresql://') || v.startsWith('postgres://'), {
       message: 'must be a postgresql:// URL',
     }),
-  PUBLIC_ORIGINS: csvOfOrigins,
+  /** Browser origins allowed to make state-changing requests (CSRF allow-list, ADR-0015/0016): the company site AND the Academy host. */
+  ALLOWED_ORIGINS: csvOfOrigins,
+  /** Origin used to build invite links printed by the CLI. Defaults to the first allowed origin. */
+  INVITE_BASE_URL: z.url().optional(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().min(1).max(10_000).default(20),
   SESSION_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).default('frixel_session'),
@@ -35,7 +38,8 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Used as ConfigModule's `validate` hook. Throws a single readable error. */
 export function validateEnv(raw: Record<string, unknown>): Env {
-  const parsed = envSchema.safeParse(raw);
+  // PUBLIC_ORIGINS is the old name of ALLOWED_ORIGINS; accepted as a fallback.
+  const parsed = envSchema.safeParse({ ...raw, ALLOWED_ORIGINS: raw.ALLOWED_ORIGINS ?? raw.PUBLIC_ORIGINS });
   if (!parsed.success) {
     // Only variable NAMES and messages are printed, never values (they may be secrets).
     const problems = parsed.error.issues

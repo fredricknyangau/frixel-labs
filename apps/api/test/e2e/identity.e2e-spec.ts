@@ -105,6 +105,8 @@ describe('identity', () => {
       expect(raw).toMatch(/HttpOnly/i);
       expect(raw).toMatch(/SameSite=Lax/i);
       expect(raw).toMatch(/Path=\//);
+      // host-only: no Domain attribute, so the cookie is never sent to the company site (ADR-0016)
+      expect(raw).not.toMatch(/Domain=/i);
       // test config uses http://localhost, so Secure is intentionally off (production sets it)
       expect(raw).not.toMatch(/Secure/i);
 
@@ -199,6 +201,18 @@ describe('identity', () => {
         .set('Origin', 'https://evil.example').set('X-Frixel-Request', '1').send(body);
       expect(res.status).toBe(403);
       expect(res.body.error.code).toBe('csrf_rejected');
+    });
+    it('accepts the Academy origin (allow-list from ALLOWED_ORIGINS) and rejects look-alike origins', async () => {
+      await createLearner(t, 'ada@example.com');
+      const academy = await request(t.app.getHttpServer()).post('/api/v1/auth/login')
+        .set('Origin', 'http://academy.localhost:3000').set('X-Frixel-Request', '1').send(body);
+      expect(academy.status).toBe(200);
+      expect((academy.headers['set-cookie'] as unknown as string[])[0]).not.toMatch(/Domain=/i);
+      for (const origin of ['http://academy.localhost.evil.example', 'http://localhost:3001', 'https://academy.localhost:3000', 'http://evil.academy.localhost:3000', 'null']) {
+        const res = await request(t.app.getHttpServer()).post('/api/v1/auth/login').set('Origin', origin).set('X-Frixel-Request', '1').send(body);
+        expect(res.status, origin).toBe(403);
+        expect(res.body.error.code).toBe('csrf_rejected');
+      }
     });
     it('rejects unsafe requests with no Origin/Referer', async () => {
       const res = await request(t.app.getHttpServer()).post('/api/v1/auth/login').set('X-Frixel-Request', '1').send(body);

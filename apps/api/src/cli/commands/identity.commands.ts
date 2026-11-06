@@ -13,7 +13,7 @@ export const createInvite: CliCommand = {
     if (!isRole(role)) throw new CliUsageError(`--role must be one of: ${ROLES.join(', ')}`);
 
     const invite = await app.get(InviteService).create({ email, role, createdBy: `cli:${process.env.USER ?? 'unknown'}` });
-    const base = app.get(AppConfig).allowedOrigins[0];
+    const base = app.get(AppConfig).inviteBaseUrl;
     console.log(`\nInvite created for ${invite.email} (${invite.role}).`);
     console.log(`Expires: ${invite.expiresAt.toISOString()}`);
     console.log('\nSend this link to the learner. It is shown ONLY ONCE and cannot be recovered:\n');

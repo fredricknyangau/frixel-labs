@@ -19,7 +19,7 @@ export const TEST_ENV = {
   NODE_ENV: 'test',
   LOG_LEVEL: 'silent',
   DATABASE_URL: TEST_DATABASE_URL,
-  PUBLIC_ORIGINS: 'http://localhost:3000',
+  ALLOWED_ORIGINS: 'http://localhost:3000,http://academy.localhost:3000',
   TRUST_PROXY_HOPS: '0',
   AUTH_THROTTLE_LIMIT: '1000',
 } as const;
