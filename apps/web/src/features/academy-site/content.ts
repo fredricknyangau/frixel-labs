@@ -1,6 +1,6 @@
 /**
  * Academy marketing copy. Every line is traceable to docs/04-product/academy (source noted per block).
- * Pilot excerpts are copied verbatim from content/academy/courses/relational-foundations (review_status: draft).
+ * Pilot excerpts are copied verbatim from content/academy/courses/prompt-engineering (review_status: draft).
  */
 
 // 00 §4 (discovery journey), §1 (five questions), §10 (positioning, audience priority)
@@ -44,24 +44,24 @@ export const STAGES = [
   { stage: 8, title: "Evaluation", work: "Demonstrate the product, explain trade-offs, respond to a change or debug prompt, and plan improvements.", evidence: "Demo, technical walkthrough, reflection, next-iteration backlog." },
 ] as const;
 
-// Pilot lesson "Tables, rows and keys": verbatim excerpts
+// Pilot lesson "Why models invent facts": verbatim excerpts
 export const PILOT = {
-  course: "Relational foundations",
-  lesson: "Tables, rows and keys",
-  definitionTitle: "Primary key",
-  definition: "A column (or set of columns) whose value identifies exactly one row. PostgreSQL enforces two guarantees: values are <strong>unique</strong>, and values are <strong>never NULL</strong>.",
-  margin: "Email addresses change. If the key changes, every row that refers to it has to change too.",
+  course: "Prompt Engineering: From Prompt to Production",
+  lesson: "Why models invent facts",
+  definitionTitle: "Hallucination",
+  definition: "Output that reads as fluent and specific but is not supported by facts or by the source you provided. Also called fabrication.",
+  margin: "Invented names, document titles, links and quotations are common too. Check them before you reuse them.",
   question: {
-    promptHtml: "In PostgreSQL, a column has a UNIQUE constraint but no NOT NULL. How many rows with a NULL in that column can you insert?",
-    sectionLabel: "Natural and surrogate keys",
-    sectionRef: "natural-and-surrogate-keys",
+    promptHtml: "Which instruction best makes a model admit a gap?",
+    sectionLabel: "Making not knowing an allowed answer",
+    sectionRef: "making-not-knowing-an-allowed-answer",
     options: [
-      { id: "a", labelHtml: "Only one", why: "That would treat two unknowns as equal, which UNIQUE does not do by default." },
-      { id: "b", labelHtml: "None, NULL is always rejected", why: "NULL is rejected only when NOT NULL is declared, or in a primary key." },
-      { id: "c", labelHtml: "Any number, because NULLs are not considered equal to each other", correct: true },
+      { id: "a", labelHtml: "\"Always give a helpful answer.\"", why: "This pushes the model to produce an answer even when it has none." },
+      { id: "b", labelHtml: "\"Be accurate.\"", why: "It says nothing about what to do when the source is silent." },
+      { id: "c", labelHtml: "\"Answer only from the text below. If the text does not answer the question, reply exactly: NOT STATED.\"", correct: true },
     ],
-    hintHtml: "In SQL, is one unknown value equal to another unknown value?",
-    explanationHtml: "By default UNIQUE does not treat NULLs as duplicates, so many NULLs are allowed. A primary key adds NOT NULL, which is the practical difference.",
+    hintHtml: "Which one defines a specific reply for the missing case?",
+    explanationHtml: "The first one names the source and defines the exact reply for the missing-information case, so it can be tested.",
   },
 } as const;
 

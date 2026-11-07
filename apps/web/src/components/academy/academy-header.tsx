@@ -6,9 +6,9 @@ import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 const NAV = [
-  { title: "Pilot path", href: "/#pilot-path" },
   { title: "How it works", href: "/#how-it-works" },
-  { title: "Capstone", href: "/#capstone" },
+  { title: "Pilot path", href: "/#pilot-path" },
+  { title: "FAQ", href: "/#faq" },
 ] as const;
 
 /**
@@ -24,7 +24,7 @@ export async function AcademyHeader() {
   return (
     <>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-accent focus:px-5 focus:text-sm focus:font-medium focus:text-canvas focus:outline-none">Skip to content</a>
-      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-black/90 pt-[env(safe-area-inset-top)] md:bg-black/70 md:backdrop-blur-xl">
+      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-black pt-[env(safe-area-inset-top)]">
         <div className="gutter mx-auto flex h-16 max-w-6xl items-center justify-between gap-2">
           <Link href={academyHref("/")} aria-label="Frixel Academy home" className={`-mx-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 ${focusRing}`}>
             <Logo className="h-6" />
@@ -34,7 +34,8 @@ export async function AcademyHeader() {
             <ul className="hidden items-center gap-1 md:flex">
               {NAV.map((n) => <li key={n.href}><Link href={academyHref(n.href)} className={link}>{n.title}</Link></li>)}
             </ul>
-            <Link href={academyHref(account.href)} className={`${link} border border-border text-text-primary`}>{account.title}</Link>
+            <Link href={academyHref(account.href)} className={`${link} text-text-primary`}>{account.title}</Link>
+            {!signedIn && <Link href={academyHref("/request-access")} className={`hidden min-h-11 items-center rounded-md bg-accent px-4 text-sm font-semibold whitespace-nowrap text-canvas min-[480px]:inline-flex ${focusRing}`}>Request pilot access</Link>}
             <details className="relative md:hidden">
               <summary className={`flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full border border-border px-3 text-sm ${focusRing}`} aria-label="Academy menu">Menu</summary>
               <ul className="absolute right-0 mt-2 w-56 rounded-lg border border-border bg-surface-1 p-2 shadow-lg">

@@ -85,9 +85,9 @@ import { CapstoneService } from '../../modules/academy/services/capstone.service
 export const seedCapstone: CliCommand = {
   name: 'seed-capstone',
   summary: 'Create/update the pilot capstone definition for a path',
-  usage: 'seed-capstone [--path postgresql-foundations]',
+  usage: 'seed-capstone [--path prompt-engineering]',
   async run({ app, options }) {
-    const path = typeof options.path === 'string' ? options.path : 'postgresql-foundations';
+    const path = typeof options.path === 'string' ? options.path : 'prompt-engineering';
     const def = await app.get(CapstoneService).seedPilotDefinition(path);
     console.log(`Capstone "${def.slug}" ready.`);
   },

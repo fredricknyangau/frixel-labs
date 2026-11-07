@@ -77,6 +77,22 @@
   :root { --gutter: 2.5rem; }
 }
 
+/* Learner app layout model (academy v3 amend). compact < 600, medium 600-1023, expanded >= 1024. */
+@custom-variant medium (@media (min-width: 600px));
+@custom-variant expanded (@media (min-width: 1024px));
+:root {
+  --app-bar-h: 48px;
+  --bottom-nav-h: calc(56px + env(safe-area-inset-bottom));
+}
+@media (min-width: 600px) {
+  :root { --app-bar-h: 56px; --bottom-nav-h: 0px; }
+}
+/* Only where the learner shell is mounted, so the marketing site keeps its own scroll-padding (WCAG 2.4.11). */
+:root:has(.fx-shell) {
+  scroll-padding-top: calc(var(--app-bar-h) + env(safe-area-inset-top) + 8px);
+  scroll-padding-bottom: calc(var(--bottom-nav-h) + 8px);
+}
+
 html {
   scroll-behavior: smooth;
   /* Sticky nav is 4rem plus the notch inset; keep anchor targets clear of it. */
@@ -496,3 +512,50 @@ body {
 .study[data-plain="false"] .reader-surface #outcomes * { color: var(--ink); }
 /* Rotated notes would poke past the viewport on phones: no rotation below 640px. */
 @media (max-width: 639px) { .study[data-plain="false"] #takeaways, .study[data-plain="false"] .lesson-prose .margin-note, .study .sticky-note { transform: none; } }
+
+
+/* ---- Learner shell: app bar, sidebar / rail, bottom nav ---- */
+.fx-shell { --sb-w: 0px; }
+@media (min-width: 600px) { .fx-shell { --sb-w: 72px; } }
+@media (min-width: 1024px) { .fx-shell[data-sidebar="full"] { --sb-w: 248px; } }
+.fx-body { min-height: 100dvh; padding-top: calc(var(--app-bar-h) + env(safe-area-inset-top)); padding-bottom: var(--bottom-nav-h); padding-left: var(--sb-w); transition: padding-left 150ms ease-out; }
+.fx-side { position: fixed; z-index: 30; left: 0; top: calc(var(--app-bar-h) + env(safe-area-inset-top)); bottom: 0; width: var(--sb-w); display: none; flex-direction: column; gap: 1.5rem; padding: 18px 12px; background: #050505; border-right: 1px solid var(--color-border); transition: width 150ms ease-out; overflow: visible; }
+@media (min-width: 600px) { .fx-side { display: flex; } }
+@media (min-width: 1024px) { .fx-shell[data-sidebar="full"] .fx-side { overflow-y: auto; padding-inline: 14px; } }
+@media (prefers-reduced-motion: reduce) { .fx-body, .fx-side { transition: none; } }
+
+/* The rail is the default look; it is also the look below 1024px. Full look only when expanded AND data-sidebar="full". */
+.fx-railonly { display: none; }
+@media (max-width: 1023.98px) {
+  .fx-side .fx-full { display: none; }
+  .fx-side .fx-railonly { display: inline-flex; }
+  .fx-side .fx-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .fx-side .fx-item { justify-content: center; gap: 0; position: relative; }
+  .fx-side .fx-item[data-tip]::after { content: attr(data-tip); }
+}
+.fx-shell[data-sidebar="collapsed"] .fx-side .fx-full { display: none; }
+.fx-shell[data-sidebar="collapsed"] .fx-side .fx-railonly { display: inline-flex; }
+.fx-shell[data-sidebar="collapsed"] .fx-side .fx-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fx-shell[data-sidebar="collapsed"] .fx-side .fx-item { justify-content: center; gap: 0; position: relative; }
+.fx-shell[data-sidebar="collapsed"] .fx-side .fx-item[data-tip]::after { content: attr(data-tip); }
+.fx-item[data-tip]::after { position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; z-index: 60; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--color-neutral-4); background: #141414; color: var(--color-text-primary); font-size: 0.75rem; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms; }
+.fx-item[data-tip]:hover::after, .fx-item[data-tip]:focus-visible::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fx-item[data-tip]::after { transition: none; } }
+
+/* Native <dialog> surfaces: drawer, bottom sheet, small centred dialog. */
+.fx-dialog { padding: 0; border: 0; background: transparent; color: inherit; max-width: none; max-height: none; }
+.fx-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.fx-dialog[open] { display: block; }
+.fx-drawer { position: fixed; inset: 0 auto 0 0; width: min(280px, 86vw); height: 100dvh; margin: 0; background: #050505; border-right: 1px solid var(--color-border); overflow-y: auto; }
+.fx-sheet { position: fixed; inset: auto 0 0 0; width: 100%; margin: 0; max-height: 85dvh; overflow-y: auto; background: #0A0A0A; border-top: 1px solid var(--color-neutral-4); border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+.fx-modal { margin: auto; width: min(420px, calc(100vw - 32px)); background: #0A0A0A; border: 1px solid var(--color-neutral-4); border-radius: 12px; }
+
+/* Inputs at least 16px on compact so iOS does not zoom on focus. */
+@media (max-width: 599.98px) {
+  .study input:not([type="checkbox"]):not([type="radio"]), .study textarea, .study select { font-size: max(16px, 1em); }
+}
+/* Notebook paper: a narrower left margin on compact so the lesson text keeps its width. */
+@media (max-width: 599.98px) {
+  .paper-margin { padding-left: 1.75rem; }
+  .paper-margin::before { left: 1.25rem; }
+}

@@ -1,0 +1,113 @@
+import { expect, test } from "@playwright/test";
+import { cancelOpenBlock, completeLessonsBefore, expectNoAxeViolations, makeReviewDue, signIn } from "./support";
+
+test.describe.configure({ mode: "serial" });
+
+test("a full study session on lesson 2.1: plan, focus, check (hint first), reflect, done with a clarity rating", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  await completeLessonsBefore(page, "instructions-a-model-cant-misread");
+  await cancelOpenBlock(page);
+
+  await page.goto("/learn/plan");
+  await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByLabel("Goal for this session").fill("Turn a vague instruction into one I can check.");
+  await page.getByRole("button", { name: /Read and annotate/ }).click();
+  await expect(page.getByRole("button", { name: /Read and annotate/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "25 min" }).click();
+  await page.getByRole("button", { name: "Start focus block" }).click();
+
+  // FOCUS: the timer runs on the server clock; notes, summary and read aloud are available
+  await expect(page.getByRole("heading", { level: 1, name: /Instructions a model can/ })).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Focus block, \d+ minutes/);
+  await expect(page.getByText("● RUNNING")).toBeVisible();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.getByText("PAUSED")).toBeVisible();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  const summary = page.locator("button[aria-controls=lesson-summary]");
+  await summary.click();
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#lesson-summary")).toContainText("The model only has what you wrote");
+  const hasSpeech = await page.evaluate(() => "speechSynthesis" in window);
+  if (!hasSpeech) await expect(page.getByText("Read aloud isn’t available in this browser")).toBeVisible();
+  await page.getByLabel("Add a note").fill("Examples beat adjectives");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByText("✎ Examples beat adjectives")).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // CHECK: server-scored, hint-first. First attempt: pick a wrong option for every question.
+  await page.getByRole("button", { name: "I’ve read it, check me" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Check yourself" })).toBeVisible();
+  const groups = page.locator("fieldset");
+  const n = await groups.count();
+  expect(n).toBe(2);
+  const wrong = [/Add .*please be concise/, /Mixed into the instructions/];
+  for (let i = 0; i < n; i++) await groups.nth(i).getByLabel(wrong[i]!).check();
+  await page.getByRole("button", { name: "Submit answers" }).click();
+  await expect(page.getByText(/Not yet: 0 of 2/)).toBeVisible();
+  await expect(page.getByText("Hint:").first()).toBeVisible();
+  await expect(page.getByText("Expected:")).toHaveCount(0); // the answer is NOT revealed after a first wrong attempt
+  await page.getByRole("button", { name: "Try again" }).click();
+  const right = [/State the contract/, /Inside clearly marked tags/];
+  for (let i = 0; i < n; i++) await page.locator("fieldset").nth(i).getByLabel(right[i]!).check();
+  await page.getByRole("button", { name: "Submit answers" }).click();
+  await expect(page.getByText(/Passed: 2 of 2/)).toBeVisible();
+
+  // REFLECT + DONE
+  await page.getByRole("button", { name: "Write my journal line" }).click();
+  await page.getByLabel("What clicked today?").fill("A contract I can count.");
+  await page.getByLabel("What’s still fuzzy?").fill("Where delimiters stop helping.");
+  await page.getByRole("button", { name: "Log this session" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Session logged/ })).toBeVisible();
+  await expect(page.getByText("Read and annotate").first()).toBeVisible();
+  await page.getByRole("button", { name: "4 of 5, Clear" }).click();
+  await expect(page.getByText("Thanks. This goes to the Academy team.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "4 of 5, Clear" })).toHaveAttribute("aria-pressed", "true");
+  await expectNoAxeViolations(page);
+});
+
+test("the dashboard shows the learner's real numbers after a session, and the review card is hint-first", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  await page.goto("/learn");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Habari");
+  await expect(page.getByRole("heading", { name: "Pilot path" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Focus minutes" })).toBeVisible();
+  await expect(page.getByText("Too early to call")).toBeVisible(); // one session only: striped bars, no verdict
+  await expect(page.getByText("A contract I can count.")).toBeVisible(); // the journal line just written
+  await expectNoAxeViolations(page);
+
+  if (!makeReviewDue()) test.info().annotations.push({ type: "skipped-part", description: "E2E_DATABASE_URL not set: review answering not exercised" });
+  else {
+    await page.reload();
+    await page.getByRole("button", { name: /^Review \d+ questions?/ }).click();
+    const first = page.locator("#review fieldset button").first();
+    await first.click(); // the first answer is scored by the server; the box moves once
+    const hint = page.getByText(/Hint:|Right\./).first();
+    await expect(hint).toBeVisible();
+    if (await page.getByText("✗ not this").count()) {
+      await expect(page.getByRole("button", { name: "Show the answer" })).toBeVisible();
+      await page.getByRole("button", { name: "Show the answer" }).click();
+      await expect(page.getByRole("button", { name: /Next question|Finish review/ })).toBeVisible();
+    } else await expect(page.getByRole("button", { name: /Next question|Finish review/ })).toBeVisible();
+  }
+});
+
+test("keyboard only: the plan step is operable without a mouse", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  await cancelOpenBlock(page);
+  await page.goto("/learn/plan");
+  const goal = page.getByLabel("Goal for this session");
+  await goal.focus();
+  await page.keyboard.type("Keyboard goal");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: /Read and annotate/ })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space"); // Listen
+  await expect(page.getByRole("button", { name: /Listen/ })).toHaveAttribute("aria-pressed", "true");
+  const stepNav = page.getByRole("navigation", { name: "Session steps" });
+  await expect(stepNav.getByRole("button", { name: /Plan/ })).toHaveAttribute("aria-current", "step");
+});

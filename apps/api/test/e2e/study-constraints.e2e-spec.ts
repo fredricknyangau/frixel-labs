@@ -17,9 +17,9 @@ describe('academy v2 constraints', () => {
   const session = (userId: string) => t.prisma.studySession.create({ data: { userId, status: 'active' } });
   const minutes = (n: number, from = new Date('2026-11-06T10:00:00Z')) => new Date(from.getTime() + n * 60_000);
 
-  it('seeds exactly the six study methods and survives test resets', async () => {
+  it('seeds the six study methods and the three v3 session methods, and survives test resets', async () => {
     const all = await t.prisma.studyMethod.findMany({ orderBy: { position: 'asc' } });
-    expect(all.map((m) => m.slug)).toEqual(['retrieval', 'spaced', 'worked-examples', 'self-explanation', 'interleaving', 'teach-back']);
+    expect(all.map((m) => m.slug)).toEqual(['retrieval', 'spaced', 'worked-examples', 'self-explanation', 'interleaving', 'teach-back', 'read-annotate', 'listen', 'practice-first']);
   });
 
   describe('method trials', () => {

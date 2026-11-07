@@ -109,6 +109,9 @@ model StudySession {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   startedAt      DateTime? @map("started_at") @db.Timestamptz(6)
   endedAt        DateTime? @map("ended_at") @db.Timestamptz(6)
+  /// How clear the learner found the lesson, 1 (confusing) to 5 (very clear). Set once, on the "done" step.
+  /// CHECK (clarity_rating BETWEEN 1 AND 5)
+  clarityRating  Int?      @map("clarity_rating") @db.SmallInt
 
   method   StudyMethod?          @relation(fields: [methodId], references: [id], onDelete: SetNull)
   blocks   FocusBlock[]
@@ -203,6 +206,37 @@ model MapTwig {
 
   @@index([userId, lessonId])
   @@map("map_twigs")
+  @@schema("academy")
+}
+
+/// The learner's own margin note on a lesson (Session board). Private to the learner (ADR-0017): owner only, 404 otherwise.
+model LessonNote {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  lessonId  String   @map("lesson_id") @db.Uuid
+  /// CHECK (char_length(text) BETWEEN 1 AND 280)
+  text      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId])
+  @@map("lesson_notes")
+  @@schema("academy")
+}
+
+/// Pilot feedback written by a signed-in learner. The text is never logged. Read by operators through the database only.
+model PilotFeedback {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// CHECK (char_length(text) BETWEEN 1 AND 2000)
+  text      String
+  /// The learner-app path the note was sent from. CHECK (char_length(page) <= 200)
+  page      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("pilot_feedback")
   @@schema("academy")
 }
 

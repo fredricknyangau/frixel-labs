@@ -52,7 +52,7 @@ export function Academy() {
               <Button href={academyHref("/")} className="w-full sm:w-auto">
                 {academy.interest.explore} <Arrow />
               </Button>
-              <Button href={academyHref("/request-access?course=relational-foundations")} variant="secondary" className="w-full !h-auto min-h-11 !whitespace-normal py-2 text-center sm:w-auto">
+              <Button href={academyHref("/request-access?course=prompt-engineering")} variant="secondary" className="w-full !h-auto min-h-11 !whitespace-normal py-2 text-center sm:w-auto">
                 {academy.interest.cta}
               </Button>
             </div>

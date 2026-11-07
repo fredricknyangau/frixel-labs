@@ -31,7 +31,7 @@
 |---|---|---|
 | G1 Lack of experience | Graduates wait 11.6 months on average for a first job; 25.3% find work within 6 months (Rio Times, Kenya ICT skills gap 2026) | Capstone on a realistic client-style brief, reviewed like client work |
 | G2 Can't work without supervision | Employers: "a degree alone is not the test" (same source) | Self-directed habits taught on purpose: study system, debugging scenarios, doc-reading tasks, verifying AI output |
-| G3 Skills mismatch | Employers "can't find the right people" (KPC/PLP fellowship, TechTrends KE, Sep 2026) | Every lesson outcome maps to a real engineering task (competency map) |
+| G3 Skills mismatch | Employers "can't find the right people" (TechTrends KE, Sep 2026) | Every lesson outcome maps to a real engineering task (competency map) |
 | G4 Breadth over depth | Software engineering tops engineering demand; 1 in 5 firms have unfilled vacancies (FKE survey of 521 firms) | Production depth in every path: data integrity, testing, failure handling, security basics, operations |
 | G5 Self-paced dropout | Low MOOC completion with "no improvement over six years" (MIT, The MOOC Pivot) | Session structure, weekly study plan, spaced review queue, a gentle "welcome back" re-entry; no streak penalties |
 | G6 Cost barrier | ALX about $5/month vs bootcamps KES 75K–200K | The Academy is free during the pilot. No pricing, payments or willingness-to-pay questions until Fred decides otherwise |
@@ -54,6 +54,26 @@
 ## 5. Measures for the pilot
 
 First-attempt vs one-week-delayed quiz results; session-flow use vs delayed results; methods kept vs scores; Plain reading adoption; capstone explanation and change task; dropout point per learner. Never report engagement or completion alone as learning.
+
+## 5a. The pilot path: Prompt Engineering (decided by Fred, 2026-11-07)
+
+> **Dated note.** This replaces PostgreSQL Foundations as the pilot. PostgreSQL Foundations for Backend Engineers stays in the repository as a **proposed** path. The evidence sections above are unchanged.
+
+**Path:** "Prompt Engineering: From Prompt to Production" (`prompt-engineering`). It is an original Frixel course. It does not use or imitate any third-party curriculum, framework, named model or metaphor, and uses plain engineering language.
+
+**Angle.** Prompt engineering taught as an engineering discipline: **specify, test, evaluate, harden, ship, observe**, the same way Frixel builds software, ending in an AI feature the learner can *prove* works. The engineering-notebook identity carries it: learners keep versioned prompts with their test results, like lab notes.
+
+**Audience (in priority order):** self-taught and early-career developers; working professionals adding AI to their work. No database or server install is needed to start.
+
+**Modules.** 1 How language models behave; 2 Prompts as specifications (both written as draft lessons, 3 lessons each); 3 Reliable, structured output; 4 Evaluating prompts; 5 Grounding in your own data; 6 Tools and agents; 7 Security, privacy and responsibility; 8 Shipping and operating (3 to 8 are proposed: titles and outcomes only). The module list and outcomes are in `content/academy/paths/prompt-engineering/path.yaml`.
+
+**Competencies** (each tied to a real job task, in `content/academy/competencies.yaml`), for example: write a prompt specification another engineer can run and get the same behaviour; build a 20-case evaluation set and report pass rates; show a prompt resists a known injection attack; decide what an agent may do without human approval.
+
+**Capstone (fictional client, labelled).** A member-support assistant for a fictional SACCO that answers only from the SACCO's policy documents, refuses out-of-scope requests, never reveals another member's data, and escalates to a human. Evidence: a versioned prompt specification, an evaluation set with expected outputs and pass or fail results, prompt-injection tests, a privacy review against Kenya's Data Protection Act, 2019, decision records, an AI-use disclosure, and a defence that includes a live change task. Milestones map to the existing eight SDLC stages. The PostgreSQL capstone stays with its own path.
+
+**Setup ("Start here").** A modern browser, an account with any AI assistant of the learner's choice, and a place to keep a prompt notebook (the Academy journal works). Optional API access later. No database installs. Labels about what has been verified must stay honest: nothing in this path has been run against a specific vendor's product.
+
+**Content rules.** Vendor-neutral: no model-specific numbers, prices or claims. Facts that need a source cite official documentation (providers' prompt-engineering guides, OWASP, the Kenya Data Protection Act, 2019) in a "Sources" list at the end of each lesson. Every lesson stays `review_status: draft` until a human reviews it. This note and the lessons make no claim about learner numbers or outcomes.
 
 ## Sources
 

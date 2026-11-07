@@ -13,7 +13,7 @@ export class CatalogueRepository {
   async listPaths(limit: number, offset: number) {
     const where = { status: { in: LISTED_STATUSES } };
     const [items, total] = await Promise.all([
-      this.prisma.learningPath.findMany({ where, orderBy: { title: 'asc' }, take: limit, skip: offset, include: { _count: { select: { courses: true } } } }),
+      this.prisma.learningPath.findMany({ where, orderBy: [{ status: 'desc' }, { title: 'asc' }], take: limit, skip: offset, include: { _count: { select: { courses: true } } } }),
       this.prisma.learningPath.count({ where }),
     ]);
     return { items, total };

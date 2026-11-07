@@ -1,8 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
 import { PageQueryDto } from '../dto/page-query.dto.js';
-import { DeleteQueryDto, JournalCreateDto, JournalUpdateDto, OnboardingDto, PlanSessionDto, ReviewResultDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto } from '../dto/study.dto.js';
+import { ClarityDto, DeleteQueryDto, FeedbackDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, ReviewResultDto, ReviewRetryDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto } from '../dto/study.dto.js';
+import { FeedbackService } from '../services/study/feedback.service.js';
+import { NotesService } from '../services/study/notes.service.js';
 import { JournalService } from '../services/study/journal.service.js';
+import { OverviewService } from '../services/study/overview.service.js';
 import { MapService } from '../services/study/map.service.js';
 import { MethodService } from '../services/study/method.service.js';
 import { PreferencesService } from '../services/study/preferences.service.js';
@@ -20,6 +23,7 @@ export class StudyController {
     private readonly prefs: PreferencesService, private readonly sessions: SessionService, private readonly methods: MethodService,
     private readonly journal: JournalService, private readonly review: ReviewService, private readonly map: MapService,
     private readonly setup: SetupService, private readonly week: WeekService,
+    private readonly notes: NotesService, private readonly pilot: FeedbackService, private readonly overviewSvc: OverviewService,
   ) {}
 
   // preferences + onboarding
@@ -34,6 +38,9 @@ export class StudyController {
   @Post('me/sessions/:id/start') @HttpCode(200) start(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.start(u.userId, id); }
   @Post('me/sessions/:id/complete') @HttpCode(200) complete(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.complete(u.userId, id); }
   @Post('me/sessions/:id/abandon') @HttpCode(200) abandon(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.abandon(u.userId, id); }
+
+  /** Set once, after the session is completed: same rating again is a no-op, a different one is a 409. */
+  @Post('me/sessions/:id/clarity') @HttpCode(200) clarity(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ClarityDto) { return this.sessions.rateClarity(u.userId, id, b.rating); }
 
   // focus blocks
   @Get('me/blocks/current') currentBlock(@CurrentUser() u: AuthenticatedUser) { return this.sessions.currentBlock(u.userId); }
@@ -62,13 +69,25 @@ export class StudyController {
   @Get('me/review') due(@CurrentUser() u: AuthenticatedUser) { return this.review.due(u.userId); }
   @Post('me/review/:id/result') @HttpCode(200) reviewResult(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewResultDto) { return this.review.result(u.userId, id, b); }
 
+  @Post('me/review/:id/retry') @HttpCode(200) reviewRetry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewRetryDto) { return this.review.retry(u.userId, id, b); }
+
   // map + twigs
   @Get('me/paths/:slug/map') pathMap(@CurrentUser() u: AuthenticatedUser, @Param('slug') slug: string) { return this.map.map(u.userId, slug); }
   @Post('me/twigs') addTwig(@CurrentUser() u: AuthenticatedUser, @Body() b: TwigDto) { return this.map.addTwig(u.userId, b); }
   @Delete('me/twigs/:id') removeTwig(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.map.removeTwig(u.userId, id); }
 
+  // margin notes (private to the learner: ADR-0017)
+  @Get('me/lessons/:lessonId/notes') listNotes(@CurrentUser() u: AuthenticatedUser, @Param('lessonId', uuid) lessonId: string) { return this.notes.list(u.userId, lessonId); }
+  @Post('me/lessons/:lessonId/notes') addNote(@CurrentUser() u: AuthenticatedUser, @Param('lessonId', uuid) lessonId: string, @Body() b: NoteDto) { return this.notes.add(u.userId, lessonId, b.text); }
+  @Put('me/lessons/:lessonId/notes/:id') updateNote(@CurrentUser() u: AuthenticatedUser, @Param('lessonId', uuid) lessonId: string, @Param('id', uuid) id: string, @Body() b: NoteDto) { return this.notes.update(u.userId, lessonId, id, b.text); }
+  @Delete('me/lessons/:lessonId/notes/:id') removeNote(@CurrentUser() u: AuthenticatedUser, @Param('lessonId', uuid) lessonId: string, @Param('id', uuid) id: string) { return this.notes.remove(u.userId, lessonId, id); }
+
+  // pilot feedback (write-only; rate-limited; the text is never logged)
+  @Post('me/feedback') @HttpCode(201) sendFeedback(@CurrentUser() u: AuthenticatedUser, @Body() b: FeedbackDto) { return this.pilot.submit(u.userId, b); }
+
   // setup + week
   @Get('me/setup-progress') getSetup(@CurrentUser() u: AuthenticatedUser) { return this.setup.get(u.userId); }
   @Put('me/setup-progress') putSetup(@CurrentUser() u: AuthenticatedUser, @Body() b: SetupStepDto) { return this.setup.put(u.userId, b.stepKey, b.done); }
+  @Get('me/overview') overview(@CurrentUser() u: AuthenticatedUser) { return this.overviewSvc.overview(u.userId); }
   @Get('me/week') getWeek(@CurrentUser() u: AuthenticatedUser) { return this.week.week(u.userId); }
 }

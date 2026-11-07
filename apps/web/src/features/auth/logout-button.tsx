@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { apiSend } from "@/lib/client-api";
 
-export function LogoutButton() {
+export function LogoutButton({ className, children, label }: { className?: string; children?: React.ReactNode; label?: string } = {}) {
   const router = useRouter();
   return (
     <button
@@ -13,9 +13,10 @@ export function LogoutButton() {
         router.replace("/login");
         router.refresh();
       }}
-      className="inline-flex min-h-11 items-center rounded-full px-3 text-sm text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      aria-label={label}
+      className={className ?? "inline-flex min-h-11 items-center rounded-full px-3 text-sm text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"}
     >
-      Sign out
+      {children ?? "Sign out"}
     </button>
   );
 }

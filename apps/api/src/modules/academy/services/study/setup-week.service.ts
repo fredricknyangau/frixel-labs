@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../core/database/prisma.service.js';
 import { LearnerRepository } from '../../repositories/learner.repository.js';
-import { needsReentry, weekStartUtc } from '../../domain/study.js';
+import { lessonCode, needsReentry, weekStartUtc } from '../../domain/study.js';
 import { LearnerContextService } from '../learner-context.service.js';
 import { PreferencesService } from './preferences.service.js';
 
@@ -38,11 +38,15 @@ export class WeekService {
     const times = [lastSession?.createdAt, lastProgress?.lastViewedAt, lastAttempt?.createdAt].filter((d): d is Date => !!d);
     const last = times.length ? new Date(Math.max(...times.map((d) => d.getTime()))) : null;
 
-    let next: { courseSlug: string; lessonSlug: string; title: string; lessonId: string } | null = null;
+    let next: { courseSlug: string; lessonSlug: string; title: string; lessonId: string; code: string | null } | null = null;
     for (const e of await this.repo.listActiveEnrolments(userId)) {
       const ctx = await this.context.build(userId, e.course);
-      const l = ctx.flat.find((f) => f.lesson.id === ctx.resumeId)?.lesson;
-      if (l) { next = { courseSlug: e.course.slug, lessonSlug: l.slug, title: l.title, lessonId: l.id }; break; }
+      const hit = ctx.flat.find((f) => f.lesson.id === ctx.resumeId);
+      if (hit) {
+        const l = hit.lesson;
+        next = { courseSlug: e.course.slug, lessonSlug: l.slug, title: l.title, lessonId: l.id, code: lessonCode(hit.module.slug, hit.module.lessons.findIndex((x) => x.id === l.id)) };
+        break;
+      }
     }
     return {
       weekStart: weekStartUtc(now).toISOString(),

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frixel Academy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000000}
+a{color:#C6F115}a:hover{color:#E2FF7A}
+input,select,textarea,button{font:inherit}
+input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #C6F115;outline-offset:2px}
+.fx-skip{position:absolute;left:-9999px;top:8px;z-index:10;background:#C6F115;color:#000000;padding:10px 14px;border-radius:6px;font-weight:600}
+.fx-skip:focus{left:12px}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+details[open] .fx-chev{transform:rotate(45deg)}
+</style>
+</helmet>
+<div style="background: #000000; color: #F5F5F5; font-family: Inter, system-ui, sans-serif; min-height: 100vh; position: relative">
+  <a href="#main" class="fx-skip">Skip to content</a>
+
+  <!-- NAV -->
+  <header style="border-bottom: 1px solid #1F1F1F">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+      <a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #F5F5F5">
+        <span style="width: 22px; height: 22px; border: 1.5px solid #C6F115; display: inline-flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">F</span>
+        <span style="font-weight: 600; letter-spacing: -0.01em">Frixel Academy</span>
+      </a>
+      <nav aria-label="Primary" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: 14px">
+        <a href="#loop" style="color: #B5B5B5; text-decoration: none; padding: 12px 0">How it works</a>
+        <a href="#path" style="color: #B5B5B5; text-decoration: none; padding: 12px 0">Pilot path</a>
+        <a href="#faq" style="color: #B5B5B5; text-decoration: none; padding: 12px 0">FAQ</a>
+        <a href="Dashboard.dc.html" style="color: #F5F5F5; text-decoration: none; padding: 12px 0">Sign in</a>
+        <a href="#access" style="background: #C6F115; color: #000000; text-decoration: none; font-weight: 600; padding: 12px 16px; border-radius: 6px; display: inline-flex; align-items: center">Request pilot access</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+  <!-- HERO -->
+  <section id="top" style="border-bottom: 1px solid #1F1F1F">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+      <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: #C6F115">PILOT · PROMPT ENGINEERING · FREE</div>
+        <h1 style="margin: 0; font-size: clamp(2.25rem, 4vw + 1rem, 3.5rem); line-height: 1.06; letter-spacing: -0.03em; font-weight: 600">Learn prompt engineering the way engineers learn.<br><span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: #C6F115">One focused session at a time.</span></h1>
+        <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #A3A3A3; max-width: 540px">A structured path from how a model reads text to prompts you can test, version and ship. Every session runs the same loop: plan it, focus on it, check yourself, write down what stuck.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <a href="#access" style="background: #C6F115; color: #000000; text-decoration: none; font-weight: 600; padding: 14px 22px; border-radius: 6px">Request pilot access</a>
+          <a href="Session.dc.html" style="border: 1px solid #333333; color: #F5F5F5; text-decoration: none; font-weight: 500; padding: 14px 22px; border-radius: 6px">See a study session →</a>
+        </div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A8A8A">Free during the pilot · No payment details needed · Works on a phone</div>
+      </div>
+
+      <!-- notebook preview -->
+      <div style="flex: 1 1 420px; min-width: 0">
+        <div style="border: 1px solid #262626; border-radius: 12px; background: #0A0A0A; padding: 14px">
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 12px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A8A8A">
+            <span>SESSION · LESSON 2.1</span>
+            <span style="color: #C6F115">● FOCUS 18:42</span>
+          </div>
+          <div style="background: #F3EFE4; color: #1C1B19; border-radius: 6px; padding: 28px 28px 32px 64px; position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, #DCD5C4 31px, #DCD5C4 32px); line-height: 32px">
+            <div style="position: absolute; left: 44px; top: 0; bottom: 0; width: 1px; background: #D9A6A0"></div>
+            <div style="font-family: Caveat, cursive; font-size: 30px; font-weight: 700">Instructions a model can't misread</div>
+            <div style="font-size: 15px">Vague: <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">"Summarise this briefly."</span></div>
+            <div style="font-size: 15px">Testable: <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; background: #C6F115; padding: 2px 4px">"≤ 3 bullets, ≤ 15 words each."</span></div>
+            <div style="font-family: Caveat, cursive; font-size: 22px; color: #5A564D">→ if you can't check it, the model can't either</div>
+          </div>
+          <div style="display: flex; gap: 8px; padding-top: 12px; flex-wrap: wrap">
+            <span style="border: 1px solid #262626; border-radius: 999px; padding: 6px 12px; font-size: 12px; color: #A3A3A3">Plan ✓</span>
+            <span style="border: 1px solid #C6F115; border-radius: 999px; padding: 6px 12px; font-size: 12px; color: #C6F115">Focus</span>
+            <span style="border: 1px solid #262626; border-radius: 999px; padding: 6px 12px; font-size: 12px; color: #8A8A8A">Check</span>
+            <span style="border: 1px solid #262626; border-radius: 999px; padding: 6px 12px; font-size: 12px; color: #8A8A8A">Reflect</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOOP -->
+  <section id="loop" style="border-bottom: 1px solid #1F1F1F">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-direction: column; gap: 40px">
+      <div style="display: flex; flex-direction: column; gap: 14px; max-width: 640px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: #8A8A8A">01 · THE SESSION LOOP</div>
+        <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em; font-weight: 600">Every session has the same four steps.</h2>
+        <p style="margin: 0; color: #A3A3A3; font-size: 16px; line-height: 1.6">Reading a lesson is not the same as learning it. The loop makes you decide what you're after, work without switching tabs, prove it to yourself, and leave a note for the next session.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: #1F1F1F; border: 1px solid #1F1F1F; border-radius: 10px; overflow: hidden">
+        <div style="background: #000000; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+          <div style="font-family: 'JetBrains Mono', monospace; color: #C6F115; font-size: 13px">1 / PLAN</div>
+          <div style="font-size: 18px; font-weight: 600">Set one goal</div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">Pick the lesson, the block length and how you'll study it today: read and annotate, listen with read-aloud, or try the exercise first.</p>
+        </div>
+        <div style="background: #000000; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+          <div style="font-family: 'JetBrains Mono', monospace; color: #C6F115; font-size: 13px">2 / FOCUS</div>
+          <div style="font-size: 18px; font-weight: 600">Work in a timed block</div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">A Pomodoro timer runs beside the lesson. Read aloud, write in the margin, open the three-line summary when you need it.</p>
+        </div>
+        <div style="background: #000000; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+          <div style="font-family: 'JetBrains Mono', monospace; color: #C6F115; font-size: 13px">3 / CHECK</div>
+          <div style="font-size: 18px; font-weight: 600">Answer before you're told</div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">End-of-lesson questions. A wrong answer gets a hint first, so you get a second attempt before the explanation.</p>
+        </div>
+        <div style="background: #000000; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+          <div style="font-family: 'JetBrains Mono', monospace; color: #C6F115; font-size: 13px">4 / REFLECT</div>
+          <div style="font-size: 18px; font-weight: 600">Write the journal line</div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">What clicked, what's still fuzzy, what the next session starts with. The next plan step opens with it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PATH -->
+  <section id="path" style="border-bottom: 1px solid #1F1F1F">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-wrap: wrap; gap: 56px">
+      <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: #8A8A8A">02 · PILOT PATH</div>
+        <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em; font-weight: 600">Prompt engineering, <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400">as an engineering discipline.</span></h2>
+        <p style="margin: 0; color: #A3A3A3; font-size: 16px; line-height: 1.6">Not a list of magic phrases. You learn to write prompts with contracts, test them against cases, and treat them like code that ships.</p>
+        <p style="margin: 0; color: #8A8A8A; font-size: 14px; line-height: 1.6">Starts with a short setup intro for anyone who has never opened a terminal or an API playground.</p>
+        <a href="Roadmap.dc.html" style="font-size: 14px; font-weight: 500">Open the roadmap as a mind map →</a>
+      </div>
+      <ol style="flex: 2 1 560px; min-width: 0; list-style: none; margin: 0; padding: 0; border-top: 1px solid #1F1F1F">
+        <li style="display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #1F1F1F; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #8A8A8A; font-size: 13px; width: 40px">00</span>
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Setup: your workbench</span><span style="color: #A3A3A3; font-size: 14px">An API playground, a key kept out of your code, a notes file.</span></div>
+        </li>
+        <li style="display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #1F1F1F; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #8A8A8A; font-size: 13px; width: 40px">01</span>
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">How a model reads a prompt</span><span style="color: #A3A3A3; font-size: 14px">Tokens, context windows, why order and length change answers.</span></div>
+        </li>
+        <li style="display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #1F1F1F; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #8A8A8A; font-size: 13px; width: 40px">02</span>
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Instructions and structure</span><span style="color: #A3A3A3; font-size: 14px">Roles, delimiters, separating instructions from data.</span></div>
+        </li>
+        <li style="display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #1F1F1F; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #8A8A8A; font-size: 13px; width: 40px">03</span>
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Examples, reasoning and output</span><span style="color: #A3A3A3; font-size: 14px">Few-shot examples, when to ask for step-by-step reasoning, JSON your code can validate.</span></div>
+        </li>
+        <li style="display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #1F1F1F; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #8A8A8A; font-size: 13px; width: 40px">04</span>
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Evaluating prompts</span><span style="color: #A3A3A3; font-size: 14px">Test sets, pass criteria, comparing two prompt versions honestly.</span></div>
+        </li>
+        <li style="display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #1F1F1F; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #8A8A8A; font-size: 13px; width: 40px">05</span>
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Prompts in production</span><span style="color: #A3A3A3; font-size: 14px">Versioning, prompt injection, cost and latency, and handling personal data under Kenya's Data Protection Act.</span></div>
+        </li>
+        <li style="display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #1F1F1F; flex-wrap: wrap">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #C6F115; font-size: 13px; width: 40px">CAP</span>
+          <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Capstone: a support-desk assistant</span><span style="color: #A3A3A3; font-size: 14px">Design, test and document the prompts for a fictional Nakuru SACCO's member help desk, reviewed by a Frixel engineer.</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section style="border-bottom: 1px solid #1F1F1F">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-direction: column; gap: 40px">
+      <div style="display: flex; flex-direction: column; gap: 14px; max-width: 640px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: #8A8A8A">03 · IN THE NOTEBOOK</div>
+        <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em; font-weight: 600">Study tools, not distractions.</h2>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+        <div style="border: 1px solid #1F1F1F; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Read aloud</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">PILOT</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">Listen to any lesson, uses your browser's built-in voice. Good on a matatu with earphones.</p>
+        </div>
+        <div style="border: 1px solid #1F1F1F; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Lesson summaries</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">PILOT</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">Three handwritten-style lines per lesson, written by us, for review before a quiz.</p>
+        </div>
+        <div style="border: 1px solid #1F1F1F; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Hint-first answers</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">PILOT</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">A wrong answer earns a nudge, not the solution. Scoring happens on the server.</p>
+        </div>
+        <div style="border: 1px solid #1F1F1F; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Learning-method trial</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">PILOT</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">Try reading, listening and practice-first across sessions, then compare your own quiz results.</p>
+        </div>
+        <div style="border: 1px solid #1F1F1F; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Mind-map roadmap</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">PILOT</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">See where a lesson sits in the whole path, and what it unlocks next.</p>
+        </div>
+        <div style="border: 1px solid #1F1F1F; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Review queue</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">PILOT</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">Questions you miss come back a couple of days later, so they stick instead of fading.</p>
+        </div>
+        <div style="border: 1px solid #1F1F1F; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Margin notes</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">PILOT</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">Write notes beside the lesson in your own words. They stay with the lesson for review.</p>
+        </div>
+        <div style="border: 1px dashed #6B6B6B; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">AI study partner</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #B5B5B5">PLANNED</span></div>
+          <p style="margin: 0; color: #A3A3A3; font-size: 14px; line-height: 1.6">Ask questions about the lesson you're on. Not in the pilot yet; we'll add it once we can evaluate its answers.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCESS -->
+  <section id="access" style="border-bottom: 1px solid #1F1F1F">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-wrap: wrap; gap: 56px">
+      <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: #8A8A8A">04 · THE PILOT</div>
+        <h2 style="margin: 0; font-size: 36px; letter-spacing: -0.02em; font-weight: 600">Free during the pilot.</h2>
+        <p style="margin: 0; color: #A3A3A3; font-size: 16px; line-height: 1.6">We're running a small first group to find out what works. No fees and no payment details. In return we ask for honest feedback after each module.</p>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #A3A3A3">
+          <li>— We'll publish outcomes only when there are real ones.</li>
+          <li>— Your form answers are used to plan the pilot, nothing else.</li>
+          <li>— You'll hear from us by email either way.</li>
+        </ul>
+      </div>
+      <div style="flex: 1 1 460px; min-width: 0">
+        <sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}">
+          <form novalidate="novalidate" onSubmit="{{ submit }}" aria-label="Request pilot access" style="border: 1px solid #333333; border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 18px; background: #0A0A0A">
+            <div style="font-size: 13px; color: #B5B5B5">Fields marked <span aria-hidden="true">*</span><span style="position: absolute; left: -9999px">with an asterisk</span> are required.</div>
+            <sc-if value="{{ showSummary }}" hint-placeholder-val="{{ false }}">
+              <div role="alert" style="border: 1px solid #F2A07B; border-radius: 8px; padding: 12px 14px; font-size: 14px; color: #F5F5F5; background: #1A0F0A">{{ errorSummary }}</div>
+            </sc-if>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <label for="f-name" style="font-size: 13px; color: #D4D4D4">Name *</label>
+                <input id="f-name" type="text" autocomplete="name" value="{{ name }}" onChange="{{ onName }}" aria-invalid="{{ nameInvalid }}" aria-describedby="f-name-err" style="{{ nameStyle }}">
+                <span id="f-name-err" style="font-size: 13px; color: #F2A07B; min-height: 0">{{ nameErr }}</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <label for="f-email" style="font-size: 13px; color: #D4D4D4">Email *</label>
+                <input id="f-email" type="email" autocomplete="email" inputmode="email" value="{{ email }}" onChange="{{ onEmail }}" aria-invalid="{{ emailInvalid }}" aria-describedby="f-email-err" style="{{ emailStyle }}">
+                <span id="f-email-err" style="font-size: 13px; color: #F2A07B">{{ emailErr }}</span>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px">
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #D4D4D4">Coding experience<select name="experience" style="background: #000000; border: 1px solid #6B6B6B; border-radius: 6px; padding: 12px; color: #F5F5F5; min-height: 48px"><option>New to coding</option><option>Some coding</option><option>Working developer</option></select></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #D4D4D4">Hours per week<select name="hours" style="background: #000000; border: 1px solid #6B6B6B; border-radius: 6px; padding: 12px; color: #F5F5F5; min-height: 48px"><option>Under 3</option><option>3–6</option><option>More than 6</option></select></label>
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #D4D4D4">Main device<select name="device" style="background: #000000; border: 1px solid #6B6B6B; border-radius: 6px; padding: 12px; color: #F5F5F5; min-height: 48px"><option>Phone</option><option>Laptop</option><option>Both</option></select></label>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label for="f-why" style="font-size: 13px; color: #D4D4D4">Why prompt engineering? <span style="color: #8A8A8A">(optional)</span></label>
+              <textarea id="f-why" rows="3" maxlength="500" value="{{ why }}" onChange="{{ onWhy }}" aria-describedby="f-why-count" style="background: #000000; border: 1px solid #6B6B6B; border-radius: 6px; padding: 12px; color: #F5F5F5; resize: vertical"></textarea>
+              <span id="f-why-count" style="font-size: 12px; color: #8A8A8A; text-align: right">{{ whyCount }} of 500 characters</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: #D4D4D4; line-height: 1.5; cursor: pointer"><input type="checkbox" checked="{{ consent }}" onChange="{{ onConsent }}" aria-invalid="{{ consentInvalid }}" aria-describedby="f-consent-err" style="margin-top: 2px; width: 20px; height: 20px; flex: none; accent-color: #C6F115">I agree to Frixel Labs storing these answers to plan the pilot and to email me about it. *</label>
+              <span id="f-consent-err" style="font-size: 13px; color: #F2A07B">{{ consentErr }}</span>
+            </div>
+            <button type="submit" style="background: #C6F115; color: #000000; border: 0; border-radius: 6px; padding: 14px 20px; font-weight: 600; font-size: 15px; cursor: pointer; min-height: 48px">Request pilot access</button>
+          </form>
+        </sc-if>
+        <sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="border: 1px solid #5E7418; background: #0B0E05; border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.1em; color: #C6F115">✓ REQUEST RECEIVED</div>
+            <h3 style="margin: 0; font-size: 24px; font-weight: 600">You're on the list, {{ firstName }}.</h3>
+            <p style="margin: 0; color: #B5B5B5; font-size: 15px; line-height: 1.6">We'll email <strong style="color: #F5F5F5">{{ email }}</strong> when your place opens. Until then, here's what a session looks like.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap">
+              <a href="Session.dc.html" style="background: #C6F115; color: #000000; text-decoration: none; font-weight: 600; padding: 12px 18px; border-radius: 6px">Preview a study session</a>
+              <button type="button" onClick="{{ reset }}" style="background: transparent; color: #F5F5F5; border: 1px solid #6B6B6B; border-radius: 6px; padding: 12px 18px; font-weight: 500; cursor: pointer; min-height: 48px">Use a different email</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="faq-h" style="border-bottom: 1px solid #1F1F1F">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-wrap: wrap; gap: 56px">
+      <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: #8A8A8A">05 · QUESTIONS</div>
+        <h2 id="faq-h" style="margin: 0; font-size: 36px; letter-spacing: -0.02em; font-weight: 600">Before you sign up.</h2>
+      </div>
+      <div style="flex: 2 1 560px; min-width: 0; border-top: 1px solid #262626">
+        <details style="border-bottom: 1px solid #262626">
+          <summary style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-weight: 600; min-height: 24px">Is it really free?<span class="fx-chev" aria-hidden="true" style="font-size: 20px; color: #C6F115; transition: transform 0.15s">+</span></summary>
+          <p style="margin: 0 0 20px; color: #B5B5B5; font-size: 15px; line-height: 1.6">Yes, during the pilot. We don't ask for payment details, and nothing renews into a paid plan.</p>
+        </details>
+        <details style="border-bottom: 1px solid #262626">
+          <summary style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-weight: 600">Do I need to know how to code?<span class="fx-chev" aria-hidden="true" style="font-size: 20px; color: #C6F115; transition: transform 0.15s">+</span></summary>
+          <p style="margin: 0 0 20px; color: #B5B5B5; font-size: 15px; line-height: 1.6">No. Module 00 sets up your workbench from zero. Later modules use a little JSON and a test set; we teach both when you get there.</p>
+        </details>
+        <details style="border-bottom: 1px solid #262626">
+          <summary style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-weight: 600">Can I study on my phone?<span class="fx-chev" aria-hidden="true" style="font-size: 20px; color: #C6F115; transition: transform 0.15s">+</span></summary>
+          <p style="margin: 0 0 20px; color: #B5B5B5; font-size: 15px; line-height: 1.6">Yes. Every session works on a phone, and read aloud lets you listen with earphones. Some exercises are easier on a laptop.</p>
+        </details>
+        <details style="border-bottom: 1px solid #262626">
+          <summary style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-weight: 600">How much time does it take?<span class="fx-chev" aria-hidden="true" style="font-size: 20px; color: #C6F115; transition: transform 0.15s">+</span></summary>
+          <p style="margin: 0 0 20px; color: #B5B5B5; font-size: 15px; line-height: 1.6">You work in 25- or 50-minute sessions and set your own weekly goal. You go at your own pace.</p>
+        </details>
+        <details style="border-bottom: 1px solid #262626">
+          <summary style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-weight: 600">Is there an AI tutor?<span class="fx-chev" aria-hidden="true" style="font-size: 20px; color: #C6F115; transition: transform 0.15s">+</span></summary>
+          <p style="margin: 0 0 20px; color: #B5B5B5; font-size: 15px; line-height: 1.6">Not yet. An AI study partner is planned, but we won't add it until we can test that its answers are right.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <footer>
+    <div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 13px; color: #8A8A8A">
+      <span>Frixel Academy is part of <a href="#top">Frixel Labs</a>, Nairobi.</span>
+      <span style="font-family: 'JetBrains Mono', monospace">Build exceptional software while developing exceptional engineers.</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { name: '', email: '', why: '', consent: false, tried: false, sent: false };
+  }
+  errors() {
+    const s = this.state;
+    const e = {};
+    if (!s.name.trim()) e.name = 'Enter your name.';
+    if (!s.email.trim()) e.email = 'Enter your email address.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email.trim())) e.email = 'Enter an email like amina@example.com.';
+    if (!s.consent) e.consent = 'Tick the box so we can store your answers and email you.';
+    return e;
+  }
+  renderVals() {
+    const s = this.state;
+    const e = s.tried ? this.errors() : {};
+    const count = Object.keys(e).length;
+    const field = (bad) => 'background: #000000; border: 1px solid ' + (bad ? '#F2A07B' : '#6B6B6B') + '; border-radius: 6px; padding: 12px; color: #F5F5F5; min-height: 24px';
+    return {
+      notSent: !s.sent, sent: s.sent,
+      name: s.name, email: s.email, why: s.why, consent: s.consent,
+      whyCount: s.why.length,
+      firstName: s.name.trim().split(' ')[0] || 'there',
+      onName: (ev) => this.setState({ name: ev.target.value }),
+      onEmail: (ev) => this.setState({ email: ev.target.value }),
+      onWhy: (ev) => this.setState({ why: ev.target.value.slice(0, 500) }),
+      onConsent: (ev) => this.setState({ consent: ev.target.checked }),
+      nameErr: e.name || '', emailErr: e.email || '', consentErr: e.consent || '',
+      nameInvalid: e.name ? 'true' : 'false', emailInvalid: e.email ? 'true' : 'false', consentInvalid: e.consent ? 'true' : 'false',
+      nameStyle: field(!!e.name), emailStyle: field(!!e.email),
+      showSummary: count > 0,
+      errorSummary: count === 1 ? 'One thing to fix before we can add you: see the highlighted field.' : count + ' things to fix before we can add you: see the highlighted fields.',
+      submit: (ev) => {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        const errs = this.errors();
+        if (Object.keys(errs).length) { this.setState({ tried: true }); return; }
+        this.setState({ sent: true, tried: false });
+      },
+      reset: () => this.setState({ sent: false, email: '', tried: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

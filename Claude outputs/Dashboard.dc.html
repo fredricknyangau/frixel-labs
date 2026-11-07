@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learner dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000000}
+a{color:#C6F115}a:hover{color:#E2FF7A}
+button{font:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid #C6F115;outline-offset:2px}
+.fx-skip{position:absolute;left:-9999px;top:8px;z-index:10;background:#C6F115;color:#000000;padding:10px 14px;border-radius:6px;font-weight:600}
+.fx-skip:focus{left:12px}
+</style>
+</helmet>
+<div style="background: #000000; color: #F5F5F5; font-family: Inter, system-ui, sans-serif; min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; position: relative">
+  <a href="#main" class="fx-skip">Skip to content</a>
+  <div style="flex: 1 1 248px; min-width: 0; max-width: 100%">
+    <dc-import name="Sidebar" active="dashboard" layout="auto" hint-size="100%,900px"></dc-import>
+  </div>
+
+  <main id="main" style="flex: 999 1 651px; min-width: 0">
+    <div style="max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; display: flex; flex-direction: column; gap: 24px">
+
+      <!-- header -->
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A8A8A">SATURDAY · 7 NOV</div>
+          <sc-if value="{{ isActive }}" hint-placeholder-val="{{ true }}">
+            <h1 style="margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Habari, Amina. <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: #C6F115">One session today?</span></h1>
+          </sc-if>
+          <sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+            <h1 style="margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Karibu, Amina. <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: #C6F115">Let's set up your workbench.</span></h1>
+          </sc-if>
+        </div>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #B5B5B5; border: 1px dashed #6B6B6B; border-radius: 4px; padding: 4px 8px">SAMPLE LEARNER DATA · PROTOTYPE</span>
+      </div>
+
+      <!-- ===== DAY ONE ===== -->
+      <sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 24px">
+          <section aria-labelledby="setup-h" style="border: 1px solid #2F3B10; background: #0B0E05; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: baseline">
+              <h2 id="setup-h" style="margin: 0; font-size: 20px; font-weight: 600">Module 00 · Setup checklist</h2>
+              <span role="status" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">{{ setupDoneLabel }}</span>
+            </div>
+            <p style="margin: 0; color: #B5B5B5; font-size: 14px; line-height: 1.6; max-width: 620px">Never used an API playground or a terminal? Start here. Each step links to a short guide; tick it off when it's done.</p>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{ setup }}" as="s" hint-placeholder-count="4">
+                <li>
+                  <button type="button" onClick="{{ s.toggle }}" aria-pressed="{{ s.pressed }}" style="{{ s.style }}">
+                    <span aria-hidden="true" style="{{ s.boxStyle }}">{{ s.mark }}</span>
+                    <span style="display: flex; flex-direction: column; gap: 2px; text-align: left">
+                      <span style="font-weight: 600; font-size: 15px">{{ s.title }}</span>
+                      <span style="font-size: 13px; color: #B5B5B5">{{ s.desc }}</span>
+                    </span>
+                  </button>
+                </li>
+              </sc-for>
+            </ol>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div id="goal-label" style="font-size: 14px; font-weight: 600">Weekly goal</div>
+              <div role="group" aria-labelledby="goal-label" style="display: flex; gap: 8px; flex-wrap: wrap">
+                <sc-for list="{{ goals }}" as="g" hint-placeholder-count="3">
+                  <button type="button" onClick="{{ g.pick }}" aria-pressed="{{ g.pressed }}" style="{{ g.style }}">{{ g.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+              <a href="Session.dc.html" style="background: #C6F115; color: #000000; text-decoration: none; font-weight: 600; padding: 12px 18px; border-radius: 6px; min-height: 24px">Start your first 25-min session</a>
+              <span style="font-size: 13px; color: #8A8A8A">You can do the setup later. Lesson 1.1 needs only a browser.</span>
+            </div>
+          </section>
+
+          <section aria-labelledby="how-h" style="border: 1px solid #262626; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+            <h2 id="how-h" style="margin: 0; font-size: 18px; font-weight: 600">How every session works</h2>
+            <ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+              <li style="border: 1px solid #262626; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">1 PLAN</span><span style="font-size: 13px; color: #B5B5B5">One goal, one method, one block.</span></li>
+              <li style="border: 1px solid #262626; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">2 FOCUS</span><span style="font-size: 13px; color: #B5B5B5">Timer on, notes in the margin.</span></li>
+              <li style="border: 1px solid #262626; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">3 CHECK</span><span style="font-size: 13px; color: #B5B5B5">Questions with a hint before the answer.</span></li>
+              <li style="border: 1px solid #262626; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">4 REFLECT</span><span style="font-size: 13px; color: #B5B5B5">A journal line for next time.</span></li>
+            </ol>
+          </section>
+
+          <section aria-labelledby="journal-empty-h" style="border: 1px dashed #6B6B6B; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 6px">
+            <h2 id="journal-empty-h" style="margin: 0; font-size: 16px; font-weight: 600">Journal</h2>
+            <p style="margin: 0; font-size: 14px; color: #B5B5B5">No entries yet. You'll write your first one at the end of your first session, and it will open your next plan.</p>
+          </section>
+        </div>
+      </sc-if>
+
+      <!-- ===== ACTIVE LEARNER ===== -->
+      <sc-if value="{{ isActive }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 24px">
+
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <section aria-labelledby="continue-h" style="flex: 2 1 420px; min-width: 0; border: 1px solid #2F3B10; background: #0B0E05; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em"><span style="color: #C6F115">PICK UP WHERE YOU LEFT OFF</span><span style="color: #8A8A8A">MODULE 02 · LESSON 1 OF 4</span></div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h2 id="continue-h" style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">2.1 Instructions a model can't misread</h2>
+                <div style="font-family: Caveat, cursive; font-size: 22px; color: #B5B5B5">your last journal line: "still fuzzy on why examples beat adjectives"</div>
+              </div>
+              <div role="progressbar" aria-label="Module 02 progress" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100" style="height: 4px; background: #262626; border-radius: 2px; overflow: hidden"><div style="width: 25%; height: 100%; background: #C6F115"></div></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                <a href="Session.dc.html" style="background: #C6F115; color: #000000; text-decoration: none; font-weight: 600; padding: 12px 18px; border-radius: 6px">Start a 25-min session</a>
+                <span style="font-size: 13px; color: #8A8A8A">Last time: read and annotate</span>
+              </div>
+            </section>
+            <section aria-labelledby="goal-h" style="flex: 1 1 240px; min-width: 0; border: 1px solid #262626; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+              <h2 id="goal-h" style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; color: #8A8A8A; font-weight: 500">THIS WEEK'S GOAL</h2>
+              <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 44px; line-height: 1">5</span><span style="color: #B5B5B5">of 6 sessions</span></div>
+              <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+                <sc-for list="{{ goalDots }}" as="g" hint-placeholder-count="6"><div style="{{ g.style }}"></div></sc-for>
+              </div>
+              <div style="font-size: 13px; color: #B5B5B5">One more and the week is done.</div>
+            </section>
+          </div>
+
+          <!-- review queue -->
+          <section id="review" aria-labelledby="review-h" style="border: 1px solid #262626; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+              <h2 id="review-h" style="margin: 0; font-size: 18px; font-weight: 600">Due for review</h2>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A8A8A">{{ reviewMeta }}</span>
+            </div>
+            <p style="margin: 0; font-size: 14px; color: #B5B5B5; line-height: 1.6">Questions you missed come back a few days later. Answer them again before they fade.</p>
+
+            <sc-if value="{{ reviewIdle }}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+                <button type="button" onClick="{{ startReview }}" style="background: transparent; color: #F5F5F5; border: 1px solid #6B6B6B; border-radius: 6px; padding: 12px 18px; font-weight: 600; min-height: 44px">Review 2 questions · about 3 min</button>
+                <span style="font-size: 13px; color: #8A8A8A">From lessons 1.3 and 1.4</span>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ reviewActive }}" hint-placeholder-val="{{ false }}">
+              <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px">
+                <legend style="padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 600; line-height: 1.5"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A8A8A; font-weight: 500; display: block">{{ rq.tag }}</span>{{ rq.text }}</legend>
+                <sc-for list="{{ rq.options }}" as="o" hint-placeholder-count="3">
+                  <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.pressed }}" style="{{ o.style }}"><span>{{ o.text }}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{ o.mark }}</span></button>
+                </sc-for>
+                <div aria-live="polite" style="min-height: 22px; font-size: 14px; line-height: 1.5; color: #E5E5E5">{{ rq.feedback }}</div>
+                <sc-if value="{{ rq.canNext }}" hint-placeholder-val="{{ false }}">
+                  <div><button type="button" onClick="{{ nextReview }}" style="background: #C6F115; color: #000000; border: 0; border-radius: 6px; padding: 12px 18px; font-weight: 600; min-height: 44px">{{ rq.nextLabel }}</button></div>
+                </sc-if>
+              </fieldset>
+            </sc-if>
+
+            <sc-if value="{{ reviewDone }}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="display: flex; flex-direction: column; gap: 4px">
+                <span style="font-weight: 600">Review done: {{ reviewScore }}.</span>
+                <span style="font-size: 14px; color: #B5B5B5">Right answers come back in about a week; misses come back in two days.</span>
+              </div>
+            </sc-if>
+          </section>
+
+          <!-- stats -->
+          <section aria-labelledby="stats-h">
+            <h2 id="stats-h" style="position: absolute; left: -9999px">Your numbers</h2>
+            <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: #262626; border: 1px solid #262626; border-radius: 12px; overflow: hidden">
+              <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+                <li style="background: #000000; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+                  <span style="font-size: 12px; color: #B5B5B5">{{ s.label }}</span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 28px; letter-spacing: -0.02em">{{ s.value }}</span>
+                  <span style="font-size: 12px; color: #8A8A8A">{{ s.sub }}</span>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <section aria-labelledby="focus-h" style="flex: 3 1 400px; min-width: 0; border: 1px solid #262626; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap"><h2 id="focus-h" style="margin: 0; font-size: 16px; font-weight: 600">Focus minutes</h2><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A8A8A">175 MIN · MON–SAT</span></div>
+              <div role="img" aria-label="Focus minutes by day: Monday 25, Tuesday 50, Wednesday 0, Thursday 25, Friday 50, today 25, Sunday not yet" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; height: 180px; border-bottom: 1px solid #333333">
+                <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+                  <div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%">
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #B5B5B5">{{ d.valueLabel }}</span>
+                    <div style="{{ d.barStyle }}"></div>
+                  </div>
+                </sc-for>
+              </div>
+              <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px">
+                <sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><span style="{{ d.labelStyle }}">{{ d.day }}</span></sc-for>
+              </div>
+            </section>
+
+            <section aria-labelledby="path-h" style="flex: 2 1 300px; min-width: 0; border: 1px solid #262626; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+              <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="path-h" style="margin: 0; font-size: 16px; font-weight: 600">Pilot path</h2><a href="Roadmap.dc.html" style="font-size: 13px; padding: 8px 0">Open roadmap</a></div>
+              <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+                <sc-for list="{{ modules }}" as="m" hint-placeholder-count="7">
+                  <li style="display: flex; flex-direction: column; gap: 6px">
+                    <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span style="{{ m.nameStyle }}">{{ m.name }}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A8A8A">{{ m.status }}</span></div>
+                    <div aria-hidden="true" style="height: 3px; background: #262626; border-radius: 2px; overflow: hidden"><div style="{{ m.barStyle }}"></div></div>
+                  </li>
+                </sc-for>
+              </ul>
+            </section>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <section id="trial" aria-labelledby="trial-h" style="flex: 1 1 360px; min-width: 0; border: 1px solid #262626; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <h2 id="trial-h" style="margin: 0; font-size: 16px; font-weight: 600">Which method works for you?</h2>
+                <span style="font-size: 13px; color: #B5B5B5">First-try quiz answers by how you studied. Your data, not a rule.</span>
+              </div>
+              <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+                <sc-for list="{{ methods }}" as="m" hint-placeholder-count="3">
+                  <li style="display: flex; flex-direction: column; gap: 6px">
+                    <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px; flex-wrap: wrap"><span>{{ m.name }}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #B5B5B5">{{ m.detail }}</span></div>
+                    <div aria-hidden="true" style="height: 8px; background: #262626; border-radius: 4px; overflow: hidden"><div style="{{ m.barStyle }}"></div></div>
+                  </li>
+                </sc-for>
+              </ul>
+              <div style="font-size: 13px; color: #B5B5B5; border-top: 1px solid #262626; padding-top: 14px; line-height: 1.5">Too early to call: <strong style="color: #F5F5F5">practice first</strong> has one session. Striped bars have too few sessions to compare. Two more and it starts to mean something.</div>
+            </section>
+
+            <section id="journal" aria-labelledby="journal-h" style="flex: 1 1 360px; min-width: 0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column">
+              <div style="background: #F3EFE4; color: #1C1B19; position: relative; padding: 18px 24px 22px 64px; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, #DCD5C4 33px, #DCD5C4 34px); line-height: 34px; flex: 1">
+                <div aria-hidden="true" style="position: absolute; left: 44px; top: 0; bottom: 0; width: 1px; background: #D9A6A0"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center"><h2 id="journal-h" style="margin: 0; font-family: Caveat, cursive; font-size: 30px; font-weight: 700">Journal</h2><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5A564D">LAST 3</span></div>
+                <ul style="list-style: none; margin: 0; padding: 0">
+                  <sc-for list="{{ journal }}" as="j" hint-placeholder-count="3">
+                    <li>
+                      <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5A564D">{{ j.when }}</div>
+                      <div style="font-family: Caveat, cursive; font-size: 23px">{{ j.text }}</div>
+                    </li>
+                  </sc-for>
+                </ul>
+              </div>
+            </section>
+          </div>
+
+          <section aria-labelledby="next-h" style="border: 1px solid #262626; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+            <h2 id="next-h" style="margin: 0; font-size: 16px; font-weight: 600">Up next in module 02</h2>
+            <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px">
+              <sc-for list="{{ upNext }}" as="u" hint-placeholder-count="3">
+                <li style="border: 1px solid #333333; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A8A8A">{{ u.code }}</span>
+                  <span style="font-size: 15px; font-weight: 500">{{ u.title }}</span>
+                  <span style="font-size: 12px; color: #8A8A8A">{{ u.meta }}</span>
+                </li>
+              </sc-for>
+            </ol>
+          </section>
+        </div>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"learnerState":{"editor":"enum","options":["active","new"],"default":"active"},"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { setupDone: {}, goal: 3, review: 'idle', rIdx: 0, rPicked: {}, rFirst: {} };
+  }
+  renderVals() {
+    const s = this.state;
+    const learnerState = this.props.learnerState ?? 'active';
+
+    // day one
+    const setupDefs = [
+      { id: 'play', title: 'Open an API playground', desc: 'A browser-based place to try prompts. 5 minutes.' },
+      { id: 'key', title: 'Keep your API key out of your code', desc: 'Store it in an environment variable. We show you how.' },
+      { id: 'notes', title: 'Start a prompt notebook', desc: 'One file where every prompt you try gets saved with its result.' },
+      { id: 'first', title: 'Do your first session', desc: 'Lesson 1.1, how a model reads a prompt. 25 minutes.' }
+    ];
+    const doneCount = setupDefs.filter((d) => s.setupDone[d.id]).length;
+    const setup = setupDefs.map((d) => {
+      const on = !!s.setupDone[d.id];
+      return {
+        title: d.title, desc: d.desc, mark: on ? '✓' : '', pressed: on ? 'true' : 'false',
+        toggle: () => { const n = Object.assign({}, this.state.setupDone); n[d.id] = !n[d.id]; this.setState({ setupDone: n }); },
+        style: 'width: 100%; display: flex; gap: 14px; align-items: flex-start; background: #000000; color: #F5F5F5; border: 1px solid ' + (on ? '#6F8A1A' : '#333333') + '; border-radius: 8px; padding: 14px; min-height: 44px',
+        boxStyle: 'flex: none; width: 22px; height: 22px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #000000; background: ' + (on ? '#C6F115' : 'transparent') + '; border: 1.5px solid ' + (on ? '#C6F115' : '#8A8A8A')
+      };
+    });
+    const goals = [3, 5, 7].map((n) => {
+      const on = s.goal === n;
+      return { label: n + ' sessions / week', pressed: on ? 'true' : 'false', pick: () => this.setState({ goal: n }),
+        style: 'border-radius: 999px; padding: 10px 16px; min-height: 44px; font-size: 14px; font-weight: 500; background: ' + (on ? '#C6F115' : 'transparent') + '; color: ' + (on ? '#000000' : '#F5F5F5') + '; border: 1px solid ' + (on ? '#C6F115' : '#6B6B6B') };
+    });
+
+    // active
+    const mins = [25, 50, 0, 25, 50, 25, null];
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const days = mins.map((m, i) => {
+      const today = i === 5;
+      const h = m === null ? 0 : Math.round((m / 60) * 140);
+      return {
+        day: today ? 'Today' : names[i],
+        valueLabel: m === null ? '—' : String(m),
+        barStyle: 'width: 100%; max-width: 36px; border-radius: 4px 4px 0 0; height: ' + Math.max(h, 2) + 'px; background: ' + (m === null ? 'transparent' : m === 0 ? '#333333' : today ? '#C6F115' : '#7A9620'),
+        labelStyle: 'text-align: center; font-size: 12px; color: ' + (today ? '#C6F115' : '#8A8A8A')
+      };
+    });
+    const goalDots = [1, 1, 1, 1, 1, 0].map((d) => ({ style: 'height: 8px; border-radius: 4px; background: ' + (d ? '#C6F115' : '#333333') }));
+    const stats = [
+      { label: 'Focus this week', value: '175 min', sub: '5 sessions' },
+      { label: 'Study streak', value: '3 days', sub: 'Thu to today' },
+      { label: 'First-try answers', value: '75%', sub: '9 of 12, all time' },
+      { label: 'Lessons done', value: '7', sub: 'modules 00 and 01' }
+    ];
+    const mods = [
+      { name: '00 Setup: your workbench', pct: 100, status: 'DONE' },
+      { name: '01 How a model reads a prompt', pct: 100, status: 'DONE' },
+      { name: '02 Instructions and structure', pct: 25, status: '1 / 4' },
+      { name: '03 Examples, reasoning and output', pct: 0, status: 'NEXT' },
+      { name: '04 Evaluating prompts', pct: 0, status: 'LOCKED' },
+      { name: '05 Prompts in production', pct: 0, status: 'LOCKED' },
+      { name: 'Capstone: support-desk assistant', pct: 0, status: 'LOCKED' }
+    ];
+    const modules = mods.map((m) => ({
+      name: m.name, status: m.status,
+      nameStyle: 'color: ' + (m.pct === 100 ? '#B5B5B5' : m.pct > 0 ? '#F5F5F5' : '#8A8A8A') + (m.pct > 0 && m.pct < 100 ? '; font-weight: 600' : ''),
+      barStyle: 'height: 100%; width: ' + m.pct + '%; background: ' + (m.pct === 100 ? '#7A9620' : '#C6F115')
+    }));
+    const trial = [
+      { name: 'Read and annotate', right: 5, total: 6, sessions: 3 },
+      { name: 'Listen (read aloud)', right: 2, total: 4, sessions: 2 },
+      { name: 'Practice first', right: 2, total: 2, sessions: 1 }
+    ];
+    const methods = trial.map((t) => ({
+      name: t.name,
+      detail: t.right + '/' + t.total + ' · ' + t.sessions + (t.sessions === 1 ? ' session' : ' sessions'),
+      barStyle: 'height: 100%; width: ' + Math.round((t.right / t.total) * 100) + '%; background: ' + (t.sessions < 2 ? 'repeating-linear-gradient(45deg, #C6F115 0, #C6F115 4px, #4A5C12 4px, #4A5C12 8px)' : '#C6F115')
+    }));
+    const journal = [
+      { when: 'FRI · LESSON 1.4', text: 'Put the task after a long document, not just before it.' },
+      { when: 'THU · LESSON 1.3', text: 'Context window is not memory. Old turns fall off.' },
+      { when: 'TUE · LESSON 1.2', text: 'Tokens aren’t words. Swahili often takes more of them.' }
+    ];
+    const upNext = [
+      { code: '2.2', title: 'Roles and system prompts', meta: 'about 25 min · quiz' },
+      { code: '2.3', title: 'Delimiters and untrusted input', meta: 'about 25 min · exercise' },
+      { code: '2.4', title: 'Module 02 check', meta: '6 questions · hint-first' }
+    ];
+
+    // review queue
+    const rDefs = [
+      { tag: 'FROM LESSON 1.3', text: 'In a long chat the model starts ignoring a rule you gave at the start. What is the most likely reason?',
+        options: ['The model gets tired over long conversations', 'Early messages were cut off or crowded out of the context window', 'The temperature resets after ten messages'], correct: 1,
+        hint: 'Hint: what did lesson 1.3 say a context window is not?', why: 'The model only sees what fits in its context window. Restate key rules, or keep them in the system prompt.' },
+      { tag: 'FROM LESSON 1.4', text: 'Your task description sits above a 20-page document and answers keep missing the task. What is a sensible first change?',
+        options: ['Restate the task after the document as well', 'Shorten the task description to one word', 'Ask the model to try harder'], correct: 0,
+        hint: 'Hint: think about where the model’s attention is when it starts answering.', why: 'With long inputs, repeating the task right before the answer is a cheap, testable fix. Then check it on a few cases.' }
+    ];
+    const idx = Math.min(s.rIdx, rDefs.length - 1);
+    const q = rDefs[idx];
+    const picked = s.rPicked[idx];
+    const isRight = picked === q.correct;
+    const rq = {
+      tag: q.tag + ' · ' + (idx + 1) + ' OF ' + rDefs.length, text: q.text,
+      options: q.options.map((t, oi) => {
+        const p = picked === oi;
+        let bg = '#000000', border = '#333333', mark = '';
+        if (p && oi === q.correct) { bg = '#11160A'; border = '#C6F115'; mark = '✓ correct'; }
+        else if (p) { bg = '#1A0F0A'; border = '#F2A07B'; mark = '✗ not this'; }
+        return { text: String.fromCharCode(65 + oi) + '. ' + t, mark, pressed: p ? 'true' : 'false',
+          style: 'display: flex; justify-content: space-between; gap: 12px; text-align: left; width: 100%; border-radius: 8px; padding: 12px 14px; min-height: 44px; font-size: 14px; color: #F5F5F5; background: ' + bg + '; border: 1.5px solid ' + border,
+          pick: () => {
+            const n = Object.assign({}, this.state.rPicked); n[idx] = oi;
+            const f = Object.assign({}, this.state.rFirst); if (f[idx] === undefined) f[idx] = oi === q.correct;
+            this.setState({ rPicked: n, rFirst: f });
+          } };
+      }),
+      feedback: picked === undefined ? '' : isRight ? 'Right. ' + q.why : q.hint + ' Try again.',
+      canNext: isRight,
+      nextLabel: idx < rDefs.length - 1 ? 'Next question' : 'Finish review'
+    };
+    const firstRight = Object.keys(s.rFirst).filter((k) => s.rFirst[k]).length;
+
+    return {
+      isNew: learnerState === 'new', isActive: learnerState !== 'new',
+      setup, goals, setupDoneLabel: doneCount + ' of ' + setupDefs.length + ' done',
+      days, goalDots, stats, modules, methods, journal, upNext,
+      reviewIdle: s.review === 'idle', reviewActive: s.review === 'active', reviewDone: s.review === 'done',
+      reviewMeta: s.review === 'done' ? 'NOTHING DUE' : '2 DUE TODAY',
+      startReview: () => this.setState({ review: 'active', rIdx: 0, rPicked: {}, rFirst: {} }),
+      nextReview: () => { if (this.state.rIdx < rDefs.length - 1) this.setState({ rIdx: this.state.rIdx + 1 }); else this.setState({ review: 'done' }); },
+      reviewScore: firstRight + ' of ' + rDefs.length + ' right first time',
+      rq
+    };
+  }
+}
+</script>
+</body>
+</html>

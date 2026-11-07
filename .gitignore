@@ -84,3 +84,8 @@ HANDOFF.md
 # Claude Code local state
 .claude/worktrees/
 .claude/settings.local.json
+
+# Playwright
+test-results/
+playwright-report/
+.neon

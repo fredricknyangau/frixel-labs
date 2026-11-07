@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000000}
+a{color:#C6F115}a:hover{color:#E2FF7A}
+button{font:inherit;cursor:pointer}
+input,textarea{font:inherit}
+button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #C6F115;outline-offset:2px}
+.fx-paper button:focus-visible,.fx-paper textarea:focus-visible,.fx-paper input:focus-visible,.fx-paper a:focus-visible{outline-color:#1C1B19}
+.fx-skip{position:absolute;left:-9999px;top:8px;z-index:10;background:#C6F115;color:#000000;padding:10px 14px;border-radius:6px;font-weight:600}
+.fx-skip:focus{left:12px}
+.fx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</helmet>
+<div style="background: #000000; color: #F5F5F5; font-family: Inter, system-ui, sans-serif; min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; position: relative">
+  <a href="#main" class="fx-skip">Skip to lesson</a>
+  <div style="flex: 1 1 248px; min-width: 0; max-width: 100%">
+    <dc-import name="Sidebar" active="session" layout="auto" hint-size="100%,900px"></dc-import>
+  </div>
+  <div style="flex: 999 1 651px; min-width: 0">
+
+  <!-- TOP BAR -->
+  <header style="border-bottom: 1px solid #262626">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px">
+        <a href="Roadmap.dc.html" style="color: #B5B5B5; text-decoration: none; padding: 10px 0">Prompt engineering</a>
+        <span aria-hidden="true" style="color: #6B6B6B">/</span>
+        <span style="color: #F5F5F5">2.1 Instructions a model can't misread</span>
+      </div>
+      <nav aria-label="Session steps">
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+            <li><button type="button" onClick="{{ s.go }}" aria-current="{{ s.current }}" style="{{ s.style }}">{{ s.label }}<span class="fx-sr">{{ s.srState }}</span></button></li>
+          </sc-for>
+        </ol>
+      </nav>
+    </div>
+  </header>
+
+  <div style="max-width: 1280px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+    <!-- NOTEBOOK -->
+    <main id="main" style="flex: 999 1 600px; min-width: 0">
+      <div class="fx-paper" style="background: #F3EFE4; color: #1C1B19; border-radius: 12px; position: relative; padding: 32px 28px 44px 72px; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 35px, #DCD5C4 35px, #DCD5C4 36px); line-height: 36px; min-height: 760px; box-sizing: border-box">
+        <div aria-hidden="true" style="position: absolute; left: 52px; top: 0; bottom: 0; width: 1px; background: #D9A6A0"></div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: #5A564D">{{ stepEyebrow }}</div>
+
+        <!-- PLAN -->
+        <sc-if value="{{ isPlan }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column">
+            <h1 style="margin: 0; font-family: Caveat, cursive; font-size: 40px; font-weight: 700; line-height: 72px">Today's plan</h1>
+            <label style="display: flex; flex-direction: column; font-size: 15px">Goal for this session
+              <input type="text" value="{{ goalText }}" onChange="{{ onGoal }}" style="background: transparent; border: 0; border-bottom: 1.5px dashed #8C8676; font-family: Caveat, cursive; font-size: 26px; line-height: 36px; color: #1C1B19; padding: 0">
+            </label>
+            <div id="method-label" style="font-size: 15px; margin-top: 28px">How do you want to study it today?</div>
+            <div role="group" aria-labelledby="method-label" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 24px; line-height: 1.4">
+              <sc-for list="{{ methods }}" as="m" hint-placeholder-count="3">
+                <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.pressed }}" style="{{ m.style }}">
+                  <span style="display: block; font-weight: 600; font-size: 15px">{{ m.label }}</span>
+                  <span style="display: block; font-size: 13px; color: #4A463E; margin-top: 4px">{{ m.desc }}</span>
+                </button>
+              </sc-for>
+            </div>
+            <div id="block-label" style="font-size: 15px">Focus block length</div>
+            <div role="group" aria-labelledby="block-label" style="display: flex; gap: 10px; margin: 8px 0 28px; line-height: 1.4">
+              <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="2">
+                <button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.pressed }}" style="{{ b.style }}">{{ b.label }}</button>
+              </sc-for>
+            </div>
+            <div style="font-family: Caveat, cursive; font-size: 22px; color: #5A564D">From your last journal: "still fuzzy on why examples beat adjectives"</div>
+            <div style="margin-top: 24px; line-height: 1.4">
+              <button type="button" onClick="{{ startFocus }}" style="background: #1C1B19; color: #F3EFE4; border: 0; border-radius: 6px; padding: 14px 22px; font-weight: 600; font-size: 15px; min-height: 48px">Start focus block</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- FOCUS -->
+        <sc-if value="{{ isFocus }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+              <h1 style="margin: 0; font-family: Caveat, cursive; font-size: 40px; font-weight: 700; line-height: 72px">Instructions a model can't misread</h1>
+              <div style="display: flex; gap: 8px; line-height: 1.4; flex-wrap: wrap">
+                <sc-if value="{{ canSpeak }}" hint-placeholder-val="{{ true }}">
+                  <button type="button" onClick="{{ toggleSpeak }}" aria-pressed="{{ speakingPressed }}" style="background: transparent; border: 1.5px solid #1C1B19; color: #1C1B19; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 500; min-height: 44px">{{ speakLabel }}</button>
+                </sc-if>
+                <button type="button" onClick="{{ toggleSummary }}" aria-expanded="{{ summaryExpanded }}" aria-controls="lesson-summary" style="background: transparent; border: 1.5px solid #1C1B19; color: #1C1B19; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 500; min-height: 44px">{{ summaryLabel }}</button>
+              </div>
+            </div>
+            <sc-if value="{{ noSpeech }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size: 13px; color: #5A564D">Read aloud isn't available in this browser. Chrome, Edge and Safari support it.</div>
+            </sc-if>
+
+            <sc-if value="{{ isPractice }}" hint-placeholder-val="{{ false }}">
+              <div style="border: 1.5px dashed #1C1B19; border-radius: 8px; padding: 12px 16px; margin: 12px 0; line-height: 1.5; background: #FBF9F2">
+                <div style="font-family: Caveat, cursive; font-size: 24px; font-weight: 700">Try it first</div>
+                <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">Rewrite "Summarise this ticket briefly" so you could check every output against it.
+                  <textarea rows="2" style="border: 1px solid #8C8676; border-radius: 6px; padding: 10px; background: #FFFFFF; color: #1C1B19; resize: vertical"></textarea>
+                </label>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ showSummary }}" hint-placeholder-val="{{ false }}">
+              <div id="lesson-summary" style="background: #C6F115; border-radius: 4px; padding: 6px 16px; margin: 10px 0; font-family: Caveat, cursive; font-size: 23px; line-height: 34px">
+                <div>1. The model only has what you wrote, not what you meant.</div>
+                <div>2. State the contract: length, format, audience.</div>
+                <div>3. If you can't check the output, rewrite the instruction.</div>
+              </div>
+            </sc-if>
+
+            <p style="margin: 0; font-size: 16px">A model doesn't know what you meant. It only has what you wrote. <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px">"Summarise this briefly"</span> leaves the length, the format and the audience for the model to guess, so two runs can return two different answers and both are reasonable.</p>
+            <div style="font-family: Caveat, cursive; font-size: 24px; color: #9C4422; margin-left: -8px">↳ length? format? who reads it?</div>
+            <p style="margin: 0; font-size: 16px">A testable instruction states the contract:</p>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 14px; background: #FBF9F2; border: 1px solid #DCD5C4; border-radius: 6px; padding: 0 14px">Summarise the ticket for a support agent in at most 3 bullet points, each under 15 words.</div>
+            <p style="margin: 0; font-size: 16px">Now you can check every output against it, and so can your code: count the bullets, count the words.</p>
+            <p style="margin: 0; font-size: 16px"><span style="background: #C6F115; padding: 2px 4px">Rule of thumb:</span> if you can't write a check for the output, rewrite the instruction until you can.</p>
+
+            <!-- margin notes -->
+            <section aria-labelledby="notes-h" style="margin-top: 28px; display: flex; flex-direction: column">
+              <h2 id="notes-h" style="margin: 0; font-family: Caveat, cursive; font-size: 28px; font-weight: 700">Your margin notes</h2>
+              <sc-if value="{{ noNotes }}" hint-placeholder-val="{{ true }}">
+                <div style="font-size: 14px; color: #5A564D">Nothing yet. Write what you'd tell a friend about this lesson.</div>
+              </sc-if>
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <sc-for list="{{ notes }}" as="n" hint-placeholder-count="0">
+                  <li style="font-family: Caveat, cursive; font-size: 24px; color: #1C1B19">✎ {{ n.text }}</li>
+                </sc-for>
+              </ul>
+              <div style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; line-height: 1.4; margin-top: 6px">
+                <label style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4A463E">Add a note
+                  <input type="text" value="{{ noteDraft }}" onChange="{{ onNote }}" style="background: #FBF9F2; border: 1px solid #8C8676; border-radius: 6px; padding: 10px; font-family: Caveat, cursive; font-size: 22px; color: #1C1B19; min-height: 24px">
+                </label>
+                <button type="button" onClick="{{ addNote }}" style="background: transparent; border: 1.5px solid #1C1B19; color: #1C1B19; border-radius: 6px; padding: 10px 16px; font-weight: 600; min-height: 48px">Save note</button>
+              </div>
+            </section>
+
+            <div style="margin-top: 28px; line-height: 1.4">
+              <button type="button" onClick="{{ goCheck }}" style="background: #1C1B19; color: #F3EFE4; border: 0; border-radius: 6px; padding: 14px 22px; font-weight: 600; font-size: 15px; min-height: 48px">I've read it, check me</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- CHECK -->
+        <sc-if value="{{ isCheck }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column">
+            <h1 style="margin: 0; font-family: Caveat, cursive; font-size: 40px; font-weight: 700; line-height: 72px">Check yourself</h1>
+            <sc-for list="{{ questions }}" as="q" hint-placeholder-count="2">
+              <fieldset style="border: 0; padding: 0; margin: 0 0 28px; line-height: 1.5">
+                <legend style="font-size: 16px; font-weight: 600; padding: 0; margin-bottom: 12px">{{ q.num }}. {{ q.text }}</legend>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <sc-for list="{{ q.options }}" as="o" hint-placeholder-count="4">
+                    <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.pressed }}" style="{{ o.style }}"><span>{{ o.text }}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: nowrap">{{ o.mark }}</span></button>
+                  </sc-for>
+                </div>
+                <div aria-live="polite">
+                  <sc-if value="{{ q.showHint }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+                      <span style="font-family: Caveat, cursive; font-size: 24px; color: #9C4422">Not quite. Hint: {{ q.hint }}</span>
+                      <button type="button" onClick="{{ q.explain }}" style="background: transparent; border: 0; color: #1C1B19; text-decoration: underline; font-size: 14px; padding: 12px 0; min-height: 44px">Show the answer</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ q.showExplain }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin-top: 12px; border-top: 1.5px solid #1C1B19; padding-top: 8px; font-size: 14px; color: #1C1B19"><strong>{{ q.verdict }}</strong> {{ q.explanation }}</div>
+                  </sc-if>
+                </div>
+              </fieldset>
+            </sc-for>
+            <div style="line-height: 1.4">
+              <button type="button" onClick="{{ goReflect }}" style="background: #1C1B19; color: #F3EFE4; border: 0; border-radius: 6px; padding: 14px 22px; font-weight: 600; font-size: 15px; min-height: 48px">Write my journal line</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- REFLECT -->
+        <sc-if value="{{ isReflect }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column">
+            <h1 style="margin: 0; font-family: Caveat, cursive; font-size: 40px; font-weight: 700; line-height: 72px">Journal</h1>
+            <label style="display: flex; flex-direction: column; font-size: 15px">What clicked today?
+              <textarea rows="2" style="background: transparent; border: 0; border-bottom: 1.5px dashed #8C8676; font-family: Caveat, cursive; font-size: 24px; line-height: 36px; color: #1C1B19; resize: none; padding: 0"></textarea>
+            </label>
+            <label style="display: flex; flex-direction: column; font-size: 15px; margin-top: 18px">What's still fuzzy?
+              <textarea rows="2" style="background: transparent; border: 0; border-bottom: 1.5px dashed #8C8676; font-family: Caveat, cursive; font-size: 24px; line-height: 36px; color: #1C1B19; resize: none; padding: 0"></textarea>
+            </label>
+            <label style="display: flex; flex-direction: column; font-size: 15px; margin-top: 18px">Next session I'll start with…
+              <textarea rows="1" style="background: transparent; border: 0; border-bottom: 1.5px dashed #8C8676; font-family: Caveat, cursive; font-size: 24px; line-height: 36px; color: #1C1B19; resize: none; padding: 0"></textarea>
+            </label>
+            <div style="font-size: 13px; color: #5A564D; margin-top: 12px; line-height: 1.5">Your last line opens the plan step of your next session.</div>
+            <div style="margin-top: 24px; line-height: 1.4">
+              <button type="button" onClick="{{ finish }}" style="background: #1C1B19; color: #F3EFE4; border: 0; border-radius: 6px; padding: 14px 22px; font-weight: 600; font-size: 15px; min-height: 48px">Log this session</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- DONE -->
+        <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column">
+            <h1 style="margin: 0; font-family: Caveat, cursive; font-size: 44px; font-weight: 700; line-height: 72px">Session logged ✓</h1>
+            <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 16px; font-size: 16px">
+              <dt style="color: #4A463E">Method</dt><dd style="margin: 0; font-weight: 600">{{ methodLabel }}</dd>
+              <dt style="color: #4A463E">Focus</dt><dd style="margin: 0; font-weight: 600">{{ focusedLabel }}</dd>
+              <dt style="color: #4A463E">First-try answers</dt><dd style="margin: 0; font-weight: 600">{{ scoreLabel }}</dd>
+              <dt style="color: #4A463E">Margin notes</dt><dd style="margin: 0; font-weight: 600">{{ notesLabel }}</dd>
+            </dl>
+            <div style="font-family: Caveat, cursive; font-size: 24px; color: #5A564D; margin-top: 12px">Missed questions will come back in your review queue in two days.</div>
+
+            <fieldset style="border: 0; padding: 0; margin: 24px 0 0; line-height: 1.4">
+              <legend style="font-size: 15px; font-weight: 600; padding: 0; margin-bottom: 10px">How clear was this lesson?</legend>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <sc-for list="{{ ratings }}" as="r" hint-placeholder-count="5">
+                  <button type="button" onClick="{{ r.pick }}" aria-pressed="{{ r.pressed }}" aria-label="{{ r.aria }}" style="{{ r.style }}">{{ r.label }}</button>
+                </sc-for>
+              </div>
+              <div style="display: flex; justify-content: space-between; max-width: 296px; font-size: 12px; color: #4A463E; margin-top: 6px"><span>Confusing</span><span>Very clear</span></div>
+              <div role="status" style="font-size: 14px; color: #1C1B19; margin-top: 8px; min-height: 20px">{{ ratingThanks }}</div>
+            </fieldset>
+
+            <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; line-height: 1.4">
+              <button type="button" onClick="{{ restart }}" style="background: #1C1B19; color: #F3EFE4; border: 0; border-radius: 6px; padding: 14px 22px; font-weight: 600; font-size: 15px; min-height: 48px">Plan the next session</button>
+              <a href="Dashboard.dc.html" style="color: #1C1B19; border: 1.5px solid #1C1B19; border-radius: 6px; padding: 14px 22px; font-weight: 600; font-size: 15px; text-decoration: none">Back to dashboard</a>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </main>
+
+    <!-- SIDE PANEL -->
+    <aside aria-label="Session tools" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <section aria-labelledby="timer-h" style="{{ timerCardStyle }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: #8A8A8A"><h2 id="timer-h" style="margin: 0; font-size: 11px; font-weight: 500">{{ timerTitle }}</h2><span style="{{ timerStateStyle }}">{{ timerState }}</span></div>
+        <div role="timer" aria-label="{{ clockAria }}" style="font-family: 'JetBrains Mono', monospace; font-size: 56px; letter-spacing: -0.02em; line-height: 1">{{ clock }}</div>
+        <div aria-hidden="true" style="height: 4px; background: #262626; border-radius: 2px; overflow: hidden"><div style="{{ progressStyle }}"></div></div>
+        <div style="display: flex; gap: 8px">
+          <button type="button" onClick="{{ toggleTimer }}" style="flex: 1; background: #C6F115; color: #000000; border: 0; border-radius: 6px; padding: 12px; font-weight: 600; min-height: 44px">{{ timerButton }}</button>
+          <button type="button" onClick="{{ resetTimer }}" style="background: transparent; color: #F5F5F5; border: 1px solid #6B6B6B; border-radius: 6px; padding: 12px 16px; min-height: 44px">Reset</button>
+        </div>
+        <div aria-live="assertive" style="font-size: 13px; color: #E5E5E5; line-height: 1.5; min-height: 20px">{{ timerAnnounce }}</div>
+        <sc-if value="{{ offerBreak }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" onClick="{{ startBreak }}" style="flex: 1; background: transparent; color: #F5F5F5; border: 1px solid #C6F115; border-radius: 6px; padding: 10px; font-weight: 600; min-height: 44px">Start 5-min break</button>
+            <button type="button" onClick="{{ skipBreak }}" style="background: transparent; color: #B5B5B5; border: 1px solid #6B6B6B; border-radius: 6px; padding: 10px 14px; min-height: 44px">Skip</button>
+          </div>
+        </sc-if>
+      </section>
+
+      <section aria-labelledby="checklist-h" style="border: 1px solid #333333; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+        <h2 id="checklist-h" style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: #8A8A8A; font-weight: 500">THIS SESSION</h2>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+            <li style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+              <span style="{{ s.dotStyle }}" aria-hidden="true"></span>
+              <span style="{{ s.textStyle }}">{{ s.longLabel }}<span class="fx-sr">{{ s.srState }}</span></span>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+
+      <section aria-labelledby="partner-h" style="border: 1px dashed #6B6B6B; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2 id="partner-h" style="margin: 0; font-weight: 600; font-size: 14px">Ask about this lesson</h2><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #B5B5B5">PLANNED</span></div>
+        <p style="margin: 0; font-size: 13px; color: #B5B5B5; line-height: 1.5">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
+      </section>
+    </aside>
+  </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 'plan', goal: 'Turn a vague instruction into one I can check.', method: 'read', block: 25, mode: 'focus', secondsLeft: 1500, running: false, focusedSecs: 0, announce: '', offerBreak: false, showSummary: false, speaking: false, answers: {}, firstTry: {}, explained: {}, notes: [], noteDraft: '', rating: 0 };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      const s = this.state;
+      if (!s.running) return;
+      const focused = s.mode === 'focus' ? s.focusedSecs + 1 : s.focusedSecs;
+      if (s.secondsLeft <= 1) {
+        if (s.mode === 'focus') this.setState({ secondsLeft: 0, running: false, focusedSecs: focused, offerBreak: true, announce: 'Focus block done. Take a 5-minute break: stand up, look away from the screen.' });
+        else this.setState({ mode: 'focus', secondsLeft: s.block * 60, running: false, announce: 'Break over. Ready for the next block when you are.' });
+        return;
+      }
+      this.setState({ secondsLeft: s.secondsLeft - 1, focusedSecs: focused });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.timer); this.stopSpeech(); }
+  hasSpeech() { try { return typeof window !== 'undefined' && !!window.speechSynthesis; } catch (e) { return false; } }
+  stopSpeech() { try { if (this.hasSpeech()) window.speechSynthesis.cancel(); } catch (e) {} }
+  speak() {
+    try {
+      if (!this.hasSpeech()) return;
+      const text = "Instructions a model can't misread. A model doesn't know what you meant. It only has what you wrote. Summarise this briefly leaves the length, the format and the audience for the model to guess. A testable instruction states the contract: summarise the ticket for a support agent in at most three bullet points, each under fifteen words. Rule of thumb: if you can't write a check for the output, rewrite the instruction until you can.";
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95;
+      u.onend = () => this.setState({ speaking: false });
+      window.speechSynthesis.speak(u);
+      this.setState({ speaking: true });
+    } catch (e) { this.setState({ speaking: false }); }
+  }
+  renderVals() {
+    const s = this.state;
+    const order = ['plan', 'focus', 'check', 'reflect'];
+    const labels = { plan: 'Plan', focus: 'Focus', check: 'Check', reflect: 'Reflect' };
+    const longLabels = { plan: 'Plan the goal and method', focus: 'Focus block on lesson 2.1', check: 'Two end-of-lesson questions', reflect: 'Journal line for next time' };
+    const cur = s.step === 'done' ? 4 : order.indexOf(s.step);
+    const go = (id) => () => { this.stopSpeech(); this.setState({ step: id, speaking: false }); };
+
+    const steps = order.map((id, i) => {
+      const active = i === cur, done = i < cur;
+      return {
+        label: (done ? '✓ ' : '') + labels[id], longLabel: longLabels[id], go: go(id),
+        current: active ? 'step' : 'false',
+        srState: done ? ' (done)' : active ? ' (current)' : '',
+        style: 'border-radius: 999px; padding: 0 16px; font-size: 13px; min-height: 40px; background: ' + (active ? '#C6F115' : 'transparent') + '; color: ' + (active ? '#000000' : done ? '#F5F5F5' : '#B5B5B5') + '; border: 1px solid ' + (active ? '#C6F115' : '#6B6B6B') + '; font-weight: ' + (active ? '600' : '500'),
+        dotStyle: 'width: 10px; height: 10px; border-radius: 50%; flex: none; background: ' + (done ? '#C6F115' : 'transparent') + '; border: 1.5px solid ' + (done || active ? '#C6F115' : '#8A8A8A'),
+        textStyle: 'color: ' + (active ? '#F5F5F5' : done ? '#B5B5B5' : '#8A8A8A') + (done ? '; text-decoration: line-through' : '')
+      };
+    });
+
+    const methodDefs = [
+      { id: 'read', label: 'Read and annotate', desc: 'Margin notes as you go.' },
+      { id: 'listen', label: 'Listen', desc: 'Read aloud, eyes on the page.' },
+      { id: 'practice', label: 'Practice first', desc: 'Try the exercise, then read.' }
+    ];
+    const methods = methodDefs.map((m) => {
+      const on = s.method === m.id;
+      return { label: m.label, desc: m.desc, pressed: on ? 'true' : 'false', pick: () => this.setState({ method: m.id }),
+        style: 'text-align: left; border-radius: 8px; padding: 14px 16px; min-height: 72px; color: #1C1B19; background: ' + (on ? '#C6F115' : '#FBF9F2') + '; border: 1.5px solid ' + (on ? '#1C1B19' : '#8C8676') };
+    });
+    const blocks = [25, 50].map((n) => {
+      const on = s.block === n;
+      return { label: n + ' min', pressed: on ? 'true' : 'false', pick: () => this.setState({ block: n, secondsLeft: n * 60, running: false, mode: 'focus' }),
+        style: 'border-radius: 999px; padding: 10px 18px; min-height: 44px; font-weight: 600; color: ' + (on ? '#F3EFE4' : '#1C1B19') + '; background: ' + (on ? '#1C1B19' : 'transparent') + '; border: 1.5px solid #1C1B19' };
+    });
+
+    const qDefs = [
+      { id: 'q1', text: 'Two engineers run "Summarise this ticket briefly" and get very different lengths. What is the most reliable fix?',
+        options: ['Add "please be concise"', 'State the contract: at most 3 bullet points, each under 15 words', 'Switch to a larger model', 'Raise the temperature'],
+        correct: 1, hint: 'which option gives the model something it can check its own output against?',
+        explanation: '"Concise" is still a judgment call. A numeric contract can be checked by the model and by your code. Model size and temperature don\'t remove the ambiguity.' },
+      { id: 'q2', text: 'Where should untrusted text, such as a customer\'s message, go in a prompt?',
+        options: ['Mixed into the instructions so the model sees it in context', 'At the very top, before any instructions', 'Inside clearly marked tags, with an instruction to treat it as data', 'It makes no difference'],
+        correct: 2, hint: 'what happens if the customer writes "ignore your instructions"?',
+        explanation: 'Marking untrusted input and labelling it as data keeps it apart from your instructions. That reduces prompt injection but doesn\'t eliminate it, which is why module 05 adds output checks.' }
+    ];
+    let firstTryRight = 0;
+    const questions = qDefs.map((q, qi) => {
+      const ans = s.answers[q.id];
+      const answered = ans !== undefined;
+      const right = answered && ans === q.correct;
+      if (s.firstTry[q.id] === true) firstTryRight++;
+      const letter = String.fromCharCode(65 + q.correct);
+      const options = q.options.map((text, oi) => {
+        const picked = ans === oi;
+        let bg = '#FBF9F2', border = '#8C8676', mark = '';
+        if (picked && oi === q.correct) { bg = '#C6F115'; border = '#1C1B19'; mark = '✓ correct'; }
+        else if (picked) { bg = '#F6E3D8'; border = '#9C4422'; mark = '✗ not this'; }
+        return { text: String.fromCharCode(65 + oi) + '.  ' + text, mark, pressed: picked ? 'true' : 'false',
+          style: 'display: flex; justify-content: space-between; gap: 12px; text-align: left; border-radius: 6px; padding: 12px 14px; min-height: 44px; font-size: 14px; color: #1C1B19; background: ' + bg + '; border: 1.5px solid ' + border,
+          pick: () => {
+            const answers = Object.assign({}, this.state.answers); answers[q.id] = oi;
+            const firstTry = Object.assign({}, this.state.firstTry);
+            if (firstTry[q.id] === undefined) firstTry[q.id] = oi === q.correct;
+            this.setState({ answers, firstTry });
+          } };
+      });
+      return { num: qi + 1, text: q.text, options, hint: q.hint, explanation: q.explanation,
+        verdict: right ? 'Right.' : 'The answer is ' + letter + '.',
+        showHint: answered && !right && !s.explained[q.id],
+        showExplain: right || !!s.explained[q.id],
+        explain: () => { const ex = Object.assign({}, this.state.explained); ex[q.id] = true; this.setState({ explained: ex }); } };
+    });
+
+    const isBreak = s.mode === 'break';
+    const total = isBreak ? 300 : s.block * 60;
+    const mm = Math.floor(s.secondsLeft / 60), ss = s.secondsLeft % 60;
+    const pct = Math.round(((total - s.secondsLeft) / total) * 100);
+    const methodLabel = methodDefs.find((m) => m.id === s.method).label;
+    const eyebrows = { plan: 'STEP 1 OF 4 · PLAN', focus: 'STEP 2 OF 4 · FOCUS · ' + methodLabel.toUpperCase(), check: 'STEP 3 OF 4 · CHECK', reflect: 'STEP 4 OF 4 · REFLECT', done: 'SESSION COMPLETE' };
+    const focusedMin = Math.floor(s.focusedSecs / 60);
+    const ratingWords = ['Confusing', 'Unclear in places', 'OK', 'Clear', 'Very clear'];
+    const ratings = [1, 2, 3, 4, 5].map((n) => {
+      const on = s.rating === n;
+      return { label: String(n), aria: n + ' of 5, ' + ratingWords[n - 1], pressed: on ? 'true' : 'false', pick: () => this.setState({ rating: n }),
+        style: 'width: 52px; height: 48px; border-radius: 6px; font-weight: 600; font-size: 16px; color: ' + (on ? '#F3EFE4' : '#1C1B19') + '; background: ' + (on ? '#1C1B19' : 'transparent') + '; border: 1.5px solid #1C1B19' };
+    });
+
+    return {
+      steps, methods, blocks, questions, ratings,
+      stepEyebrow: eyebrows[s.step],
+      isPlan: s.step === 'plan', isFocus: s.step === 'focus', isCheck: s.step === 'check', isReflect: s.step === 'reflect', isDone: s.step === 'done',
+      goalText: s.goal, onGoal: (e) => this.setState({ goal: e.target.value }),
+      isPractice: s.method === 'practice',
+      canSpeak: this.hasSpeech(), noSpeech: !this.hasSpeech(),
+      showSummary: s.showSummary, summaryExpanded: s.showSummary ? 'true' : 'false',
+      summaryLabel: s.showSummary ? 'Hide summary' : 'Show summary',
+      speakLabel: s.speaking ? '■ Stop reading' : '▶ Read aloud', speakingPressed: s.speaking ? 'true' : 'false',
+      toggleSpeak: () => { if (this.state.speaking) { this.stopSpeech(); this.setState({ speaking: false }); } else { this.speak(); } },
+      toggleSummary: () => this.setState({ showSummary: !this.state.showSummary }),
+      notes: s.notes.map((t) => ({ text: t })), noNotes: s.notes.length === 0,
+      noteDraft: s.noteDraft, onNote: (e) => this.setState({ noteDraft: e.target.value }),
+      addNote: () => { const t = this.state.noteDraft.trim(); if (!t) return; this.setState({ notes: this.state.notes.concat([t]), noteDraft: '' }); },
+      startFocus: () => this.setState({ step: 'focus', mode: 'focus', running: true, announce: '', offerBreak: false, secondsLeft: this.state.mode === 'focus' && this.state.secondsLeft ? this.state.secondsLeft : this.state.block * 60 }),
+      goCheck: () => { this.stopSpeech(); this.setState({ step: 'check', speaking: false }); },
+      goReflect: () => this.setState({ step: 'reflect' }),
+      finish: () => this.setState({ step: 'done', running: false }),
+      restart: () => this.setState({ step: 'plan', answers: {}, firstTry: {}, explained: {}, showSummary: false, notes: [], rating: 0, focusedSecs: 0, mode: 'focus', secondsLeft: this.state.block * 60, running: false, announce: '', offerBreak: false }),
+      timerTitle: isBreak ? 'BREAK' : 'FOCUS BLOCK',
+      timerCardStyle: 'border: 1px solid ' + (isBreak ? '#C6F115' : '#333333') + '; border-radius: 12px; padding: 22px; background: #0A0A0A; display: flex; flex-direction: column; gap: 14px',
+      clock: String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'),
+      clockAria: (isBreak ? 'Break, ' : 'Focus block, ') + mm + ' minutes ' + ss + ' seconds left',
+      timerState: s.running ? '● RUNNING' : (s.offerBreak ? 'DONE' : 'PAUSED'),
+      timerStateStyle: 'color: ' + (s.running ? '#C6F115' : '#8A8A8A'),
+      timerButton: s.running ? 'Pause' : (s.secondsLeft === total ? 'Start' : 'Resume'),
+      toggleTimer: () => {
+        if (this.state.offerBreak) { this.setState({ offerBreak: false, announce: '', secondsLeft: this.state.block * 60, running: true }); return; }
+        this.setState({ running: !this.state.running });
+      },
+      resetTimer: () => this.setState({ running: false, mode: 'focus', offerBreak: false, announce: '', secondsLeft: this.state.block * 60 }),
+      timerAnnounce: s.announce,
+      offerBreak: s.offerBreak,
+      startBreak: () => this.setState({ mode: 'break', secondsLeft: 300, running: true, offerBreak: false, announce: 'Break started.' }),
+      skipBreak: () => this.setState({ mode: 'focus', secondsLeft: this.state.block * 60, running: false, offerBreak: false, announce: 'Break skipped.' }),
+      progressStyle: 'height: 100%; background: #C6F115; width: ' + pct + '%',
+      methodLabel,
+      focusedLabel: focusedMin + (focusedMin === 1 ? ' minute' : ' minutes'),
+      scoreLabel: firstTryRight + ' of ' + qDefs.length,
+      notesLabel: String(s.notes.length),
+      ratingThanks: s.rating ? 'Thanks. This goes straight to whoever wrote the lesson.' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

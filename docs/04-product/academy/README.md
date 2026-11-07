@@ -19,6 +19,8 @@
 
 > **Updated by doc 11 (2026-11-06):** [11 - Research, positioning and market gaps](11-research-and-positioning.md) is the build spec and overrides older docs where they conflict. Pomodoro/focus timer, method trials, session planning and the journal are in the first release; the handwriting fonts Kalam and Caveat are approved for the Academy; the Academy is free during the pilot.
 
+> **Pilot path (2026-11-07):** the pilot is **Prompt Engineering: From Prompt to Production**, an original Frixel path (see [11 §5a](11-research-and-positioning.md)). PostgreSQL Foundations for Backend Engineers is a **proposed** path. Where older documents name PostgreSQL as the pilot, read this note first.
+
 **Status:** Proposed product specification  
 **Last reviewed:** 2026-11-04  
 **Scope:** Frixel Academy learning experience, assessment, capstone delivery, and platform literacy

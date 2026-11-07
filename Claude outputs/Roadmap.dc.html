@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pilot path roadmap</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000000}
+a{color:#C6F115}a:hover{color:#E2FF7A}
+button{font:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:2px solid #C6F115;outline-offset:2px}
+.fx-skip{position:absolute;left:-9999px;top:8px;z-index:10;background:#C6F115;color:#000000;padding:10px 14px;border-radius:6px;font-weight:600}
+.fx-skip:focus{left:12px}
+</style>
+</helmet>
+<div style="background: #000000; color: #F5F5F5; font-family: Inter, system-ui, sans-serif; min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; position: relative">
+  <a href="#main" class="fx-skip">Skip to roadmap</a>
+  <div style="flex: 1 1 248px; min-width: 0; max-width: 100%">
+    <dc-import name="Sidebar" active="roadmap" layout="auto" hint-size="100%,900px"></dc-import>
+  </div>
+  <div style="flex: 999 1 651px; min-width: 0">
+  <header style="border-bottom: 1px solid #262626">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <span style="font-size: 14px; color: #B5B5B5">Roadmap <span aria-hidden="true" style="color: #6B6B6B">/</span> <span style="color: #F5F5F5">Prompt engineering</span></span>
+      <a href="Session.dc.html" style="background: #C6F115; color: #000000; text-decoration: none; font-weight: 600; padding: 12px 16px; border-radius: 6px; font-size: 14px">Continue lesson 2.1</a>
+    </div>
+  </header>
+
+  <main id="main" style="max-width: 1280px; margin: 0 auto; padding: 32px 20px 64px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 10px; max-width: 620px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.12em; color: #8A8A8A">PILOT PATH</div>
+        <h1 style="margin: 0; font-size: 36px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600">Prompt engineering, <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: #C6F115">the whole map.</span></h1>
+        <p style="margin: 0; color: #B5B5B5; font-size: 15px; line-height: 1.6">Six modules around one idea, then a capstone. Select a module to see its lessons. Sample progress for a learner on module 02.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-end">
+        <div role="group" aria-label="View" style="display: inline-flex; border: 1px solid #6B6B6B; border-radius: 8px; padding: 3px; gap: 3px">
+          <button type="button" onClick="{{ showMap }}" aria-pressed="{{ mapPressed }}" style="{{ mapBtnStyle }}">Map</button>
+          <button type="button" onClick="{{ showList }}" aria-pressed="{{ listPressed }}" style="{{ listBtnStyle }}">List</button>
+        </div>
+        <ul aria-label="Legend" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #B5B5B5">
+          <li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #C6F115"></span>Done</li>
+          <li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; border: 2px solid #C6F115; box-sizing: border-box"></span>You are here</li>
+          <li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #8A8A8A; box-sizing: border-box"></span>Not started</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- MAP VIEW -->
+    <sc-if value="{{ isMap }}" hint-placeholder-val="{{ true }}">
+      <div style="overflow-x: auto; border: 1px solid #262626; border-radius: 12px; background: #050505; background-image: radial-gradient(#1A1A1A 1px, transparent 1px); background-size: 24px 24px">
+        <div style="position: relative; width: 1120px; height: 740px; margin: 0 auto">
+          <div aria-hidden="true" style="position: absolute; left: 400px; top: 379px; width: 40px; height: 2px; background: #C6F115"></div>
+          <div aria-hidden="true" style="position: absolute; left: 680px; top: 379px; width: 40px; height: 2px; background: #6B6B6B"></div>
+          <div aria-hidden="true" style="position: absolute; left: 399px; top: 115px; width: 2px; height: 530px; background: #C6F115"></div>
+          <div aria-hidden="true" style="position: absolute; left: 719px; top: 115px; width: 2px; height: 530px; background: #6B6B6B"></div>
+          <div aria-hidden="true" style="position: absolute; left: 380px; top: 114px; width: 20px; height: 2px; background: #C6F115"></div>
+          <div aria-hidden="true" style="position: absolute; left: 380px; top: 379px; width: 20px; height: 2px; background: #C6F115"></div>
+          <div aria-hidden="true" style="position: absolute; left: 380px; top: 644px; width: 20px; height: 2px; background: #C6F115"></div>
+          <div aria-hidden="true" style="position: absolute; left: 720px; top: 114px; width: 20px; height: 2px; background: #6B6B6B"></div>
+          <div aria-hidden="true" style="position: absolute; left: 720px; top: 379px; width: 20px; height: 2px; background: #6B6B6B"></div>
+          <div aria-hidden="true" style="position: absolute; left: 720px; top: 644px; width: 20px; height: 2px; background: #6B6B6B"></div>
+          <div aria-hidden="true" style="position: absolute; left: 559px; top: 430px; width: 2px; height: 130px; background: repeating-linear-gradient(to bottom, #8A8A8A 0, #8A8A8A 6px, transparent 6px, transparent 12px)"></div>
+
+          <div style="position: absolute; left: 440px; top: 330px; width: 240px; height: 100px; box-sizing: border-box; border: 1.5px solid #F5F5F5; border-radius: 12px; background: #000000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center">
+            <span style="font-family: Caveat, cursive; font-size: 30px; font-weight: 700; line-height: 1">Prompt engineering</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #B5B5B5">prompts you can test and ship</span>
+          </div>
+
+          <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="7">
+            <button type="button" onClick="{{ n.select }}" aria-pressed="{{ n.pressed }}" aria-controls="module-detail" style="{{ n.mapStyle }}">
+              <span style="display: flex; justify-content: space-between; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px"><span style="color: #8A8A8A">{{ n.code }}</span><span style="{{ n.statusStyle }}">{{ n.statusLabel }}</span></span>
+              <span style="font-weight: 600; font-size: 15px; text-align: left; color: #F5F5F5">{{ n.name }}</span>
+              <span style="font-size: 12px; color: #B5B5B5; text-align: left">{{ n.topics }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: #8A8A8A">On narrow screens the map scrolls sideways; the List view is easier on a phone.</div>
+    </sc-if>
+
+    <!-- LIST VIEW -->
+    <sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="7">
+          <li>
+            <button type="button" onClick="{{ n.select }}" aria-pressed="{{ n.pressed }}" aria-controls="module-detail" style="{{ n.listStyle }}">
+              <span style="{{ n.dotStyle }}" aria-hidden="true"></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A8A8A">{{ n.code }} · {{ n.statusLabel }}</span>
+                <span style="font-weight: 600; font-size: 15px; color: #F5F5F5">{{ n.name }}</span>
+                <span style="font-size: 12px; color: #B5B5B5">{{ n.topics }}</span>
+              </span>
+            </button>
+          </li>
+        </sc-for>
+      </ol>
+    </sc-if>
+
+    <!-- DETAIL -->
+    <section id="module-detail" aria-live="polite" aria-labelledby="detail-h" style="border: 1px solid #333333; border-radius: 12px; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px">
+      <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; color: #8A8A8A">{{ sel.code }} · {{ sel.statusLabel }}</span>
+        <h2 id="detail-h" style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">{{ sel.name }}</h2>
+        <p style="margin: 0; font-size: 14px; color: #B5B5B5; line-height: 1.6">{{ sel.blurb }}</p>
+        <sc-if value="{{ sel.isCurrent }}" hint-placeholder-val="{{ true }}">
+          <div><a href="Session.dc.html" style="display: inline-block; background: #C6F115; color: #000000; text-decoration: none; font-weight: 600; padding: 12px 18px; border-radius: 6px">Continue lesson 2.1</a></div>
+        </sc-if>
+        <sc-if value="{{ sel.isLocked }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size: 13px; color: #B5B5B5">{{ sel.unlock }}</div>
+        </sc-if>
+      </div>
+      <ol style="flex: 2 1 340px; min-width: 0; list-style: none; margin: 0; padding: 0; border-top: 1px solid #262626">
+        <sc-for list="{{ sel.lessons }}" as="l" hint-placeholder-count="4">
+          <li style="display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #262626">
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A8A8A; width: 32px">{{ l.code }}</span>
+            <span style="{{ l.titleStyle }}">{{ l.title }}</span>
+            <span style="{{ l.stateStyle }}">{{ l.state }}</span>
+          </li>
+        </sc-for>
+      </ol>
+    </section>
+  </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'map', selected: 'm02' };
+  }
+  componentDidMount() {
+    try { if (window.matchMedia('(max-width: 900px)').matches) this.setState({ view: 'list' }); } catch (e) {}
+  }
+  renderVals() {
+    const s = this.state;
+    const mods = [
+      { id: 'm00', code: 'MODULE 00', name: 'Setup: your workbench', status: 'done', x: 80, y: 40,
+        topics: 'API playground · keys out of code · notebook', blurb: 'Everything you need before lesson 1.1, for people who have never used an API playground or a terminal.',
+        lessons: [['0.1', 'Open an API playground', 'done'], ['0.2', 'Keys in environment variables', 'done'], ['0.3', 'Your prompt notebook', 'done']] },
+      { id: 'm01', code: 'MODULE 01', name: 'How a model reads a prompt', status: 'done', x: 80, y: 305,
+        topics: 'tokens · context window · position', blurb: 'What the model actually receives, and why length, order and wording change the answer.',
+        lessons: [['1.1', 'Text in, text out', 'done'], ['1.2', 'Tokens, and why Swahili often needs more', 'done'], ['1.3', 'The context window is not memory', 'done'], ['1.4', 'Order and position', 'done']] },
+      { id: 'm02', code: 'MODULE 02', name: 'Instructions and structure', status: 'current', x: 80, y: 570,
+        topics: 'testable instructions · roles · delimiters', blurb: 'Writing instructions a model can’t misread, and keeping your instructions apart from the data you pass in.',
+        lessons: [['2.1', 'Instructions a model can’t misread', 'current'], ['2.2', 'Roles and system prompts', 'todo'], ['2.3', 'Delimiters and untrusted input', 'todo'], ['2.4', 'Module check', 'todo']] },
+      { id: 'm03', code: 'MODULE 03', name: 'Examples, reasoning and output', status: 'todo', x: 740, y: 40,
+        topics: 'few-shot · step-by-step · JSON', blurb: 'Showing instead of telling, asking for reasoning when it helps, and getting output your code can validate.',
+        lessons: [['3.1', 'Few-shot examples', 'todo'], ['3.2', 'When to ask for step-by-step reasoning', 'todo'], ['3.3', 'JSON output your code validates', 'todo'], ['3.4', 'Module check', 'todo']] },
+      { id: 'm04', code: 'MODULE 04', name: 'Evaluating prompts', status: 'locked', x: 740, y: 305,
+        topics: 'test sets · pass criteria · A/B', blurb: 'Treat prompts like code: a test set, a pass bar, and an honest comparison before you switch versions.',
+        lessons: [['4.1', 'Building a test set', 'todo'], ['4.2', 'Pass criteria you can measure', 'todo'], ['4.3', 'Comparing two prompt versions', 'todo'], ['4.4', 'Module check', 'todo']] },
+      { id: 'm05', code: 'MODULE 05', name: 'Prompts in production', status: 'locked', x: 740, y: 570,
+        topics: 'versioning · injection · personal data · cost', blurb: 'What changes when real users and real data are involved.',
+        lessons: [['5.1', 'Versioning prompts', 'todo'], ['5.2', 'Prompt injection and output checks', 'todo'], ['5.3', 'Personal data and Kenya’s Data Protection Act', 'todo'], ['5.4', 'Cost and latency', 'todo']] },
+      { id: 'cap', code: 'CAPSTONE', name: 'Support-desk assistant', status: 'locked', x: 430, y: 560, w: 260, h: 130,
+        topics: 'fictional Nakuru SACCO help desk', blurb: 'Design, test and document the prompts for a fictional SACCO’s member help desk. A Frixel engineer reviews your work.',
+        lessons: [['C.1', 'Read the brief', 'todo'], ['C.2', 'Write and test the prompts', 'todo'], ['C.3', 'Write it up for review', 'todo']] }
+    ];
+    const statusLabel = { done: '✓ DONE', current: '● YOU ARE HERE', todo: 'UP NEXT', locked: 'LOCKED' };
+    const nodes = mods.map((m, i) => {
+      const sel = s.selected === m.id;
+      const border = m.status === 'current' ? '2px solid #C6F115' : m.status === 'done' ? '1px solid #5E7418' : m.id === 'cap' ? '1px dashed #8A8A8A' : '1px solid #444444';
+      const bg = m.status === 'current' ? '#0E1206' : '#0A0A0A';
+      const ring = sel ? '; box-shadow: 0 0 0 3px #000000, 0 0 0 5px #F5F5F5' : '';
+      return {
+        code: m.code, name: m.name, topics: m.topics, statusLabel: statusLabel[m.status],
+        pressed: sel ? 'true' : 'false',
+        select: () => this.setState({ selected: m.id }),
+        statusStyle: 'color: ' + (m.status === 'done' || m.status === 'current' ? '#C6F115' : '#8A8A8A'),
+        mapStyle: 'position: absolute; left: ' + m.x + 'px; top: ' + m.y + 'px; width: ' + (m.w || 300) + 'px; height: ' + (m.h || 150) + 'px; box-sizing: border-box; border: ' + border + '; border-radius: 12px; background: ' + bg + '; padding: 16px; display: flex; flex-direction: column; gap: 8px; justify-content: flex-start' + ring,
+        listStyle: 'width: 100%; display: flex; gap: 14px; align-items: center; border: ' + border + '; border-radius: 12px; background: ' + bg + '; padding: 14px 16px; min-height: 44px' + ring,
+        dotStyle: 'flex: none; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; ' + (m.status === 'done' ? 'background: #C6F115' : m.status === 'current' ? 'border: 2px solid #C6F115' : 'border: 1.5px solid #8A8A8A')
+      };
+    });
+    const m = mods.find((x) => x.id === s.selected) || mods[2];
+    const sel = {
+      code: m.code, name: m.name, blurb: m.blurb, statusLabel: statusLabel[m.status],
+      isCurrent: m.status === 'current', isLocked: m.status === 'locked' || m.status === 'todo',
+      unlock: m.id === 'm03' ? 'Opens when you finish module 02.' : m.id === 'cap' ? 'Opens when you finish module 05.' : 'Opens when you finish the module before it.',
+      lessons: m.lessons.map((l) => ({
+        code: l[0], title: l[1],
+        state: l[2] === 'done' ? '✓ done' : l[2] === 'current' ? '● now' : '',
+        titleStyle: 'flex: 1; font-size: 14px; color: ' + (l[2] === 'current' ? '#F5F5F5' : l[2] === 'done' ? '#B5B5B5' : '#D4D4D4') + (l[2] === 'current' ? '; font-weight: 600' : ''),
+        stateStyle: 'font-family: \'JetBrains Mono\', monospace; font-size: 11px; color: ' + (l[2] === 'todo' ? '#8A8A8A' : '#C6F115')
+      }))
+    };
+    const segOn = 'border: 0; border-radius: 6px; padding: 0 16px; min-height: 40px; font-size: 13px; font-weight: 600; background: #F5F5F5; color: #000000';
+    const segOff = 'border: 0; border-radius: 6px; padding: 0 16px; min-height: 40px; font-size: 13px; font-weight: 500; background: transparent; color: #D4D4D4';
+    return {
+      nodes, sel,
+      isMap: s.view === 'map', isList: s.view === 'list',
+      mapPressed: s.view === 'map' ? 'true' : 'false', listPressed: s.view === 'list' ? 'true' : 'false',
+      mapBtnStyle: s.view === 'map' ? segOn : segOff, listBtnStyle: s.view === 'list' ? segOn : segOff,
+      showMap: () => this.setState({ view: 'map' }), showList: () => this.setState({ view: 'list' })
+    };
+  }
+}
+</script>
+</body>
+</html>

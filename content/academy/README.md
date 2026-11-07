@@ -92,6 +92,8 @@ Every question needs a `hint`; every **wrong option** needs `why` (the misconcep
 
 **Pricing:** the Academy is free during the pilot. Content must not mention prices, payments or plans.
 
+**Tables in lessons** (2026-11-07): worked prompt comparisons are plain Markdown tables headed `Before | After | Why it's better`. Lessons that cite facts end with a **Sources** section (official documentation only).
+
 ## Heading text becomes the id `heading-text`
 
 Body in Markdown.

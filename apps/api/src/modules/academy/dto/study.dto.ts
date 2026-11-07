@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 const LEVELS = ['new_to_tech', 'some_experience', 'working_developer'] as const;
 
@@ -57,6 +57,7 @@ export class DeleteQueryDto {
 }
 
 export class ReviewResultDto { @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) optionIds!: string[]; }
+export class ReviewRetryDto { @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) optionIds!: string[]; @IsOptional() @IsBoolean() showAnswer?: boolean; }
 export class TwigDto {
   @IsUUID() lessonId!: string;
   @IsString() @MaxLength(140) text!: string;
@@ -64,4 +65,12 @@ export class TwigDto {
 export class SetupStepDto {
   @IsString() @Matches(/^[a-z0-9][a-z0-9-]{0,59}$/) stepKey!: string;
   @IsBoolean() done!: boolean;
+}
+
+export class NoteDto { @IsString() @MinLength(1) @MaxLength(280) text!: string; }
+export class ClarityDto { @IsInt() @Min(1) @Max(5) rating!: number; }
+export class FeedbackDto {
+  @IsString() @MinLength(1) @MaxLength(2000) text!: string;
+  /** The learner-app path the card was used on: printable ASCII, no spaces, starts with "/". */
+  @IsOptional() @IsString() @Matches(/^\/[\x21-\x7E]{0,199}$/) page?: string;
 }

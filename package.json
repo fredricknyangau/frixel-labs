@@ -1,5 +1,8 @@
 {
   "name": "frixel-labs",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"]
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

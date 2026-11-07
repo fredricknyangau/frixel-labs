@@ -136,6 +136,8 @@ The roadmap should show both learning progression and project milestones. Do not
 
 ### First recommended pilot path
 
+> **Updated 2026-11-07:** the pilot is now **Prompt Engineering: From Prompt to Production** (see [11 §5a](11-research-and-positioning.md)). PostgreSQL Foundations for Backend Engineers, described below, is a **proposed** path and stays in the repository.
+
 A strong initial technical pilot is **PostgreSQL Foundations for Backend Engineers**. It should progress from relational thinking and data modelling through SQL, joins, aggregation, constraints, transactions, indexes, query execution, query-plan interpretation, and database integration with an API. Its capstone component should require learners to design and operate a database-backed application and explain its data model and query decisions.
 
 This is a proposed pilot, not a locked curriculum commitment. Validate demand, learner prerequisites, and authoring capacity before publishing it.

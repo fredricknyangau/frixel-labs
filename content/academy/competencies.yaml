@@ -1,5 +1,4 @@
-# Competencies for the PostgreSQL pilot path (doc 11 G3). Each maps to one real engineering task.
-# Lessons reference these by slug in their front matter (`competencies:`), with the outcomes each one covers.
+# Competencies for the Academy paths. Each maps to one real engineering task. Lessons reference them by slug (`competencies:`) with the outcomes each covers.
 competencies:
   - slug: design-table-keys
     title: Give every record a reliable identity
@@ -25,3 +24,60 @@ competencies:
   - slug: disclose-ai-use
     title: Disclose how AI was used
     job_task: Record in a pull request or decision record which AI tools were used, for what, and what you verified.
+  # Prompt Engineering path (2026-11-07). The first seven are used by written lessons (modules 1 and 2).
+  - slug: explain-model-limits
+    title: Explain why AI output varies and can be wrong
+    job_task: Explain to a product owner why an AI feature can give different or wrong answers, and which checks must exist before it ships.
+  - slug: budget-context
+    title: Budget the context window
+    job_task: Decide whether a task's instructions, data and reply fit in a model's context window, and trim, split or summarise on purpose when they do not.
+  - slug: control-variation
+    title: Decide how much variation a feature can tolerate
+    job_task: Classify each output of an AI feature as exact, same-meaning or open, and set the prompt and settings so each is repeatable enough to test.
+  - slug: recognise-fabrication
+    title: Prevent and detect invented answers
+    job_task: Write a prompt that answers only from a supplied source and returns a fixed reply when the source lacks the answer, and show it with questions the source cannot answer.
+  - slug: write-prompt-spec
+    title: Write a prompt specification
+    job_task: Write a prompt specification another engineer can run and get the same behaviour.
+  - slug: use-examples-delimiters
+    title: Use examples and delimiters
+    job_task: Add varied few-shot examples and delimiters to a prompt so the output follows the required pattern and untrusted text is kept apart from instructions.
+  - slug: iterate-with-evidence
+    title: Iterate on a prompt with evidence
+    job_task: Change one thing at a time, compare versions on a fixed input set and keep a versioned notebook entry for each change.
+  # Proposed (modules 3 to 8, not yet used by any lesson).
+  - slug: structured-output
+    title: Get reliable structured output
+    job_task: Make a feature return JSON that matches a schema, validate it in code, and retry or fail safely when it does not.
+  - slug: build-evaluation-set
+    title: Build an evaluation set
+    job_task: Build a 20-case evaluation set with expected outputs and a rubric, and report pass rates for each prompt version.
+  - slug: ground-answers
+    title: Ground answers in your own data
+    job_task: Make an assistant answer only from supplied documents, cite the passage, and say it does not know when the documents do not answer.
+  - slug: decide-agent-permissions
+    title: Decide what an agent may do without approval
+    job_task: Decide which tool actions an agent may take on its own, which need human approval, and what stops it from running away.
+  - slug: resist-prompt-injection
+    title: Show a prompt resists injection
+    job_task: Show a prompt resists a known injection attack, with the attack text, the result and the fix recorded as a test.
+  - slug: review-privacy-dpa
+    title: Review personal-data handling against the Data Protection Act
+    job_task: Review an AI feature's use of personal data against Kenya's Data Protection Act, 2019, and record what is collected, why, and what is not sent to the model.
+  - slug: operate-ai-feature
+    title: Operate an AI feature
+    job_task: Estimate cost and latency, monitor the feature without logging personal data, and run an incident response when it gives a harmful or wrong answer.
+  # Prompt Engineering pilot course (hand-off v3, 2026-11-07). Used by the lesson stubs and lesson 2.1.
+  - slug: set-up-prompt-workbench
+    title: Set up a prompt workbench
+    job_task: Open an API playground, keep an API key out of source code, and keep a notebook of every prompt tried with its result.
+  - slug: place-text-in-long-prompts
+    title: Place instructions and source text in long prompts
+    job_task: Arrange the task and a long source document in a prompt so the task is not missed, and check the result on a few cases.
+  - slug: write-checkable-instructions
+    title: Write instructions you can check
+    job_task: Rewrite a vague instruction as a contract (length, format, audience) and write a check, by hand or in code, for the output.
+  - slug: choose-reasoning-style
+    title: Decide when to ask for step-by-step reasoning
+    job_task: Decide for a given task whether asking for step-by-step reasoning improves the result enough to justify the extra length, and test it.

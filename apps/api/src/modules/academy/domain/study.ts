@@ -62,3 +62,29 @@ export function median(values: number[]): number | null {
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
+
+/**
+ * Short display code such as "2.1" (module number . lesson number). The module number comes from a numeric
+ * prefix of the module slug ("02-instructions" => 2); a module without one has no code (the UI shows no badge).
+ */
+export function lessonCode(moduleSlug: string, lessonIndex: number): string | null {
+  const m = /^(\d{1,2})(?:-|$)/.exec(moduleSlug);
+  if (!m || lessonIndex < 0) return null;
+  return `${Number(m[1])}.${lessonIndex + 1}`;
+}
+
+// ---- Dashboard figures (S2) -------------------------------------------------
+/** Minutes per weekday (Mon..Sun, UTC) from completed focus blocks. A block counts on the day it was completed. */
+export function minutesByWeekday(blocks: { startedAt: Date; completedAt: Date; pausedTotalMs: number }[], weekStart: Date): number[] {
+  const out = [0, 0, 0, 0, 0, 0, 0];
+  for (const b of blocks) {
+    const day = Math.floor((b.completedAt.getTime() - weekStart.getTime()) / DAY_MS);
+    if (day < 0 || day > 6) continue;
+    const ms = Math.max(0, b.completedAt.getTime() - b.startedAt.getTime() - b.pausedTotalMs);
+    out[day]! += ms / 60_000;
+  }
+  return out.map((m) => Math.round(m));
+}
+
+/** "Too early to call" until a method has been used in at least this many sessions. */
+export const MIN_SESSIONS_TO_COMPARE = 2;

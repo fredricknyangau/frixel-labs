@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../core/database/prisma.service.js';
 import { AppError } from '../../../../core/errors/app-error.js';
+import { lessonCode } from '../../domain/study.js';
 import { asStrings, LearnerContextService } from '../learner-context.service.js';
 import { LearnerRepository } from '../../repositories/learner.repository.js';
 
@@ -43,7 +44,7 @@ export class MapService {
             const ver = f.lesson.versions[0];
             const reqs = ctx.outline.find((o) => o.id === f.lesson.id)?.requires ?? [];
             return {
-              id: f.lesson.id, slug: f.lesson.slug, title: f.lesson.title, moduleTitle: f.module.title, state, isNext,
+              id: f.lesson.id, slug: f.lesson.slug, title: f.lesson.title, moduleTitle: f.module.title, moduleSlug: f.module.slug, moduleSummary: f.module.summary, code: lessonCode(f.module.slug, f.module.lessons.findIndex((x) => x.id === f.lesson.id)), state, isNext,
               estimatedMinutes: f.lesson.estimatedMinutes, outcomes: asStrings(ver?.outcomes),
               requires: reqs.map((r) => ({ id: r, title: ctx.flat.find((x) => x.lesson.id === r)?.lesson.title ?? '' })),
               capstoneMilestones: asStrings(ver?.projectMilestones),
