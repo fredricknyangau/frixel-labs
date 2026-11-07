@@ -36,9 +36,22 @@ describe('real pilot content (content/academy)', () => {
     expect(missing).toEqual([]);
   });
 
+  // Hand-off v3 (2026-11-07): the prompt-engineering-pilot course is a map of draft STUBS (outline only, marked with a
+  // "Draft stub" warning) plus lesson 2.1, whose two end-of-lesson questions come from the approved Session board and are
+  // single_choice. Everything else keeps the full rule below.
+  const isStub = (body: string) => /^::: warning Draft stub/m.test(body);
+  const BOARD_LESSONS = new Set(['instructions-a-model-cant-misread']);
+
   it('every pilot lesson has a debug_scenario, an explain_why, a margin note and a retrieval block per concept section', async () => {
     const content = await publisher.validate(REAL);
     for (const course of content.courses.values()) for (const lesson of course.lessons.values()) {
+      if (isStub(lesson.body)) continue;
+      if (BOARD_LESSONS.has(lesson.frontMatter.slug)) {
+        expect(lesson.frontMatter.quiz?.questions, lesson.file).toHaveLength(2);
+        expect(lesson.body, lesson.file).toMatch(/^::: margin/m);
+        for (const section of lesson.body.split(/^## /m).slice(1)) expect(section, `${lesson.file}: "${section.split('\n')[0]}" has no retrieval`).toMatch(/^::: retrieval/m);
+        continue;
+      }
       const types = (lesson.frontMatter.quiz?.questions ?? []).map((q) => q.type);
       expect(types, lesson.file).toContain('debug_scenario');
       expect(types, lesson.file).toContain('explain_why');
@@ -70,6 +83,18 @@ describe('real pilot content (content/academy)', () => {
     // M-Pesa is allowed as an everyday example (2026-11-07, Prompt Engineering path); prices and payments are not.
     const all = JSON.stringify([...content.courses.values()].map((c) => [c.definition, [...c.lessons.values()].map((l) => [l.frontMatter, l.body])])) + JSON.stringify([...content.capstones.values()]);
     expect(all).not.toMatch(/\b(price|pricing|paywall|premium|subscription|KES|USD)\b/i);
+  });
+
+  it('keeps the prompt-engineering-pilot map complete: modules 00-05, 23 lessons, stubs say so, only 2.1 is written', async () => {
+    const content = await publisher.validate(REAL);
+    const course = content.courses.get('prompt-engineering-pilot')!;
+    expect(course.definition.modules.map((m) => m.slug.slice(0, 2))).toEqual(['00', '01', '02', '03', '04', '05']);
+    expect(course.lessons.size).toBe(23);
+    const written = [...course.lessons.values()].filter((l) => !isStub(l.body)).map((l) => l.frontMatter.slug);
+    expect(written).toEqual(['instructions-a-model-cant-misread']);
+    for (const l of course.lessons.values()) expect(l.frontMatter.review_status).toBe('draft');
+    const path = content.paths.find((p) => p.slug === 'prompt-engineering')!;
+    expect(path.courses[0]!.slug).toBe('prompt-engineering-pilot'); // the default pilot path starts with the map
   });
 
   it('proposes depth modules with outcomes only', async () => {

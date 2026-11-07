@@ -1,0 +1,69 @@
+slug: prompt-engineering-pilot
+title: "Prompt engineering: prompts you can test and ship"
+summary: >-
+  The pilot path as a map of six modules: setup, how a model reads a prompt,
+  instructions and structure, examples and output, evaluating prompts, and
+  prompts in production. Lesson 2.1 is written; every other lesson is a draft
+  stub waiting to be written. Vendor-neutral: it names no product.
+outcomes:
+  - Write an instruction whose output you can check against it
+  - Keep instructions apart from the data you pass in
+  - Test a prompt against a set of cases before you ship it
+prerequisites_text:
+  - A modern web browser
+  - Module 00 sets up everything else from zero
+status: published
+status_label: Pilot (draft, under review)
+owner: Fred
+reviewer: pending
+review_status: draft
+self_enrol: false
+capstone_supports: [discovery, requirements, design, development, verification, release, operations, evaluation]
+modules:
+  - slug: 00-setup-your-workbench
+    title: "Setup: your workbench"
+    summary: "Everything you need before lesson 1.1, for people who have never used an API playground or a terminal."
+    lessons:
+      - open-an-api-playground
+      - keys-in-environment-variables
+      - your-prompt-notebook
+  - slug: 01-how-a-model-reads-a-prompt
+    title: "How a model reads a prompt"
+    summary: "What the model actually receives, and why length, order and wording change the answer."
+    lessons:
+      - text-in-text-out
+      - tokens-and-why-swahili-often-needs-more
+      - the-context-window-is-not-memory
+      - order-and-position
+  - slug: 02-instructions-and-structure
+    title: "Instructions and structure"
+    summary: "Writing instructions a model can’t misread, and keeping your instructions apart from the data you pass in."
+    lessons:
+      - instructions-a-model-cant-misread
+      - roles-and-system-prompts
+      - delimiters-and-untrusted-input
+      - module-02-check
+  - slug: 03-examples-reasoning-and-output
+    title: "Examples, reasoning and output"
+    summary: "Showing instead of telling, asking for reasoning when it helps, and getting output your code can validate."
+    lessons:
+      - few-shot-examples
+      - when-to-ask-for-step-by-step-reasoning
+      - json-output-your-code-validates
+      - module-03-check
+  - slug: 04-evaluating-prompts
+    title: "Evaluating prompts"
+    summary: "Treat prompts like code: a test set, a pass bar, and an honest comparison before you switch versions."
+    lessons:
+      - building-a-test-set
+      - pass-criteria-you-can-measure
+      - comparing-two-prompt-versions
+      - module-04-check
+  - slug: 05-prompts-in-production
+    title: "Prompts in production"
+    summary: "What changes when real users and real data are involved."
+    lessons:
+      - versioning-prompts
+      - prompt-injection-and-output-checks
+      - personal-data-and-kenyas-data-protection-act
+      - cost-and-latency

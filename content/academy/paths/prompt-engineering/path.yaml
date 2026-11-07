@@ -16,7 +16,9 @@ owner: Fred
 reviewer: pending
 review_status: draft
 courses:
+  - slug: prompt-engineering-pilot
   - slug: prompt-engineering
+    optional: true
 proposed_modules:
   - title: "Reliable, structured output"
     outcomes:

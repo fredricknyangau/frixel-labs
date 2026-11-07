@@ -68,3 +68,16 @@ competencies:
   - slug: operate-ai-feature
     title: Operate an AI feature
     job_task: Estimate cost and latency, monitor the feature without logging personal data, and run an incident response when it gives a harmful or wrong answer.
+  # Prompt Engineering pilot course (hand-off v3, 2026-11-07). Used by the lesson stubs and lesson 2.1.
+  - slug: set-up-prompt-workbench
+    title: Set up a prompt workbench
+    job_task: Open an API playground, keep an API key out of source code, and keep a notebook of every prompt tried with its result.
+  - slug: place-text-in-long-prompts
+    title: Place instructions and source text in long prompts
+    job_task: Arrange the task and a long source document in a prompt so the task is not missed, and check the result on a few cases.
+  - slug: write-checkable-instructions
+    title: Write instructions you can check
+    job_task: Rewrite a vague instruction as a contract (length, format, audience) and write a check, by hand or in code, for the output.
+  - slug: choose-reasoning-style
+    title: Decide when to ask for step-by-step reasoning
+    job_task: Decide for a given task whether asking for step-by-step reasoning improves the result enough to justify the extra length, and test it.
