@@ -1,188 +1,173 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { Button } from "@/components/ui/button";
-import { Container } from "@/components/ui/container";
-import { Reveal } from "@/components/shared/motion/reveal";
-import { CircledNumber, Highlight, MarginNote, NotebookPanel, StepArrow } from "@/components/notebook";
 import { academyHref } from "@/config/hosts";
-import { FeedbackDemo } from "@/features/academy-site/feedback-demo";
-import { feedbackFor } from "@/features/academy-site/demo-feedback";
-import { NbSection } from "@/features/academy-site/nb-section";
-import { DIFFERENTIATORS, HERO, LOOP, PILOT, SEGMENTS, STAGES, STATUS_STRIP } from "@/features/academy-site/content";
-import { QuestionFeedback } from "@/features/learn/feedback-card";
-import { PathRoadmap } from "@/features/learn/roadmap/path-roadmap";
-import { StateBadge } from "@/features/learn/state-badge";
+import { AccessRequestForm } from "@/features/study/access-request-form";
 import { apiGet } from "@/lib/api";
 import { academyMetadata } from "@/lib/metadata";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 export const dynamic = "force-dynamic"; // reads the live catalogue
 
-type PathList = { items: { slug: string; title: string }[] };
-type PathDetail = { slug: string; title: string; outcome: string; courses: { slug: string; title: string }[] };
-type Course = { slug: string; title: string; syllabus: { slug: string; title: string; summary: string; lessons: { slug: string; title: string; estimatedMinutes: number; outcomes: string[]; requires: string[] }[] }[] };
-
 export const metadata = {
-  ...academyMetadata({ path: "/", title: "Frixel Academy", description: "Frixel Academy is a practical engineering learning environment: learn how to think, build, debug, and engineer. Pilot, by invitation." }),
-  title: { absolute: "Frixel Academy: learn how to think, build, debug, and engineer" },
+  ...academyMetadata({ path: "/", title: "Frixel Academy", description: "A free pilot: learn prompt engineering the way engineers learn, one focused session at a time." }),
+  title: { absolute: "Frixel Academy: learn prompt engineering, one focused session at a time" },
 };
 
-// Sources: docs/04-product/academy 00 §1/§3/§4/§10, 01 §3/§10, 02 §2/§10, 03 §10, 09 §2/§3.
+type PathDetail = { courses: { slug: string; title: string }[] };
+type Course = { syllabus: { slug: string; title: string; summary: string }[] };
+
+const mono = "font-mono text-xs tracking-[0.12em]";
+const wrap = "mx-auto w-full max-w-[1200px] px-6";
+const hand = { fontFamily: "var(--font-caveat), cursive" } as const;
+const LOOP = [
+  ["1 / PLAN", "Set one goal", "Pick the lesson, the block length and how you'll study it today: read and annotate, listen with read-aloud, or try the exercise first."],
+  ["2 / FOCUS", "Work in a timed block", "A Pomodoro timer runs beside the lesson. Read aloud, write in the margin, open the three-line summary when you need it."],
+  ["3 / CHECK", "Answer before you're told", "End-of-lesson questions. A wrong answer gets a hint first, so you get a second attempt before the explanation."],
+  ["4 / REFLECT", "Write the journal line", "What clicked, what's still fuzzy, what the next session starts with. The next plan step opens with it."],
+] as const;
+const TOOLS = [
+  ["Read aloud", "Listen to any lesson. It uses your browser's built-in voice, so it works with earphones.", true],
+  ["Lesson summaries", "Three short lines per lesson, written by us, for review before a quiz.", true],
+  ["Hint-first answers", "A wrong answer earns a nudge, not the solution. Scoring happens on the server.", true],
+  ["Learning-method trial", "Try reading, listening and practice-first across sessions, then compare your own quiz results.", true],
+  ["Roadmap", "See where a lesson sits in the whole path, and what it unlocks next.", true],
+  ["Review queue", "Questions you miss come back a couple of days later, so they stick instead of fading.", true],
+  ["Margin notes", "Write notes beside the lesson in your own words. They stay with the lesson.", true],
+  ["AI study partner", "Ask questions about the lesson you're on. Not in the pilot yet; we'll add it once we can evaluate its answers.", false],
+] as const;
+const FAQ = [
+  ["Is it really free?", "Yes, during the pilot. We don't ask for payment details, and nothing renews into a paid plan."],
+  ["Do I need to know how to code?", "No. Module 00 sets up your workbench from zero. Later modules use a little JSON and a test set; we teach both when you get there."],
+  ["Can I study on my phone?", "Yes. Every session works on a phone, and read aloud lets you listen with earphones. Some exercises are easier on a laptop."],
+  ["How much time does it take?", "You work in 25- or 50-minute sessions and set your own weekly goal. You go at your own pace."],
+  ["Is there an AI tutor?", "Not yet. An AI study partner is planned, but we won't add it until we can test that its answers are right."],
+] as const;
+
+/** Landing page (Main board). Module list comes from the live catalogue; everything else is copy. */
 export default async function AcademyPage() {
   const signedIn = (await cookies()).has(SESSION_COOKIE);
-  const paths = await apiGet<PathList>("/catalogue/paths?limit=1");
-  const pathSlug = paths.ok ? paths.data.items[0]?.slug : undefined;
-  const path = pathSlug ? await apiGet<PathDetail>(`/catalogue/paths/${pathSlug}`) : null;
-  const courseSlug = path?.ok ? path.data.courses[0]?.slug : undefined;
+  const path = await apiGet<PathDetail>("/catalogue/paths/prompt-engineering");
+  const courseSlug = path.ok ? path.data.courses[0]?.slug : undefined;
   const course = courseSlug ? await apiGet<Course>(`/catalogue/courses/${courseSlug}`) : null;
-  const pathHref = pathSlug ? academyHref(`/paths/${pathSlug}`) : academyHref("/#pilot-path");
-  const lessons = course?.ok ? course.data.syllabus.flatMap((m) => m.lessons) : [];
-  const q = PILOT.question;
-  const sample = feedbackFor("a", false);
+  const modules = course?.ok ? course.data.syllabus : [];
+  const cta = "inline-flex min-h-12 items-center rounded-md bg-accent px-[22px] py-3.5 font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
   return (
     <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-      {/* 1. Hero */}
-      <header className="border-b border-border/60">
-        <Container ruled>
-          <div className="px-4 py-12 sm:px-6 md:py-16 lg:px-10 lg:py-20">
-            <p role="note" className="inline-flex items-center gap-2 rounded-full border border-border bg-white/[0.02] px-3 py-1 font-mono text-xs text-text-secondary">
-              <span aria-hidden className="size-1.5 rounded-full bg-accent" />{STATUS_STRIP}
-            </p>
-            <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
-              <Reveal onPageLoad>
-                <h1 className="max-w-2xl text-h2 font-medium text-balance">
-                  {HERO.title}{" "}
-                  <span className="font-serif font-normal italic tracking-[-0.01em]"><Highlight>{HERO.serif}</Highlight></span>
-                </h1>
-                <p className="mt-8 max-w-xl text-lead text-text-secondary text-pretty">{HERO.whoFor}</p>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <Button href={pathHref} size="lg" className="w-full sm:w-auto">Explore the pilot path</Button>
-                  <Button href={academyHref("/request-access")} size="lg" variant="secondary" className="w-full sm:w-auto">Request access</Button>
-                </div>
-                {signedIn && <p className="mt-4 text-sm"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={academyHref("/learn")}>Continue learning</Link></p>}
-              </Reveal>
-
-              {/* The scene: real reader components, real pilot content */}
-              <NotebookPanel variant="ruled" aria-label="From the pilot course (draft)" className="p-4 pl-12 sm:p-5 sm:pl-14">
-                <p className="eyebrow">From the pilot course (draft)</p>
-                <p className="mt-2 text-sm text-text-secondary">{PILOT.course} · {PILOT.lesson}</p>
-                <div className="lesson-prose mt-4" style={{ fontSize: "0.95rem" }}>
-                  <aside className="callout callout-definition"><p className="callout-title">Definition</p><p dangerouslySetInnerHTML={{ __html: PILOT.definition }} /></aside>
-                </div>
-                <MarginNote className="mt-4" label="Margin note">{PILOT.margin}</MarginNote>
-                <ol className="mt-5 space-y-3">
-                  <QuestionFeedback index={1} promptHtml={q.promptHtml} options={q.options.map((o) => ({ id: o.id, labelHtml: o.labelHtml }))} fb={sample} sectionLabel={q.sectionLabel} />
-                </ol>
-                {lessons.length > 0 && (
-                  <ol aria-label="Mini roadmap" className="mt-5 space-y-2 border-t border-border/60 pt-4">
-                    {lessons.map((l, i) => (
-                      <li key={l.slug} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span><span className="font-mono text-text-secondary">{i + 1}.</span> {l.title}</span><StateBadge state={l.requires.length ? "locked" : "not_started"} /></li>
-                    ))}
-                  </ol>
-                )}
-              </NotebookPanel>
+      <section id="top" className="border-b border-[#1F1F1F]">
+        <div className={`${wrap} flex flex-wrap items-center gap-14 pb-24 pt-20`}>
+          <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-7">
+            <p className={`${mono} text-accent`}>PILOT · PROMPT ENGINEERING · FREE</p>
+            <h1 className="text-[clamp(2.25rem,4vw+1rem,3.5rem)] font-semibold leading-[1.06] tracking-[-0.03em]">Learn prompt engineering the way engineers learn.<br /><span className="font-serif font-normal italic text-accent">One focused session at a time.</span></h1>
+            <p className="max-w-[540px] text-lg leading-relaxed text-[#A3A3A3]">A structured path from how a model reads text to prompts you can test, version and ship. Every session runs the same loop: plan it, focus on it, check yourself, write down what stuck.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href={academyHref("/request-access")} className={cta}>Request pilot access</Link>
+              <Link href="/#how-it-works" className="inline-flex min-h-12 items-center rounded-md border border-neutral-4 px-[22px] font-medium no-underline hover:border-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">See how a session works →</Link>
+            </div>
+            <p className="font-mono text-xs text-[#8A8A8A]">Free during the pilot · No payment details needed · Works on a phone</p>
+            {signedIn && <p><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={academyHref("/learn")}>Continue learning</Link></p>}
+          </div>
+          <div className="min-w-0 flex-[1_1_420px]" role="img" aria-label="Example of a study session: a notebook page on writing instructions a model can't misread, with the four steps Plan, Focus, Check, Reflect">
+            <div className="rounded-xl border border-border bg-[#0A0A0A] p-3.5">
+              <div className="flex items-center justify-between px-1.5 pb-3 pt-1 font-mono text-[0.6875rem] text-[#8A8A8A]"><span>EXAMPLE SESSION</span><span className="text-accent">● FOCUS</span></div>
+              <div className="relative rounded-md bg-[#F3EFE4] py-7 pl-16 pr-7 leading-8 text-[#1C1B19]" style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, #DCD5C4 31px, #DCD5C4 32px)" }}>
+                <div aria-hidden="true" className="absolute inset-y-0 left-11 w-px bg-[#D9A6A0]" />
+                <div className="text-3xl font-bold" style={hand}>Instructions a model can&rsquo;t misread</div>
+                <div className="text-[0.9375rem]">Vague: <span className="font-mono text-[0.8125rem]">&ldquo;Summarise this briefly.&rdquo;</span></div>
+                <div className="text-[0.9375rem]">Testable: <span className="bg-accent px-1 py-0.5 font-mono text-[0.8125rem]">&ldquo;≤ 3 bullets, ≤ 15 words each.&rdquo;</span></div>
+                <div className="text-[1.375rem] text-[#5A564D]" style={hand}>→ if you can&rsquo;t check it, the model can&rsquo;t either</div>
+              </div>
+              <div aria-hidden="true" className="flex flex-wrap gap-2 pt-3">{["Plan ✓", "Focus", "Check", "Reflect"].map((s, i) => <span key={s} className={`rounded-full border px-3 py-1.5 text-xs ${i === 1 ? "border-accent text-accent" : "border-border text-[#A3A3A3]"}`}>{s}</span>)}</div>
             </div>
           </div>
-        </Container>
-      </header>
-
-      {/* 1b. Differentiators (docs 11 §1) */}
-      <NbSection id="different" eyebrow="What is different" title={<>Study system, <Highlight>production depth</Highlight>, proof you can show.</>} reveal>
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {DIFFERENTIATORS.map((d) => <li key={d.title}><NotebookPanel variant="grid" className="h-full p-5"><h3 className="text-lg font-medium">{d.title}</h3><p className="mt-2 text-sm text-text-secondary">{d.body}</p></NotebookPanel></li>)}
-        </ul>
-        <p className="mt-6 text-sm text-text-secondary">We publish real pilot numbers, and hide any figure based on fewer than 10 learners: <Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={academyHref("/outcomes")}>see the pilot outcomes</Link>.</p>
-      </NbSection>
-
-      {/* 2. Who it is for */}
-      <NbSection id="who" eyebrow="Who it is for" title={<>Built for developers who <Highlight>need coherence</Highlight>, not more content.</>} reveal>
-        <ul className="grid gap-4 md:grid-cols-3">
-          {SEGMENTS.map((s) => (
-            <li key={s.who}><NotebookPanel variant="grid" className="h-full p-5">
-              <h3 className="text-lg font-medium">{s.who}</h3>
-              <p className="mt-3 text-sm"><span className="font-medium">The problem: </span><span className="text-text-secondary">{s.problem}</span></p>
-              <p className="mt-2 text-sm"><span className="font-medium">What helps: </span><span className="text-text-secondary">{s.solves}</span></p>
-            </NotebookPanel></li>
-          ))}
-        </ul>
-      </NbSection>
-
-      {/* 3. How a lesson works */}
-      <NbSection id="how-it-works" eyebrow="How a lesson works" title="One loop, written into every lesson." lead="Practice is part of the lesson. Reading alone is not treated as proof of understanding.">
-        <ol aria-label="The learning loop" className="grid gap-x-2 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          {LOOP.map((l, i) => (
-            <li key={l.step} className="flex items-start gap-3">
-              <CircledNumber n={i + 1} className="mt-0.5" />
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-x-2 font-medium">{l.step}{i < LOOP.length - 1 && <StepArrow className="hidden lg:inline-block" />}{!l.live && <span className="rounded-full border border-dashed border-border px-2 py-0.5 text-xs font-normal text-text-secondary">Planned</span>}</p>
-                <p className="text-sm"><span className="text-text-secondary">In the lesson: </span>{l.where}</p>
-                <p className="text-sm text-text-secondary">{l.note}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6 max-w-2xl text-sm text-text-secondary">Not every lesson uses every part. Structure serves the learning outcome, and a lesson never forces a capstone task when a focused exercise teaches better.</p>
-      </NbSection>
-
-      {/* 4. Feedback that teaches */}
-      <NbSection id="feedback" eyebrow="Feedback that teaches" title={<>A wrong answer is where the explanation <Highlight>starts</Highlight>.</>} lead="Feedback should identify the reasoning error, give a hint, and explain why an approach fails, instead of only saying incorrect or revealing the answer at once.">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-          <ol className="space-y-4">
-            {[["Hint", "A diagnostic question points you back at the idea. The answer stays hidden."], ["Misconception", "The option you chose is explained: what it assumes, and why that does not hold."], ["Explanation", "After a second attempt, or when you ask, the expected answer and the reason appear, with a link to the section to re-read."]].map(([t, d], i) => (
-              <li key={t} className="flex gap-3"><CircledNumber n={i + 1} /><div><p className="font-medium">{t}</p><p className="text-sm text-text-secondary">{d}</p></div></li>
-            ))}
-          </ol>
-          <NotebookPanel variant="grid" className="p-4 sm:p-5"><FeedbackDemo /></NotebookPanel>
         </div>
-      </NbSection>
+      </section>
 
-      {/* 5. The pilot path */}
-      <NbSection id="pilot-path" eyebrow="The pilot path" title={path?.ok ? path.data.title : "Prompt Engineering: From Prompt to Production"} lead={path?.ok ? path.data.outcome : undefined}>
-        <p className="mb-6 max-w-prose text-text-secondary">Prompt engineering taught as an engineering discipline: specify, test, evaluate, harden, ship and observe, the same way Frixel builds software. You keep a versioned prompt notebook with your test results, and finish with an AI feature you can prove works.</p>
-        {course?.ok ? (
-          <PathRoadmap
-            preview
-            label="Pilot path preview"
-            groups={course.data.syllabus.map((m) => ({
-              id: m.slug, title: m.title, summary: m.summary,
-              nodes: m.lessons.map((l) => ({ id: l.slug, title: l.title, state: l.requires.length ? "locked" as const : "not_started" as const, estimate: l.estimatedMinutes, outcomes: l.outcomes, requires: l.requires })),
-            }))}
-          />
-        ) : <p className="text-text-secondary">The syllabus could not be loaded. Please try again shortly.</p>}
-        <p className="mt-6"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={pathHref}>See the full path page</Link></p>
-      </NbSection>
-
-      {/* 6. Build and defend */}
-      <NbSection id="capstone" eyebrow="Build and defend" title="Every complete path ends with something you shipped." lead="You take a product through an iterative software-delivery process, ship a usable release, and show that you understand and can maintain what you built.">
-        <ol aria-label="The eight capstone stages" className="relative grid gap-x-10 gap-y-5 md:grid-cols-2">
-          {STAGES.map((s) => (
-            <li key={s.stage} className="flex gap-3">
-              <CircledNumber n={s.stage} />
-              <div className="min-w-0"><p className="font-medium">{s.title}</p><p className="text-sm text-text-secondary">{s.work}</p><p className="mt-1 text-sm"><span className="font-medium">Evidence: </span><span className="text-text-secondary">{s.evidence}</span></p></div>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
-          <NotebookPanel variant="ruled" className="p-5 pl-12"><h3 className="font-medium">The graduation principle</h3><p className="mt-2 text-sm text-text-secondary">Graduation requires evidence and a technical walkthrough, not merely a repository link or a passing quiz. You explain, debug and change your own work.</p></NotebookPanel>
-          <NotebookPanel variant="ruled" className="p-5 pl-12"><h3 className="font-medium">An honest note</h3><p className="mt-2 text-sm text-text-secondary">Capstone completion does not guarantee employment, commercial success, security certification, or production readiness. The pilot capstone is reviewed by hand by the Academy team.</p></NotebookPanel>
-        </div>
-      </NbSection>
-
-      {/* 7. Request access */}
-      <section id="request-access" aria-labelledby="ra-h" className="scroll-mt-20">
-        <Container ruled>
-          <div className="px-4 py-14 sm:px-6 md:py-20 lg:px-10">
-            <NotebookPanel variant="ruled" className="p-6 pl-14 sm:p-8 sm:pl-16">
-              <h2 id="ra-h" className="max-w-2xl text-h3 font-medium text-balance">Ask for a place in the pilot.</h2>
-              <p className="mt-3 max-w-xl text-text-secondary">Access is by invitation. A request is not an enrolment, and we do not promise a place or a date. The Academy is free during the pilot. Tell us a little about yourself and what you want to learn.</p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button href={academyHref("/request-access?course=prompt-engineering")} size="lg" className="w-full sm:w-auto">Request access</Button>
-                <p className="text-sm text-text-secondary">Already invited? <Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={academyHref(signedIn ? "/learn" : "/login")}>{signedIn ? "Continue learning" : "Sign in"}</Link></p>
-              </div>
-            </NotebookPanel>
+      <section id="how-it-works" className="scroll-mt-20 border-b border-[#1F1F1F]">
+        <div className={`${wrap} flex flex-col gap-10 py-20`}>
+          <div className="flex max-w-[640px] flex-col gap-3.5">
+            <p className={`${mono} text-[#8A8A8A]`}>01 · THE SESSION LOOP</p>
+            <h2 className="text-4xl font-semibold tracking-tight">Every session has the same four steps.</h2>
+            <p className="leading-relaxed text-[#A3A3A3]">Reading a lesson is not the same as learning it. The loop makes you decide what you&rsquo;re after, work without switching tabs, prove it to yourself, and leave a note for the next session.</p>
           </div>
-        </Container>
+          <ol className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-px overflow-hidden rounded-[10px] border border-[#1F1F1F] bg-[#1F1F1F]">
+            {LOOP.map(([k, h, t]) => <li key={k} className="flex flex-col gap-3 bg-black p-7"><span className="font-mono text-[0.8125rem] text-accent">{k}</span><span className="text-lg font-semibold">{h}</span><p className="text-sm leading-relaxed text-[#A3A3A3]">{t}</p></li>)}
+          </ol>
+        </div>
+      </section>
+
+      <section id="pilot-path" className="scroll-mt-20 border-b border-[#1F1F1F]">
+        <div className={`${wrap} flex flex-wrap gap-14 py-20`}>
+          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
+            <p className={`${mono} text-[#8A8A8A]`}>02 · PILOT PATH</p>
+            <h2 className="text-4xl font-semibold tracking-tight">Prompt engineering, <span className="font-serif font-normal italic">as an engineering discipline.</span></h2>
+            <p className="leading-relaxed text-[#A3A3A3]">Not a list of magic phrases. You learn to write prompts with contracts, test them against cases, and treat them like code that ships.</p>
+            <p className="text-sm leading-relaxed text-[#8A8A8A]">Starts with a short setup intro for anyone who has never opened a terminal or an API playground.</p>
+            <Link href={academyHref("/paths/prompt-engineering")} className="inline-flex min-h-11 items-center text-sm font-medium">See the full path →</Link>
+          </div>
+          <ol className="min-w-0 flex-[2_1_560px] border-t border-[#1F1F1F]">
+            {modules.length === 0 && <li className="py-5 text-[#A3A3A3]">The syllabus could not be loaded. Please try again shortly.</li>}
+            {modules.map((m) => {
+              const n = /^(\d{1,2})-/.exec(m.slug)?.[1];
+              return (
+                <li key={m.slug} className="flex flex-wrap gap-6 border-b border-[#1F1F1F] py-5">
+                  <span className="w-10 font-mono text-[0.8125rem] text-[#8A8A8A]">{n ?? ""}</span>
+                  <div className="flex flex-[1_1_300px] flex-col gap-1"><span className="font-semibold">{m.title}</span><span className="text-sm text-[#A3A3A3]">{m.summary}</span></div>
+                </li>
+              );
+            })}
+            {modules.length > 0 && (
+              <li className="flex flex-wrap gap-6 border-b border-[#1F1F1F] py-5">
+                <span className="w-10 font-mono text-[0.8125rem] text-accent">CAP</span>
+                <div className="flex flex-[1_1_300px] flex-col gap-1"><span className="font-semibold">Capstone: a member-support assistant</span><span className="text-sm text-[#A3A3A3]">Design, test and document the prompts for a fictional SACCO&rsquo;s member help desk, reviewed by a Frixel engineer.</span></div>
+              </li>
+            )}
+          </ol>
+        </div>
+      </section>
+
+      <section className="border-b border-[#1F1F1F]" aria-labelledby="tools-h">
+        <div className={`${wrap} flex flex-col gap-10 py-20`}>
+          <div className="flex max-w-[640px] flex-col gap-3.5"><p className={`${mono} text-[#8A8A8A]`}>03 · IN THE NOTEBOOK</p><h2 id="tools-h" className="text-4xl font-semibold tracking-tight">Study tools, not distractions.</h2></div>
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
+            {TOOLS.map(([name, text, live]) => (
+              <li key={name} className={`flex flex-col gap-2.5 rounded-[10px] p-6 ${live ? "border border-[#1F1F1F]" : "border border-dashed border-[#6B6B6B]"}`}>
+                <div className="flex items-center justify-between"><span className="font-semibold">{name}</span><span className={`font-mono text-[0.6875rem] ${live ? "text-accent" : "text-[#B5B5B5]"}`}>{live ? "PILOT" : "PLANNED"}</span></div>
+                <p className="text-sm leading-relaxed text-[#A3A3A3]">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="access" className="scroll-mt-20 border-b border-[#1F1F1F]">
+        <div className={`${wrap} flex flex-wrap gap-14 py-20`}>
+          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+            <p className={`${mono} text-[#8A8A8A]`}>04 · THE PILOT</p>
+            <h2 className="text-4xl font-semibold tracking-tight">Free during the pilot.</h2>
+            <p className="leading-relaxed text-[#A3A3A3]">We&rsquo;re running a small first group to find out what works. No fees and no payment details. In return we ask for honest feedback.</p>
+            <ul className="flex flex-col gap-2.5 text-sm text-[#A3A3A3]">
+              <li>— We&rsquo;ll publish outcomes only when there are real ones.</li>
+              <li>— Your form answers are used to plan the pilot, nothing else.</li>
+              <li>— A request is not an enrolment. We&rsquo;ll email you if there is a place.</li>
+            </ul>
+          </div>
+          <div className="min-w-0 flex-[1_1_460px]"><AccessRequestForm course="prompt-engineering" privacyHref={academyHref("/privacy")} /></div>
+        </div>
+      </section>
+
+      <section id="faq" aria-labelledby="faq-h" className="scroll-mt-20 border-b border-[#1F1F1F]">
+        <div className={`${wrap} flex flex-wrap gap-14 py-20`}>
+          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5"><p className={`${mono} text-[#8A8A8A]`}>05 · QUESTIONS</p><h2 id="faq-h" className="text-4xl font-semibold tracking-tight">Before you sign up.</h2></div>
+          <div className="min-w-0 flex-[2_1_560px] border-t border-border">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="group border-b border-border">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">{q}<span aria-hidden="true" className="text-xl text-accent transition-transform group-open:rotate-45">+</span></summary>
+                <p className="pb-5 text-[0.9375rem] leading-relaxed text-[#B5B5B5]">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
       </section>
     </main>
   );

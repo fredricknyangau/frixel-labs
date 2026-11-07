@@ -44,7 +44,7 @@ export class MapService {
             const ver = f.lesson.versions[0];
             const reqs = ctx.outline.find((o) => o.id === f.lesson.id)?.requires ?? [];
             return {
-              id: f.lesson.id, slug: f.lesson.slug, title: f.lesson.title, moduleTitle: f.module.title, moduleSlug: f.module.slug, code: lessonCode(f.module.slug, f.module.lessons.findIndex((x) => x.id === f.lesson.id)), state, isNext,
+              id: f.lesson.id, slug: f.lesson.slug, title: f.lesson.title, moduleTitle: f.module.title, moduleSlug: f.module.slug, moduleSummary: f.module.summary, code: lessonCode(f.module.slug, f.module.lessons.findIndex((x) => x.id === f.lesson.id)), state, isNext,
               estimatedMinutes: f.lesson.estimatedMinutes, outcomes: asStrings(ver?.outcomes),
               requires: reqs.map((r) => ({ id: r, title: ctx.flat.find((x) => x.lesson.id === r)?.lesson.title ?? '' })),
               capstoneMilestones: asStrings(ver?.projectMilestones),

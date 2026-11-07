@@ -11,11 +11,11 @@ export const moduleNumber = (slug: string): string | null => /^(\d{1,2})(?:-|$)/
  * all completed => done; any started or completed => current ("n / m"); an unlocked, untouched module => next;
  * every lesson locked => locked. (The lesson `state` values come from the API.)
  */
-export function groupModules(lessons: (MapLesson & { moduleSlug?: string })[]): ModuleRow[] {
+export function groupModules(lessons: MapLesson[]): ModuleRow[] {
   const order: string[] = [];
-  const by = new Map<string, (MapLesson & { moduleSlug?: string })[]>();
+  const by = new Map<string, MapLesson[]>();
   for (const l of lessons) {
-    const key = l.moduleSlug ?? l.moduleTitle;
+    const key = l.moduleSlug || l.moduleTitle;
     if (!by.has(key)) { by.set(key, []); order.push(key); }
     by.get(key)!.push(l);
   }
@@ -26,6 +26,6 @@ export function groupModules(lessons: (MapLesson & { moduleSlug?: string })[]): 
     const unlocked = ls.some((l) => l.state !== "locked");
     const status: ModuleStatus = completed === ls.length ? "done" : started ? "current" : unlocked ? "next" : "locked";
     const label = status === "done" ? "DONE" : status === "current" ? `${completed} / ${ls.length}` : status === "next" ? "NEXT" : "LOCKED";
-    return { key, number: moduleNumber(ls[0]!.moduleSlug ?? ""), title: ls[0]!.moduleTitle, status, completed, total: ls.length, label, lessons: ls };
+    return { key, number: moduleNumber(ls[0]!.moduleSlug), title: ls[0]!.moduleTitle, status, completed, total: ls.length, label, lessons: ls };
   });
 }

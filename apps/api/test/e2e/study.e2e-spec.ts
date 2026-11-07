@@ -119,11 +119,11 @@ describe('academy v2 study API', () => {
     await postAs(t, a.cookie, `${A}/me/sessions/${s2.id}/blocks`).send({ kind: 'focus' }).expect(409); // session ended
   });
 
-  it('methods and trials: six methods, one trying trial per method, ratings next to quiz scores, keep sets the default', async () => {
+  it('methods and trials: nine methods (six evidence-based + three session modes), one trying trial per method, ratings next to quiz scores, keep sets the default', async () => {
     const a = await learnerWithAccess(t, 'a@example.com');
     const b = await learnerWithAccess(t, 'b@example.com');
     const methods = (await getAs(t, a.cookie, `${A}/methods`).expect(200)).body.items;
-    expect(methods).toHaveLength(6);
+    expect(methods).toHaveLength(9);
     const retrieval = methods.find((m: { slug: string }) => m.slug === 'retrieval');
     const trial = (await postAs(t, a.cookie, `${A}/me/method-trials`).send({ methodId: retrieval.id }).expect(201)).body;
     expect(trial).toMatchObject({ status: 'trying', sessionsTarget: 3, sessionsRated: 0 });

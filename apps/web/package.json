@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/config/hosts.test.ts"
+    "e2e": "playwright test",
+    "test": "node --test src/config/hosts.test.ts src/features/learn/modules.test.ts"
   },
   "dependencies": {
     "framer-motion": "^12.43.0",
@@ -16,6 +17,8 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
