@@ -40,7 +40,7 @@ const TRAVEL_MS = 700;
 const PAUSE_MS = 400;
 const END_PAUSE_MS = 1600;
 const IDLE_MS = 700;
-const TRAIL = 8;
+const TAIL_LEN = 8;
 const TRAIL_STEP = 7; // px between trail dots
 
 type Pt = { x: number; y: number };
@@ -231,7 +231,7 @@ export function PipelineHud() {
       const q = pointAt(p, s);
       t.setAttribute("cx", q.x.toFixed(1));
       t.setAttribute("cy", q.y.toFixed(1));
-      t.setAttribute("opacity", String(pulse.opacity * (1 - (k + 1) / (TRAIL + 1)) * 0.7));
+      t.setAttribute("opacity", String(pulse.opacity * (1 - (k + 1) / (TAIL_LEN + 1)) * 0.7));
     });
   }, []);
 
@@ -367,7 +367,7 @@ export function PipelineHud() {
                 <path ref={branchLit} d={paths.branch} fill="none" stroke="rgb(198 241 21 / 0.75)" strokeWidth={1.5} strokeDasharray={reduced ? undefined : "0 9999"} />
                 {!reduced && (
                   <g>
-                    {Array.from({ length: TRAIL }, (_, k) => (
+                    {Array.from({ length: TAIL_LEN }, (_, k) => (
                       <circle
                         key={k}
                         ref={(el) => {

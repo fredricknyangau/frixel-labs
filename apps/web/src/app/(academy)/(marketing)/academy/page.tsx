@@ -138,7 +138,8 @@ export default async function AcademyPage() {
       </NbSection>
 
       {/* 5. The pilot path */}
-      <NbSection id="pilot-path" eyebrow="The pilot path" title={path?.ok ? path.data.title : "PostgreSQL Foundations for Backend Engineers"} lead={path?.ok ? path.data.outcome : undefined}>
+      <NbSection id="pilot-path" eyebrow="The pilot path" title={path?.ok ? path.data.title : "Prompt Engineering: From Prompt to Production"} lead={path?.ok ? path.data.outcome : undefined}>
+        <p className="mb-6 max-w-prose text-text-secondary">Prompt engineering taught as an engineering discipline: specify, test, evaluate, harden, ship and observe, the same way Frixel builds software. You keep a versioned prompt notebook with your test results, and finish with an AI feature you can prove works.</p>
         {course?.ok ? (
           <PathRoadmap
             preview
@@ -176,7 +177,7 @@ export default async function AcademyPage() {
               <h2 id="ra-h" className="max-w-2xl text-h3 font-medium text-balance">Ask for a place in the pilot.</h2>
               <p className="mt-3 max-w-xl text-text-secondary">Access is by invitation. A request is not an enrolment, and we do not promise a place or a date. The Academy is free during the pilot. Tell us a little about yourself and what you want to learn.</p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button href={academyHref("/request-access?course=relational-foundations")} size="lg" className="w-full sm:w-auto">Request access</Button>
+                <Button href={academyHref("/request-access?course=prompt-engineering")} size="lg" className="w-full sm:w-auto">Request access</Button>
                 <p className="text-sm text-text-secondary">Already invited? <Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={academyHref(signedIn ? "/learn" : "/login")}>{signedIn ? "Continue learning" : "Sign in"}</Link></p>
               </div>
             </NotebookPanel>

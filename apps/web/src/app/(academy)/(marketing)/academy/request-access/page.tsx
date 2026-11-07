@@ -23,7 +23,7 @@ const context: ContactContext = {
   heading: "Request access to the Academy pilot",
   intro:
     "Access is by invitation during the pilot. Tell us a little about yourself and what you want to learn. A request is not an enrolment, and we do not promise a place or a date. The Academy is free during the pilot.",
-  placeholder: "Example: I am a self-taught developer who wants a coherent path into backend engineering.",
+  placeholder: "Example: I am a developer who wants to add an AI feature to my work and prove that it behaves.",
 };
 
 

@@ -92,8 +92,8 @@ export class CapstoneService {
     if (!path) throw AppError.notFound(`No path "${pathSlug}"`);
     const data = {
       pathId: path.id,
-      title: 'Design and operate a database-backed application',
-      brief: 'Take a small database-backed application through the SDLC: design the data model, enforce its rules in PostgreSQL, ship it, operate it, and explain your data model and query decisions. Evidence is links and notes only; do not submit secrets or real users\' personal data.',
+      title: 'Capstone project',
+      brief: 'Take a small project through the eight SDLC stages and explain your decisions. Evidence is links and notes only; do not submit secrets or real users\' personal data.',
       level: 'foundation',
     };
     const existing = await this.prisma.capstoneDefinition.findUnique({ where: { slug: `${pathSlug}-capstone` } });

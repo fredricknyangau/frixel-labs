@@ -48,12 +48,12 @@ export const CONTACT_CONTEXTS: Record<EngagementSlug, ContactContext> = {
     slug: "academy",
     chip: "Academy pilot",
     badge: "Frixel Academy · Proposed pilot",
-    topic: "Academy: PostgreSQL pilot interest",
-    heading: "Register interest in the PostgreSQL pilot",
+    topic: "Academy: Prompt Engineering pilot interest",
+    heading: "Register interest in the Prompt Engineering pilot",
     intro:
-      "The PostgreSQL Foundations for Backend Engineers pilot is a proposal. Registering interest helps us validate demand before anything is built or published. It is not an enrolment.",
+      "The Prompt Engineering: From Prompt to Production pilot is invite-only and its lessons are drafts under review. Registering interest is not an enrolment, and we do not promise a place or a date.",
     placeholder:
-      "Example: I am a self-taught developer who wants a coherent path into backend engineering, and I would join a pilot.",
+      "Example: I am a developer who wants to add an AI feature to my work and prove that it behaves, and I would join a pilot.",
   },
   general: {
     slug: "general",

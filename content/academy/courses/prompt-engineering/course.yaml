@@ -1,0 +1,36 @@
+slug: prompt-engineering
+title: "Prompt Engineering: From Prompt to Production"
+summary: >-
+  Modules 1 and 2 of the path: how language models behave, and how to write a
+  prompt as a specification. Vendor-neutral: it names no product and makes no
+  claim about what any particular model can do. Later modules are proposed.
+outcomes:
+  - Explain why a model's output varies and sometimes invents facts
+  - Write a prompt specification another engineer can run and get the same behaviour
+  - Change a prompt one step at a time and keep a versioned record of the results
+prerequisites_text:
+  - A modern web browser
+  - An account with any AI assistant you choose (free tiers are fine)
+  - A place to keep a prompt notebook (the Academy journal works)
+status: published
+status_label: Pilot (draft, under review)
+owner: Fred
+reviewer: pending
+review_status: draft
+self_enrol: false
+capstone_supports: [discovery, requirements, design, verification]
+modules:
+  - slug: how-models-behave
+    title: How language models behave
+    summary: Tokens, context windows, probabilistic output, and why models invent facts.
+    lessons:
+      - what-a-model-reads-and-writes
+      - why-outputs-vary
+      - why-models-invent-facts
+  - slug: prompts-as-specifications
+    title: Prompts as specifications
+    summary: Context, task, inputs, constraints, output format and examples, improved with before and after comparisons.
+    lessons:
+      - the-parts-of-a-specification
+      - examples-and-delimiters
+      - iterating-with-before-and-after

@@ -61,17 +61,33 @@ describe('real pilot content (content/academy)', () => {
 
   it('has a fictional capstone brief covering all eight stages, and no pricing language anywhere', async () => {
     const content = await publisher.validate(REAL);
-    const cap = content.capstones.get('postgresql-foundations')!;
-    expect(cap.brief.fictional).toBe(true);
-    expect(cap.brief.client.toLowerCase()).toContain('fictional');
-    expect(cap.brief.milestones).toHaveLength(8);
-    const all = JSON.stringify([...content.courses.values()].map((c) => [c.definition, [...c.lessons.values()].map((l) => [l.frontMatter, l.body])])) + JSON.stringify(cap);
-    expect(all).not.toMatch(/\b(price|pricing|paywall|premium|subscription|M-?Pesa|KES|USD)\b/i);
+    for (const slug of ['postgresql-foundations', 'prompt-engineering']) {
+      const cap = content.capstones.get(slug)!;
+      expect(cap.brief.fictional, slug).toBe(true);
+      expect(cap.brief.client.toLowerCase()).toContain('fictional');
+      expect(cap.brief.milestones).toHaveLength(8);
+    }
+    // M-Pesa is allowed as an everyday example (2026-11-07, Prompt Engineering path); prices and payments are not.
+    const all = JSON.stringify([...content.courses.values()].map((c) => [c.definition, [...c.lessons.values()].map((l) => [l.frontMatter, l.body])])) + JSON.stringify([...content.capstones.values()]);
+    expect(all).not.toMatch(/\b(price|pricing|paywall|premium|subscription|KES|USD)\b/i);
   });
 
   it('proposes depth modules with outcomes only', async () => {
-    const path0 = (await publisher.validate(REAL)).paths[0]!;
+    const path0 = (await publisher.validate(REAL)).paths.find((p) => p.slug === 'postgresql-foundations')!;
     expect(path0.proposed_modules.map((m) => m.title)).toEqual(expect.arrayContaining(['Querying with SQL', 'Transactions and locking', 'Indexes and query plans', 'Testing database code', 'Security basics for data', 'Operating a database']));
+  });
+});
+
+describe('Prompt Engineering path content', () => {
+  it('has six draft lessons in two modules and six proposed modules, and names no third-party framework', async () => {
+    const content = await publisher.validate(REAL);
+    const course = content.courses.get('prompt-engineering')!;
+    expect(course.lessons.size).toBe(6);
+    const path0 = content.paths.find((p) => p.slug === 'prompt-engineering')!;
+    expect(path0.proposed_modules).toHaveLength(6);
+    expect(path0.status).toBe('published');
+    expect(content.paths.find((p) => p.slug === 'postgresql-foundations')!.status).toBe('in_review');
+    for (const l of course.lessons.values()) expect(l.body, l.file).toMatch(/\| Before \| After \| Why it's better \|/);
   });
 });
 
