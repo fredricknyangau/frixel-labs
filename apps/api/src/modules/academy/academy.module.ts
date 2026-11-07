@@ -13,6 +13,8 @@ import { LearnerService } from './services/learner.service.js';
 import { AccessAdminService } from './services/access-admin.service.js';
 import { CatalogueService } from './services/catalogue.service.js';
 import { StudyController } from './controllers/study.controller.js';
+import { FeedbackService } from './services/study/feedback.service.js';
+import { NotesService } from './services/study/notes.service.js';
 import { JournalService } from './services/study/journal.service.js';
 import { MapService } from './services/study/map.service.js';
 import { MethodService } from './services/study/method.service.js';
@@ -35,6 +37,6 @@ import { PublishService } from './services/publish.service.js';
 @Module({
   imports: [IdentityModule],
   controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, AccessRequestService, OutcomesService, PortfolioService],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, AccessRequestService, OutcomesService, PortfolioService],
 })
 export class AcademyModule {}

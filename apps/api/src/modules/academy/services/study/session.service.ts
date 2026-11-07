@@ -64,6 +64,22 @@ export class SessionService {
     return this.get(userId, id);
   }
 
+  /**
+   * "How clear was this lesson?" (1-5). Allowed once the session is completed; set ONCE: repeating the same rating is
+   * a no-op (idempotent retry), a different one is a 409 so a double-tap or a second device cannot silently overwrite it.
+   */
+  async rateClarity(userId: string, id: string, rating: number) {
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockSession(tx, userId, id);
+      const s = await tx.studySession.findFirstOrThrow({ where: { id, userId } });
+      if (s.status !== 'completed') throw AppError.conflict('Rate the lesson after the session is logged');
+      if (s.clarityRating === rating) return;
+      if (s.clarityRating !== null) throw AppError.conflict('This session already has a clarity rating');
+      await tx.studySession.update({ where: { id }, data: { clarityRating: rating } });
+    });
+    return this.get(userId, id);
+  }
+
   // ---- focus blocks (server authoritative) --------------------------------
   async startBlock(userId: string, sessionId: string, input: { kind: 'focus' | 'break'; minutes?: number }) {
     const allowed: readonly number[] = input.kind === 'focus' ? FOCUS_MINUTES : BREAK_MINUTES;
@@ -187,7 +203,7 @@ export class SessionService {
     return {
       id: s.id, status: s.status, goalText: s.goalText, outcomeKeys: s.outcomeKeys, plannedMinutes: s.plannedMinutes,
       lessonId: s.lessonId, courseId: s.courseId, method: s.method ? { id: s.method.id, slug: s.method.slug, name: s.method.name } : null,
-      createdAt: s.createdAt.toISOString(), startedAt: s.startedAt?.toISOString() ?? null, endedAt: s.endedAt?.toISOString() ?? null,
+      clarityRating: s.clarityRating, createdAt: s.createdAt.toISOString(), startedAt: s.startedAt?.toISOString() ?? null, endedAt: s.endedAt?.toISOString() ?? null,
       activeBlock: open ? this.blockView(open, now) : null,
       recap: {
         focusBlocksCompleted: focusDone.length,

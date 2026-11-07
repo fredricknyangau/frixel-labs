@@ -153,6 +153,7 @@ model Lesson {
   progress       LessonProgress[]
   progressEvents ProgressEvent[]
   twigs          MapTwig[]
+  notes          LessonNote[]
   competencies   LessonCompetency[]
 
   @@unique([courseId, slug])
