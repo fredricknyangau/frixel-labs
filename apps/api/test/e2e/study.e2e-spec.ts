@@ -210,7 +210,16 @@ describe('academy v2 study API', () => {
     expect(ok).toMatchObject({ correct: true, box: 2 });
     expect(Math.round((new Date(ok.dueAt).getTime() - Date.now()) / 86_400_000)).toBe(3);
     const miss = (await postAs(t, a.cookie, `${A}/me/review/${item.id}/result`).send({ optionIds: q.type === 'multiple_select' ? [wrong[0]!] : [wrong[0]!] }).expect(200)).body;
-    expect(miss).toMatchObject({ correct: false, box: 1 });
+    expect(miss).toMatchObject({ correct: false, box: 1, canRetry: true });
+    expect(miss.correctOptionIds).toBeUndefined(); // hint-first: the answer is not sent on a miss
+    expect(miss.explanationHtml).toBeUndefined();
+    await postAs(t, b.cookie, `${A}/me/review/${item.id}/retry`).send({ optionIds: right }).expect(404);
+    const again = (await postAs(t, a.cookie, `${A}/me/review/${item.id}/retry`).send({ optionIds: [wrong[0]!] }).expect(200)).body;
+    expect(again).toMatchObject({ correct: false, canRetry: true });
+    expect(again.correctOptionIds).toBeUndefined();
+    const shown = (await postAs(t, a.cookie, `${A}/me/review/${item.id}/retry`).send({ optionIds: [wrong[0]!], showAnswer: true }).expect(200)).body;
+    expect(shown.correctOptionIds.sort()).toEqual(right.sort());
+    expect((await t.prisma.reviewItem.findUniqueOrThrow({ where: { id: item.id } })).box).toBe(1); // retries never move the box
   });
 
   it('map, twigs, setup progress and week summary (welcome back after 7 days, no streaks)', async () => {

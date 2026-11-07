@@ -57,6 +57,7 @@ export class DeleteQueryDto {
 }
 
 export class ReviewResultDto { @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) optionIds!: string[]; }
+export class ReviewRetryDto { @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) optionIds!: string[]; @IsOptional() @IsBoolean() showAnswer?: boolean; }
 export class TwigDto {
   @IsUUID() lessonId!: string;
   @IsString() @MaxLength(140) text!: string;

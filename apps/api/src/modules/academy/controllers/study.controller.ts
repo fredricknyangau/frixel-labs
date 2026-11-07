@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
 import { PageQueryDto } from '../dto/page-query.dto.js';
-import { ClarityDto, DeleteQueryDto, FeedbackDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, ReviewResultDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto } from '../dto/study.dto.js';
+import { ClarityDto, DeleteQueryDto, FeedbackDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, ReviewResultDto, ReviewRetryDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto } from '../dto/study.dto.js';
 import { FeedbackService } from '../services/study/feedback.service.js';
 import { NotesService } from '../services/study/notes.service.js';
 import { JournalService } from '../services/study/journal.service.js';
+import { OverviewService } from '../services/study/overview.service.js';
 import { MapService } from '../services/study/map.service.js';
 import { MethodService } from '../services/study/method.service.js';
 import { PreferencesService } from '../services/study/preferences.service.js';
@@ -22,7 +23,7 @@ export class StudyController {
     private readonly prefs: PreferencesService, private readonly sessions: SessionService, private readonly methods: MethodService,
     private readonly journal: JournalService, private readonly review: ReviewService, private readonly map: MapService,
     private readonly setup: SetupService, private readonly week: WeekService,
-    private readonly notes: NotesService, private readonly pilot: FeedbackService,
+    private readonly notes: NotesService, private readonly pilot: FeedbackService, private readonly overviewSvc: OverviewService,
   ) {}
 
   // preferences + onboarding
@@ -68,6 +69,8 @@ export class StudyController {
   @Get('me/review') due(@CurrentUser() u: AuthenticatedUser) { return this.review.due(u.userId); }
   @Post('me/review/:id/result') @HttpCode(200) reviewResult(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewResultDto) { return this.review.result(u.userId, id, b); }
 
+  @Post('me/review/:id/retry') @HttpCode(200) reviewRetry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewRetryDto) { return this.review.retry(u.userId, id, b); }
+
   // map + twigs
   @Get('me/paths/:slug/map') pathMap(@CurrentUser() u: AuthenticatedUser, @Param('slug') slug: string) { return this.map.map(u.userId, slug); }
   @Post('me/twigs') addTwig(@CurrentUser() u: AuthenticatedUser, @Body() b: TwigDto) { return this.map.addTwig(u.userId, b); }
@@ -85,5 +88,6 @@ export class StudyController {
   // setup + week
   @Get('me/setup-progress') getSetup(@CurrentUser() u: AuthenticatedUser) { return this.setup.get(u.userId); }
   @Put('me/setup-progress') putSetup(@CurrentUser() u: AuthenticatedUser, @Body() b: SetupStepDto) { return this.setup.put(u.userId, b.stepKey, b.done); }
+  @Get('me/overview') overview(@CurrentUser() u: AuthenticatedUser) { return this.overviewSvc.overview(u.userId); }
   @Get('me/week') getWeek(@CurrentUser() u: AuthenticatedUser) { return this.week.week(u.userId); }
 }

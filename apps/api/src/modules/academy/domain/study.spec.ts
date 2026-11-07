@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockState, dueAfterBox, figure, lessonCode, median, needsReentry, nextReview, remainingMs, weekStartUtc } from './study.js';
+import { minutesByWeekday, blockState, dueAfterBox, figure, lessonCode, median, needsReentry, nextReview, remainingMs, weekStartUtc } from './study.js';
 
 const t = (s: string) => new Date(s);
 describe('Leitner review', () => {
@@ -67,5 +67,18 @@ describe('lessonCode', () => {
     expect(lessonCode('tables', 0)).toBeNull();
     expect(lessonCode('2fa-basics', 0)).toBeNull();
     expect(lessonCode('02-x', -1)).toBeNull();
+  });
+});
+
+describe('minutesByWeekday', () => {
+  const ws = new Date('2026-11-02T00:00:00Z'); // a Monday
+  const block = (start: string, end: string, paused = 0) => ({ startedAt: new Date(start), completedAt: new Date(end), pausedTotalMs: paused });
+  it('adds focus minutes to the day each block was completed, Monday first', () => {
+    const r = minutesByWeekday([block('2026-11-02T09:00:00Z', '2026-11-02T09:25:00Z'), block('2026-11-02T10:00:00Z', '2026-11-02T10:25:00Z'), block('2026-11-07T08:00:00Z', '2026-11-07T08:50:00Z')], ws);
+    expect(r).toEqual([50, 0, 0, 0, 0, 50, 0]);
+  });
+  it('subtracts paused time and ignores blocks outside the week', () => {
+    const r = minutesByWeekday([block('2026-11-03T09:00:00Z', '2026-11-03T09:30:00Z', 5 * 60_000), block('2026-11-01T23:00:00Z', '2026-11-01T23:25:00Z'), block('2026-11-09T09:00:00Z', '2026-11-09T09:25:00Z')], ws);
+    expect(r).toEqual([0, 25, 0, 0, 0, 0, 0]);
   });
 });

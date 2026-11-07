@@ -1,157 +1,220 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { NotebookPanel, ProgressRing, Highlight } from "@/components/notebook";
-import { DraftBanner } from "@/features/learn/draft-banner";
-import { StateBadge } from "@/features/learn/state-badge";
+import { GoalPicker, SetupChecklist } from "@/features/learn/dashboard/setup-and-goal";
+import { ReviewCard } from "@/features/learn/dashboard/review-card";
+import { groupModules } from "@/features/learn/modules";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { Dashboard } from "@/features/learn/types";
-import type { Prefs, Trial, Week } from "@/features/study/types";
+import type { Overview, PathMap, Prefs, ReviewItem, Week } from "@/features/study/types";
 
 export const metadata = { title: "Dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const q = "font-mono text-xs uppercase tracking-[0.08em] text-text-secondary";
-const STATUS: Record<string, string> = { not_started: "Not started", submitted: "Submitted, waiting for review", revision_requested: "Revision requested", accepted: "Accepted" };
+const card = "rounded-xl border border-border p-6";
+const mono = "font-mono text-xs text-[#8A8A8A]";
+const cta = "inline-flex min-h-11 items-center rounded-md bg-accent px-[18px] py-3 font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-/** The dashboard answers the five learner questions of docs 00 §1, in order. */
+/** Dashboard board. Every number is the signed-in learner's own; a learner with no activity sees the day-one layout. */
 export default async function LearnDashboard() {
   const d = unwrap(await apiGet<Dashboard>("/learn/dashboard"), "/learn") as Dashboard;
   const prefs = unwrap(await apiGet<Prefs>("/academy/me/preferences"), "/learn") as Prefs;
   if (!prefs.onboardingCompleted) redirect("/learn/welcome");
-  const [weekRes, setupRes, trialsRes] = await Promise.all([apiGet<Week>("/academy/me/week"), apiGet<{ done: string[] }>("/academy/me/setup-progress"), apiGet<{ items: Trial[] }>("/academy/me/method-trials")]);
+  const me = await apiGet<{ user: { displayName: string } | null }>("/auth/me");
+  const [weekRes, overviewRes, reviewRes, setupRes, mapRes] = await Promise.all([
+    apiGet<Week>("/academy/me/week"), apiGet<Overview>("/academy/me/overview"),
+    apiGet<{ items: ReviewItem[]; total: number }>("/academy/me/review"), apiGet<{ done: string[] }>("/academy/me/setup-progress"),
+    d.path ? apiGet<PathMap>(`/academy/me/paths/${d.path.slug}/map`) : Promise.resolve(null),
+  ]);
   const week = weekRes.ok ? weekRes.data : null;
-  const setupDone = setupRes.ok ? setupRes.data.done.length : 0;
-  const trial = trialsRes.ok ? trialsRes.data.items.find((t) => t.status === "trying") : undefined;
+  const ov = overviewRes.ok ? overviewRes.data : null;
+  const review = reviewRes.ok ? reviewRes.data : { items: [], total: 0 };
+  const setupDone = setupRes.ok ? setupRes.data.done : [];
+  const map = mapRes?.ok ? mapRes.data : null;
+
+  const first = (me.ok ? me.data.user?.displayName : "")?.split(/\s+/)[0] || "there";
+  const now = ov ? new Date(ov.today) : new Date();
+  const dateLabel = `${now.toLocaleDateString("en-GB", { weekday: "long", timeZone: "Africa/Nairobi" })} · ${now.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" })}`.toUpperCase();
+  const isNew = !ov || (ov.sessionsCompleted === 0 && ov.lessonsDone === 0);
+
+  const course = map?.courses.find((c) => c.enrolled && !c.optional && c.lessons.length > 0) ?? map?.courses.find((c) => c.enrolled && c.lessons.length > 0);
+  const modules = course ? groupModules(course.lessons) : [];
+  const nextLesson = week?.next ? course?.lessons.find((l) => l.id === week.next!.lessonId) : undefined;
+  const nextModule = nextLesson ? modules.find((m) => m.lessons.some((l) => l.id === nextLesson.id)) : undefined;
+  const lessonIdx = nextModule && nextLesson ? nextModule.lessons.findIndex((l) => l.id === nextLesson.id) : -1;
+  const upNext = course && nextLesson ? course.lessons.slice(course.lessons.indexOf(nextLesson) + 1).filter((l) => l.state !== "completed").slice(0, 3) : [];
+
   return (
-    <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-8 focus:outline-none md:py-12">
-      <h1 className="text-h2 font-medium text-balance">Your <Highlight>learning</Highlight></h1>
+    <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-5 pb-16 pt-8 focus:outline-none">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <p className={mono}>{dateLabel}</p>
+          <h1 className="text-[2rem] font-semibold leading-tight tracking-tight">
+            {isNew ? `Karibu, ${first}.` : `Habari, ${first}.`} <span className="font-normal italic text-accent">{isNew ? "Let’s set up your workbench." : "One session today?"}</span>
+          </h1>
+        </div>
+      </div>
 
       {week?.welcomeBack && (
-        <section aria-labelledby="wb" className="mt-6 rounded-2xl border border-accent/40 bg-accent/[0.05] p-5">
-          <h2 id="wb" className="hand text-3xl font-bold text-accent">Welcome back.</h2>
-          <p className="mt-1 text-sm text-text-secondary">
-            {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}
-            {week.welcomeBack.reviewDue > 0 ? `${week.welcomeBack.reviewDue} review question(s) are waiting. ` : ""}
-            Here is one easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {week.welcomeBack.suggestedSession.lesson && <Button href={`/learn/courses/${week.welcomeBack.suggestedSession.lesson.courseSlug}/${week.welcomeBack.suggestedSession.lesson.lessonSlug}`} size="md">Open {week.welcomeBack.suggestedSession.lesson.title}</Button>}
-            {week.welcomeBack.reviewDue > 0 && <Button href="/learn/review" variant="secondary" size="md">Review first</Button>}
-          </div>
-        </section>
-      )}
-
-      {week && (
-        <section aria-label="This week" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">This week</p><p className="mt-1 text-2xl font-bold">{week.sessionsDone} <span className="text-base font-medium text-text-secondary">of {week.sessionTarget} sessions</span></p><div className="mt-2 h-2 rounded-full bg-surface-2"><div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, Math.round((week.sessionsDone / week.sessionTarget) * 100))}%` }} /></div><Link href="/learn/plan" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Plan a session</Link></div>
-          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">Review due today</p><p className="mt-1 text-2xl font-bold">{week.reviewDue}</p><Link href="/learn/review" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">{week.reviewDue > 0 ? "Start review" : "Nothing due"}</Link></div>
-          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">Method trial</p><p className="mt-1 font-semibold">{trial ? `${trial.method.name}: ${trial.sessionsRated} of ${trial.sessionsTarget} rated` : prefs.defaultMethod ? `Default: ${prefs.defaultMethod}` : "None yet"}</p><Link href="/learn/method" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Pick a method</Link></div>
-          <div className="rounded-2xl border border-border p-4"><p className="text-sm text-text-secondary">Setup</p><p className="mt-1 font-semibold">{setupDone} step(s) ticked</p><Link href="/learn/start" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Start here</Link></div>
-        </section>
+        <p className="rounded-lg border border-accent/40 bg-accent/[0.05] p-4 text-sm text-[#B5B5B5]">Welcome back. {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}One easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.</p>
       )}
 
       {d.courses.length === 0 ? (
-        <p className="mt-6 max-w-prose text-text-secondary">You do not have access to any course yet. Access is granted by the Academy team during the pilot.</p>
+        <p className="max-w-prose text-text-secondary">You do not have access to any course yet. Access is granted by the Academy team during the pilot.</p>
+      ) : isNew ? (
+        <div className="flex flex-col gap-6">
+          <section aria-labelledby="setup-h" className="flex flex-col gap-[18px] rounded-xl border border-[#2F3B10] bg-[#0B0E05] p-6">
+            <SetupChecklist done={setupDone} firstSessionDone={false} />
+            <GoalPicker initial={week?.sessionTarget ?? prefs.weeklySessionTarget} />
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/learn/plan" className={cta}>Start your first {prefs.focusMinutes}-min session</Link>
+              <span className="text-[0.8125rem] text-[#8A8A8A]">You can do the setup later. Lesson 1.1 needs only a browser.</span>
+            </div>
+          </section>
+          <section aria-labelledby="how-h" className={`${card} flex flex-col gap-4`}>
+            <h2 id="how-h" className="text-lg font-semibold">How every session works</h2>
+            <ol className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
+              {[["1 PLAN", "One goal, one method, one block."], ["2 FOCUS", "Timer on, notes in the margin."], ["3 CHECK", "Questions with a hint before the answer."], ["4 REFLECT", "A journal line for next time."]].map(([h, t]) => (
+                <li key={h} className="flex flex-col gap-1 rounded-lg border border-border p-3.5"><span className="font-mono text-xs text-accent">{h}</span><span className="text-[0.8125rem] text-[#B5B5B5]">{t}</span></li>
+              ))}
+            </ol>
+          </section>
+          <section aria-labelledby="journal-empty-h" className="flex flex-col gap-1.5 rounded-xl border border-dashed border-neutral-4 p-6">
+            <h2 id="journal-empty-h" className="text-base font-semibold">Journal</h2>
+            <p className="text-sm text-[#B5B5B5]">No entries yet. You&rsquo;ll write your first one at the end of your first session, and it will open your next plan.</p>
+          </section>
+        </div>
       ) : (
-        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
-          {/* 1 */}
-          <NotebookPanel as="section" aria-labelledby="q1" variant="ruled" className="p-5 pl-12 sm:p-6 sm:pl-14">
-            <p className={q}>1 · What am I becoming capable of?</p>
-            <h2 id="q1" className="mt-2 text-lg font-medium">{d.path?.title ?? "Your path"}</h2>
-            {d.path && (
-              <>
-                <p className="mt-2 text-sm text-text-secondary">{d.path.outcome}</p>
-                <div className="mt-4"><ProgressRing value={d.path.completed} max={Math.max(1, d.path.total)} label="lessons completed on this path. Progress is a guide to where you are, not a measure of mastery." /></div>
-                <ul className="mt-3 space-y-1 text-sm">
-                  {d.path.courses.map((c) => <li key={c.slug}>{c.enrolled ? <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/learn/courses/${c.slug}`}>{c.title}</Link> : c.title}: <span className="font-mono">{c.completed}/{c.total}</span>{c.optional ? " (optional)" : ""}{!c.enrolled ? ", no access yet" : ""}</li>)}
-                </ul>
-              </>
-            )}
-          </NotebookPanel>
-
-          {/* 2 + 3 */}
-          <NotebookPanel as="section" aria-labelledby="q2" variant="grid" className="border-accent/40 p-5 sm:p-6">
-            <p className={q}>2 · What should I learn next? · 3 · What do I do this session?</p>
-            {d.next ? (
-              <>
-                <h2 id="q2" className="mt-2 text-lg font-medium">{d.next.title}</h2>
-                <p className="text-sm text-text-secondary">{d.next.moduleTitle} · about {d.next.estimatedMinutes} minutes (an estimate){d.next.hasAssessment ? " · includes a short quiz" : ""}</p>
-                <p className="mt-3 text-sm font-medium">In this session you will:</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-text-secondary">{d.next.outcomes.map((o) => <li key={o}>{o}</li>)}</ul>
-                <Button href={`/learn/courses/${d.next.courseSlug}/${d.next.lessonSlug}`} size="lg" className="mt-5 w-full sm:w-auto">{d.next.inProgress ? "Continue lesson" : "Start lesson"}</Button>
-              </>
-            ) : (<><h2 id="q2" className="mt-2 text-lg font-medium">Nothing is open right now</h2><p className="mt-2 text-sm text-text-secondary">Everything available is complete, or what is left is locked behind a prerequisite. Open your course roadmap to see why.</p></>)}
-          </NotebookPanel>
-
-          {/* 4 */}
-          <NotebookPanel as="section" aria-labelledby="q4" variant="grid" className="p-5 sm:p-6">
-            <p className={q}>4 · Have I understood it?</p>
-            <h2 id="q4" className="mt-2 text-lg font-medium">Quiz evidence <span className="text-sm font-normal text-text-secondary">(separate from progress)</span></h2>
-            {d.evidence.length === 0 ? <p className="mt-2 text-sm text-text-secondary">No quiz attempts yet. Completing lessons shows progress; quiz attempts show what you could recall and apply.</p> : (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[22rem] text-left text-sm">
-                  <caption className="sr-only">Latest quiz result per lesson, with the first attempt for comparison</caption>
-                  <thead className="text-text-secondary"><tr><th scope="col" className="py-1 pr-3 font-medium">Lesson</th><th scope="col" className="py-1 pr-3 font-medium">First attempt</th><th scope="col" className="py-1 pr-3 font-medium">Latest</th><th scope="col" className="py-1 font-medium">Attempts</th></tr></thead>
-                  <tbody>{d.evidence.map((e) => (
-                    <tr key={e.lessonSlug} className="border-t border-border/60">
-                      <th scope="row" className="py-2 pr-3 font-normal"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/learn/courses/${e.courseSlug}/${e.lessonSlug}#quiz`}>{e.title}</Link></th>
-                      <td className="py-2 pr-3 font-mono">{e.first.percent}%<span className="sr-only">{e.first.passed ? " passed" : " not passed"}</span></td>
-                      <td className="py-2 pr-3 font-mono">{e.latest.percent}% <span className="font-sans text-xs text-text-secondary">{e.latest.passed ? "passed" : "not passed"}</span></td>
-                      <td className="py-2 font-mono">{e.attempts}</td>
-                    </tr>))}</tbody>
-                </table>
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap gap-4">
+            <section aria-labelledby="continue-h" className="flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-[#2F3B10] bg-[#0B0E05] p-6">
+              <div className="flex flex-wrap justify-between gap-2 font-mono text-[0.6875rem] tracking-[0.08em]">
+                <span className="text-accent">PICK UP WHERE YOU LEFT OFF</span>
+                {nextModule && lessonIdx >= 0 && <span className="text-[#8A8A8A]">{nextModule.number ? `MODULE ${nextModule.number} · ` : ""}LESSON {lessonIdx + 1} OF {nextModule.total}</span>}
               </div>
-            )}
-          </NotebookPanel>
+              {week?.next ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <h2 id="continue-h" className="text-[1.375rem] font-semibold tracking-tight">{week.next.code ? `${week.next.code} ` : ""}{week.next.title}</h2>
+                    {ov?.lastFuzzyLine && <p className="hand text-[1.375rem] text-[#B5B5B5]">your last journal line: “{ov.lastFuzzyLine}”</p>}
+                  </div>
+                  {nextModule && <div role="progressbar" aria-label={`${nextModule.title} progress`} aria-valuenow={Math.round((nextModule.completed / nextModule.total) * 100)} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-sm bg-border"><div className="h-full bg-accent" style={{ width: `${(nextModule.completed / nextModule.total) * 100}%` }} /></div>}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link href="/learn/plan" className={cta}>Start a {prefs.focusMinutes}-min session</Link>
+                    {ov?.lastMethod && <span className="text-[0.8125rem] text-[#8A8A8A]">Last time: {ov.lastMethod.toLowerCase()}</span>}
+                  </div>
+                </>
+              ) : <><h2 id="continue-h" className="text-xl font-semibold">Nothing is open right now</h2><p className="text-sm text-[#B5B5B5]">Everything available is complete, or what is left is locked behind a prerequisite. Open the roadmap to see why.</p></>}
+            </section>
+            <section aria-labelledby="goal-h" className={`${card} flex min-w-0 flex-[1_1_240px] flex-col gap-3.5`}>
+              <h2 id="goal-h" className="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-[#8A8A8A]">THIS WEEK’S GOAL</h2>
+              <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{week?.sessionsDone ?? 0}</span><span className="text-[#B5B5B5]">of {week?.sessionTarget ?? prefs.weeklySessionTarget} sessions</span></div>
+              <div aria-hidden="true" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(week?.sessionTarget ?? prefs.weeklySessionTarget, 14)}, minmax(0, 1fr))` }}>
+                {Array.from({ length: Math.min(week?.sessionTarget ?? prefs.weeklySessionTarget, 14) }, (_, k) => <div key={k} className={`h-2 rounded ${k < (week?.sessionsDone ?? 0) ? "bg-accent" : "bg-neutral-4"}`} />)}
+              </div>
+              <p className="text-[0.8125rem] text-[#B5B5B5]">{week && week.sessionsDone >= week.sessionTarget ? "Goal reached. Anything more is a bonus." : week && week.sessionTarget - week.sessionsDone === 1 ? "One more and the week is done." : "Each session counts, whatever the number."}</p>
+            </section>
+          </div>
 
-          {/* 5 */}
-          <NotebookPanel as="section" aria-labelledby="q5" variant="grid" className="p-5 sm:p-6">
-            <p className={q}>5 · What should I revisit?</p>
-            <h2 id="q5" className="mt-2 text-lg font-medium">Worth another look</h2>
-            {d.revisit.length === 0 ? <p className="mt-2 text-sm text-text-secondary">Nothing yet. Lessons appear here when your latest quiz attempt did not pass, or when you missed questions on your first attempt.</p> : (
-              <ul className="mt-3 space-y-3 text-sm">
-                {d.revisit.map((r) => (
-                  <li key={r.lessonSlug}>
-                    <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href={`/learn/courses/${r.courseSlug}/${r.lessonSlug}${r.sectionRef ? `#${r.sectionRef}` : ""}`}>{r.title}</Link>
-                    <p className="text-text-secondary">{r.reason === "latest_not_passed" ? "Your latest quiz attempt did not pass." : `You missed ${r.missed} question${r.missed === 1 ? "" : "s"} on your first attempt.`}</p>
-                  </li>
+          <ReviewCard items={review.items} total={review.total} />
+
+          {ov && (
+            <section aria-labelledby="stats-h">
+              <h2 id="stats-h" className="sr-only">Your numbers</h2>
+              <ul className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-px overflow-hidden rounded-xl border border-border bg-border">
+                {[
+                  { label: "Focus this week", value: `${ov.focus.total} min`, sub: `${week?.sessionsDone ?? 0} session${week?.sessionsDone === 1 ? "" : "s"}` },
+                  { label: "Days studied this week", value: `${ov.focus.daysStudied} of 7`, sub: "Monday to Sunday" },
+                  { label: "First-try answers", value: ov.firstTry.total ? `${Math.round((ov.firstTry.right / ov.firstTry.total) * 100)}%` : "—", sub: ov.firstTry.total ? `${ov.firstTry.right} of ${ov.firstTry.total}, all time` : "no quizzes yet" },
+                  { label: "Lessons done", value: String(ov.lessonsDone), sub: "on your path" },
+                ].map((s) => (
+                  <li key={s.label} className="flex flex-col gap-1.5 bg-black p-5"><span className="text-xs text-[#B5B5B5]">{s.label}</span><span className="font-mono text-[1.75rem] tracking-tight">{s.value}</span><span className="text-xs text-[#8A8A8A]">{s.sub}</span></li>
                 ))}
               </ul>
-            )}
-          </NotebookPanel>
+            </section>
+          )}
 
-          {d.capstone && (
-            <NotebookPanel as="section" aria-labelledby="qc" variant="ruled" className="p-5 pl-12 sm:p-6 sm:pl-14 lg:col-span-2">
-              <p className={q}>Capstone</p>
-              <h2 id="qc" className="mt-2 text-lg font-medium">{d.capstone.title}</h2>
-              {d.capstone.started && d.capstone.current ? (
-                <p className="mt-2 text-sm text-text-secondary">Current milestone: <span className="text-text-primary">{d.capstone.current.stage}. {d.capstone.current.title}</span> ({STATUS[d.capstone.current.status]}). {d.capstone.accepted} of {d.capstone.total} milestones accepted.</p>
-              ) : d.capstone.started ? <p className="mt-2 text-sm text-text-secondary">All {d.capstone.total} milestones are accepted.</p> : <p className="mt-2 text-sm text-text-secondary">You have not started your project yet. It runs alongside the lessons; no lesson depends on it.</p>}
-              <Link href={`/learn/capstone/${d.capstone.slug}`} className="mt-3 inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{d.capstone.started ? "Open capstone" : "Start your capstone"}</Link>
-            </NotebookPanel>
+          <div className="flex flex-wrap gap-4">
+            {ov && (
+              <section aria-labelledby="focus-h" className={`${card} flex min-w-0 flex-[3_1_400px] flex-col gap-[18px]`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="focus-h" className="text-base font-semibold">Focus minutes</h2><span className={mono}>{ov.focus.total} MIN · THIS WEEK</span></div>
+                <div role="img" aria-label={`Focus minutes by day: ${ov.focus.minutes.map((m, k) => `${FULL_DAYS[k]} ${k > ov.focus.todayIndex ? "not yet" : m}`).join(", ")}`} className="grid h-[180px] grid-cols-7 items-end gap-2.5 border-b border-neutral-4">
+                  {ov.focus.minutes.map((m, k) => {
+                    const future = k > ov.focus.todayIndex;
+                    return (
+                      <div key={k} className="flex h-full flex-col items-center justify-end gap-1.5">
+                        <span className="font-mono text-[0.6875rem] text-[#B5B5B5]">{future ? "—" : m}</span>
+                        <div className={`w-full max-w-9 rounded-t ${future ? "bg-transparent" : m === 0 ? "bg-neutral-4" : k === ov.focus.todayIndex ? "bg-accent" : "bg-[#7A9620]"}`} style={{ height: Math.max(2, Math.round(Math.min(m / 60, 1) * 140)) }} />
+                      </div>
+                    );
+                  })}
+                </div>
+                <div aria-hidden="true" className="grid grid-cols-7 gap-2.5">{DAYS.map((n, k) => <span key={n} className={`text-center text-xs ${k === ov.focus.todayIndex ? "text-accent" : "text-[#8A8A8A]"}`}>{k === ov.focus.todayIndex ? "Today" : n}</span>)}</div>
+              </section>
+            )}
+            {modules.length > 0 && (
+              <section aria-labelledby="path-h" className={`${card} flex min-w-0 flex-[2_1_300px] flex-col gap-3.5`}>
+                <div className="flex items-baseline justify-between"><h2 id="path-h" className="text-base font-semibold">Pilot path</h2><Link href="/learn/map" className="inline-flex min-h-11 items-center text-[0.8125rem] text-accent">Open roadmap</Link></div>
+                <ul className="flex flex-col gap-3.5">
+                  {modules.map((m) => (
+                    <li key={m.key} className="flex flex-col gap-1.5">
+                      <div className="flex justify-between gap-2 text-[0.8125rem]"><span className={m.status === "done" ? "text-[#B5B5B5]" : m.status === "current" ? "font-semibold" : "text-[#8A8A8A]"}>{m.number ? `${m.number} ` : ""}{m.title}</span><span className="font-mono text-[0.6875rem] text-[#8A8A8A]">{m.label}</span></div>
+                      <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-sm bg-border"><div className={`h-full ${m.status === "done" ? "bg-[#7A9620]" : "bg-accent"}`} style={{ width: `${(m.completed / m.total) * 100}%` }} /></div>
+                    </li>
+                  ))}
+                  {d.capstone && <li className="flex justify-between gap-2 text-[0.8125rem]"><Link href={`/learn/capstone/${d.capstone.slug}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Capstone: {d.capstone.title}</Link><span className="font-mono text-[0.6875rem] text-[#8A8A8A]">{d.capstone.accepted}/{d.capstone.total}</span></li>}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-4">
+            <section id="trial" aria-labelledby="trial-h" className={`${card} flex min-w-0 flex-[1_1_360px] scroll-mt-4 flex-col gap-4`}>
+              <div className="flex flex-col gap-1"><h2 id="trial-h" className="text-base font-semibold">Which method works for you?</h2><span className="text-[0.8125rem] text-[#B5B5B5]">First-try quiz answers by how you studied. Your data, not a rule.</span></div>
+              {ov && ov.methods.length > 0 ? (
+                <>
+                  <ul className="flex flex-col gap-3.5">
+                    {ov.methods.map((m) => (
+                      <li key={m.slug} className="flex flex-col gap-1.5">
+                        <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{m.name}</span><span className="font-mono text-xs text-[#B5B5B5]">{m.total ? `${m.right}/${m.total}` : "no quiz"} · {m.sessions} {m.sessions === 1 ? "session" : "sessions"}</span></div>
+                        <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-border"><div className="h-full" style={{ width: `${m.total ? Math.round((m.right / m.total) * 100) : 0}%`, background: m.sessions < 2 ? "repeating-linear-gradient(45deg, #C6F115 0, #C6F115 4px, #4A5C12 4px, #4A5C12 8px)" : "#C6F115" }} /></div>
+                      </li>
+                    ))}
+                  </ul>
+                  {ov.methods.some((m) => m.sessions < 2) && <p className="border-t border-border pt-3.5 text-[0.8125rem] leading-normal text-[#B5B5B5]">Too early to call: {ov.methods.filter((m) => m.sessions < 2).map((m) => <strong key={m.slug} className="text-text-primary">{m.name.toLowerCase()} </strong>)}{ov.methods.filter((m) => m.sessions < 2).length === 1 ? "has one session" : "have under two sessions"}. Striped bars have too few sessions to compare. Two sessions per method and it starts to mean something.</p>}
+                </>
+              ) : <p className="text-sm text-[#B5B5B5]">No method data yet. Pick a method in the plan step of a session; after two sessions each, you can compare them here.</p>}
+              <Link href="/learn/method" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Method trials</Link>
+            </section>
+
+            <section id="journal" aria-labelledby="journal-h" className="min-w-0 flex-[1_1_360px] scroll-mt-4">
+              <div className="paper paper-ruled paper-margin h-full py-5 pr-6">
+                <div className="flex items-center justify-between"><h2 id="journal-h" className="hand text-3xl font-bold">Journal</h2><span className="font-mono text-[0.6875rem]" style={{ color: "var(--ink-soft)" }}>LAST 3</span></div>
+                {ov && ov.journal.length > 0 ? (
+                  <ul>{ov.journal.map((j) => (
+                    <li key={j.id}>
+                      <p className="font-mono text-[0.6875rem]" style={{ color: "var(--ink-soft)" }}>{new Date(j.createdAt).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Africa/Nairobi" }).toUpperCase()}{j.lesson ? ` · LESSON ${j.lesson.code ?? j.lesson.title}` : ""}</p>
+                      <p className="hand text-[1.4375rem]">{j.text}</p>
+                    </li>
+                  ))}</ul>
+                ) : <p className="text-sm" style={{ color: "var(--ink-soft)" }}>No entries yet.</p>}
+                <Link href="/learn/journal" className="mt-2 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Open the journal</Link>
+              </div>
+            </section>
+          </div>
+
+          {upNext.length > 0 && (
+            <section aria-labelledby="next-h" className={`${card} flex flex-col gap-3.5`}>
+              <h2 id="next-h" className="text-base font-semibold">Up next{nextModule ? ` in module ${nextModule.number ?? ""}`.trimEnd() : ""}</h2>
+              <ol className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3">
+                {upNext.map((u) => (
+                  <li key={u.id} className="flex flex-col gap-1.5 rounded-lg border border-neutral-4 p-4"><span className="font-mono text-[0.6875rem] text-[#8A8A8A]">{u.code ?? ""}</span><span className="text-[0.9375rem] font-medium">{u.title}</span><span className="text-xs text-[#8A8A8A]">about {u.estimatedMinutes} min</span></li>
+                ))}
+              </ol>
+            </section>
           )}
         </div>
-      )}
-
-      {d.courses.length > 0 && (
-        <section aria-labelledby="courses-h" className="mt-12">
-          <h2 id="courses-h" className="text-h3 font-medium">Your courses</h2>
-          <ul className="mt-4 grid gap-4 md:grid-cols-2">
-            {d.courses.map((c) => (
-              <li key={c.slug} className="rounded-xl border border-border bg-surface-1 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-lg font-medium"><Link href={`/learn/courses/${c.slug}`} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent">{c.title}</Link></h3>
-                  <StateBadge state={c.state} />
-                </div>
-                <p className="mt-2 text-sm text-text-secondary">{c.summary}</p>
-                <div className="mt-3"><ProgressRing value={c.progress.completed} max={Math.max(1, c.progress.total)} size={36} label="lessons completed" /></div>
-                <div className="mt-3"><DraftBanner reviewStatus={c.reviewStatus} /></div>
-                <Link href={`/learn/courses/${c.slug}`} className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Open the roadmap</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </main>
   );

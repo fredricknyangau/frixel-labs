@@ -168,4 +168,36 @@ describe('academy v3 API', () => {
       await getAs(t, cookie, `${A}/me/feedback`).expect(404);
     });
   });
+
+  describe('dashboard overview', () => {
+    it('requires a session', async () => { await get(t.app, `${A}/me/overview`).expect(401); });
+
+    it('gives a brand-new learner zeros and empty lists, never sample data', async () => {
+      const { cookie } = await learnerWithAccess(t, 'new@example.com');
+      const o = (await getAs(t, cookie, `${A}/me/overview`).expect(200)).body;
+      expect(o.focus).toMatchObject({ total: 0, daysStudied: 0, minutes: [0, 0, 0, 0, 0, 0, 0] });
+      expect(o).toMatchObject({ firstTry: { right: 0, total: 0 }, lessonsDone: 0, journal: [], methods: [], lastFuzzyLine: null, lastMethod: null });
+    });
+
+    it('computes this learner\'s own figures only (focus minutes, journal, methods)', async () => {
+      const a = await learnerWithAccess(t, 'oa@example.com');
+      const b = await learnerWithAccess(t, 'ob@example.com');
+      const method = await t.prisma.studyMethod.findUniqueOrThrow({ where: { slug: 'read-annotate' } });
+      const now = new Date();
+      const s = await t.prisma.studySession.create({ data: { userId: a.userId, status: 'completed', methodId: method.id, startedAt: new Date(now.getTime() - 40 * 60_000), endedAt: now } });
+      await t.prisma.focusBlock.create({ data: { userId: a.userId, sessionId: s.id, kind: 'focus', startedAt: new Date(now.getTime() - 25 * 60_000), plannedEndAt: now, completedAt: now } });
+      await t.prisma.journalEntry.create({ data: { userId: a.userId, sessionId: s.id, learned: 'examples beat adjectives', hard: 'still fuzzy on delimiters' } });
+      const mine = (await getAs(t, a.cookie, `${A}/me/overview`).expect(200)).body;
+      expect(mine.focus.total).toBe(25);
+      expect(mine.focus.daysStudied).toBe(1);
+      expect(mine.journal).toHaveLength(1);
+      expect(mine.journal[0].text).toBe('examples beat adjectives');
+      expect(mine.lastFuzzyLine).toBe('still fuzzy on delimiters');
+      expect(mine.methods).toEqual([{ slug: 'read-annotate', name: 'Read and annotate', right: 0, total: 0, sessions: 1 }]);
+      const theirs = (await getAs(t, b.cookie, `${A}/me/overview`).expect(200)).body;
+      expect(theirs.focus.total).toBe(0);
+      expect(theirs.journal).toEqual([]);
+    });
+  });
 });
+
