@@ -23,9 +23,9 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await expect(page.getByRole("heading", { level: 1, name: /Instructions a model can/ })).toBeVisible();
   await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Focus block, \d+ minutes/);
   await expect(page.getByText("● RUNNING")).toBeVisible();
-  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(page.getByText("PAUSED")).toBeVisible();
-  await page.getByRole("button", { name: "Resume" }).click();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
   const summary = page.locator("button[aria-controls=lesson-summary]");
   await summary.click();
   await expect(summary).toHaveAttribute("aria-expanded", "true");

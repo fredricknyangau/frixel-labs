@@ -12,13 +12,13 @@ const lessonState = (state: string, isNext: boolean) => state === "completed" ? 
 
 const CARD_W = 300, CARD_H = 150, ROW = 265, LEFT_X = 80, RIGHT_X = 740, TOP = 40;
 
-/** Roadmap (Roadmap board): Map / List toggle (List by default under 900px), modules as buttons, detail panel, legend. */
+/** Roadmap (Roadmap board): Map / List toggle (List by default below 1024px (expanded)), modules as buttons, detail panel, legend. */
 export function RoadmapView({ title, modules, capstone, current }: RoadmapProps) {
   const [view, setView] = useState<"map" | "list">("map");
   const initial = modules.find((m) => m.status === "current")?.key ?? modules.find((m) => m.status === "next")?.key ?? modules[0]?.key ?? "capstone";
   const [selected, setSelected] = useState(initial);
   useEffect(() => {
-    const t = setTimeout(() => { try { if (window.matchMedia("(max-width: 900px)").matches) setView("list"); } catch { /* keep map */ } }, 0); // List is the default under 900px
+    const t = setTimeout(() => { try { if (window.matchMedia("(max-width: 1023.98px)").matches) setView("list"); } catch { /* keep map */ } }, 0); // List is the default below the expanded breakpoint
     return () => clearTimeout(t);
   }, []);
 

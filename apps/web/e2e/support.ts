@@ -9,6 +9,8 @@ export const creds = () => {
 };
 
 export async function signIn(page: Page) {
+  // `next dev` floats an indicator (<nextjs-portal>) over the bottom-left corner, on top of the bottom nav. It does not exist in production builds.
+  await page.addInitScript(() => { const css = document.createElement("style"); css.textContent = "nextjs-portal{display:none!important}"; document.addEventListener("DOMContentLoaded", () => document.head.append(css)); });
   const { email, password } = creds();
   await page.goto("/login");
   await page.getByLabel(/e-?mail/i).fill(email);

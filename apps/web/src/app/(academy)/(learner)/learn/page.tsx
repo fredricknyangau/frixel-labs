@@ -46,7 +46,7 @@ export default async function LearnDashboard() {
   const upNext = course && nextLesson ? course.lessons.slice(course.lessons.indexOf(nextLesson) + 1).filter((l) => l.state !== "completed").slice(0, 3) : [];
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-5 pb-16 pt-8 focus:outline-none">
+    <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 focus:outline-none medium:px-5 medium:pb-16 medium:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <p className={mono}>{dateLabel}</p>
@@ -87,8 +87,9 @@ export default async function LearnDashboard() {
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap gap-4">
-            <section aria-labelledby="continue-h" className="flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-[#2F3B10] bg-[#0B0E05] p-6">
+          {/* Compact order: continue, review, weekly goal, then the rest. From medium up the two cards share a row. */}
+          <div className="contents medium:flex medium:flex-wrap medium:gap-4">
+            <section aria-labelledby="continue-h" className="order-1 medium:order-none flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-[#2F3B10] bg-[#0B0E05] p-6">
               <div className="flex flex-wrap justify-between gap-2 font-mono text-[0.6875rem] tracking-[0.08em]">
                 <span className="text-accent">PICK UP WHERE YOU LEFT OFF</span>
                 {nextModule && lessonIdx >= 0 && <span className="text-[#8A8A8A]">{nextModule.number ? `MODULE ${nextModule.number} · ` : ""}LESSON {lessonIdx + 1} OF {nextModule.total}</span>}
@@ -107,7 +108,7 @@ export default async function LearnDashboard() {
                 </>
               ) : <><h2 id="continue-h" className="text-xl font-semibold">Nothing is open right now</h2><p className="text-sm text-[#B5B5B5]">Everything available is complete, or what is left is locked behind a prerequisite. Open the roadmap to see why.</p></>}
             </section>
-            <section aria-labelledby="goal-h" className={`${card} flex min-w-0 flex-[1_1_240px] flex-col gap-3.5`}>
+            <section aria-labelledby="goal-h" className={`${card} order-3 medium:order-none flex min-w-0 flex-[1_1_240px] flex-col gap-3.5`}>
               <h2 id="goal-h" className="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-[#8A8A8A]">THIS WEEK’S GOAL</h2>
               <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{week?.sessionsDone ?? 0}</span><span className="text-[#B5B5B5]">of {week?.sessionTarget ?? prefs.weeklySessionTarget} sessions</span></div>
               <div aria-hidden="true" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(week?.sessionTarget ?? prefs.weeklySessionTarget, 14)}, minmax(0, 1fr))` }}>
@@ -117,10 +118,10 @@ export default async function LearnDashboard() {
             </section>
           </div>
 
-          <ReviewCard items={review.items} total={review.total} />
+          <div className="order-2 medium:order-none"><ReviewCard items={review.items} total={review.total} /></div>
 
           {ov && (
-            <section aria-labelledby="stats-h">
+            <section aria-labelledby="stats-h" className="order-4 medium:order-none">
               <h2 id="stats-h" className="sr-only">Your numbers</h2>
               <ul className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-px overflow-hidden rounded-xl border border-border bg-border">
                 {[
@@ -135,7 +136,7 @@ export default async function LearnDashboard() {
             </section>
           )}
 
-          <div className="flex flex-wrap gap-4">
+          <div className="order-4 medium:order-none flex flex-wrap gap-4">
             {ov && (
               <section aria-labelledby="focus-h" className={`${card} flex min-w-0 flex-[3_1_400px] flex-col gap-[18px]`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="focus-h" className="text-base font-semibold">Focus minutes</h2><span className={mono}>{ov.focus.total} MIN · THIS WEEK</span></div>
@@ -169,7 +170,7 @@ export default async function LearnDashboard() {
             )}
           </div>
 
-          <div className="flex flex-wrap gap-4">
+          <div className="order-4 medium:order-none flex flex-wrap gap-4">
             <section id="trial" aria-labelledby="trial-h" className={`${card} flex min-w-0 flex-[1_1_360px] scroll-mt-4 flex-col gap-4`}>
               <div className="flex flex-col gap-1"><h2 id="trial-h" className="text-base font-semibold">Which method works for you?</h2><span className="text-[0.8125rem] text-[#B5B5B5]">First-try quiz answers by how you studied. Your data, not a rule.</span></div>
               {ov && ov.methods.length > 0 ? (

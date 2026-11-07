@@ -24,7 +24,7 @@ export async function AcademyHeader() {
   return (
     <>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-accent focus:px-5 focus:text-sm focus:font-medium focus:text-canvas focus:outline-none">Skip to content</a>
-      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-black/90 pt-[env(safe-area-inset-top)] md:bg-black/70 md:backdrop-blur-xl">
+      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-black pt-[env(safe-area-inset-top)]">
         <div className="gutter mx-auto flex h-16 max-w-6xl items-center justify-between gap-2">
           <Link href={academyHref("/")} aria-label="Frixel Academy home" className={`-mx-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 ${focusRing}`}>
             <Logo className="h-6" />

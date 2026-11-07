@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useReadAloud } from "@/features/learn/reader/read-aloud";
-import { apiRead } from "@/features/study/study-api";
-import type { Block, Method, Session } from "@/features/study/types";
+import { Modal } from "@/features/learn/shell/modal";
+import { useShell } from "@/features/learn/shell/shell-context";
+import { fmtClock as fmt, useTimer } from "@/features/learn/shell/timer-context";
+import { useMedium } from "@/features/learn/shell/use-media";
+import type { Method, Session } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
 
 type Step = "plan" | "focus" | "check" | "reflect" | "done";
@@ -11,7 +14,6 @@ const ORDER: Exclude<Step, "done">[] = ["plan", "focus", "check", "reflect"];
 const LABEL: Record<Step, string> = { plan: "Plan", focus: "Focus", check: "Check", reflect: "Reflect", done: "Done" };
 const LONG: Record<Exclude<Step, "done">, string> = { plan: "Plan the goal and method", focus: "Focus block on the lesson", check: "End-of-lesson questions", reflect: "Journal line for next time" };
 const RATING_WORDS = ["Confusing", "Unclear in places", "OK", "Clear", "Very clear"];
-const fmt = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 const ink = "text-[#1C1B19]";
 const darkBtn = "min-h-12 rounded-md bg-[#1C1B19] px-[22px] py-3.5 text-[0.9375rem] font-semibold text-[#F3EFE4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19]";
 const pill = "min-h-11 rounded-full border-[1.5px] border-[#1C1B19] bg-transparent px-3.5 py-2 text-[0.8125rem] font-medium text-[#1C1B19] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19]";
@@ -29,13 +31,8 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
   const [methodId, setMethodId] = useState(methods[0]?.id ?? "");
   const [minutes, setMinutes] = useState<25 | 50>(defaultMinutes);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [block, setBlock] = useState<Block | null>(null);
-  const [offset, setOffset] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  const [announce, setAnnounce] = useState("");
-  const [offerBreak, setOfferBreak] = useState(false);
   const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [formBusy, setFormBusy] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [notes, setNotes] = useState(initialNotes);
   const [noteDraft, setNoteDraft] = useState("");
@@ -43,38 +40,22 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
   const [journal, setJournal] = useState({ learned: "", hard: "", next: "" });
   const [recap, setRecap] = useState<Session["recap"] | null>(null);
   const [rating, setRating] = useState(0);
-  const completing = useRef(false);
+  const { block, remaining, busy, announce, setAnnounce, offerBreak, setOfferBreak, start, act, clear } = useTimer();
+  const { toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
+  const medium = useMedium();
   const ra = useReadAloud("session-lesson");
   const method = methods.find((m) => m.id === methodId);
 
-  const apply = useCallback((b: Block | null, serverNow?: string) => {
-    setBlock(b && (b.state === "running" || b.state === "paused") ? b : null);
-    if (serverNow) setOffset(new Date(serverNow).getTime() - Date.now());
-  }, []);
-  // Restore an already-running block (reload, or another tab) so the timer is never lost.
-  useEffect(() => {
-    void (async () => {
-      const r = await apiRead<{ block: Block | null; serverNow: string }>("/academy/me/blocks/current");
-      if (r.ok && r.data.block) { apply(r.data.block, r.data.serverNow); setSessionId(r.data.block.sessionId); if (r.data.block.kind === "focus") setStep((s) => (s === "plan" ? "focus" : s)); }
-    })();
-  }, [apply]);
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
+  // A block already running (reload, another tab) puts the learner back on the focus step with its session.
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  if (block && block.id !== restoredFor) {
+    setRestoredFor(block.id); setSessionId(block.sessionId);
+    if (block.kind === "focus" && step === "plan") setStep("focus");
+  }
 
-  const remaining = block ? (block.state === "paused" ? block.remainingMs : new Date(block.plannedEndAt).getTime() - (now + offset)) : 0;
-
-  useEffect(() => {
-    if (!block || block.state !== "running" || remaining > 0 || completing.current) return;
-    completing.current = true;
-    void (async () => {
-      const r = await apiSend("POST", `/academy/me/blocks/${block.id}/complete`);
-      completing.current = false;
-      if (r.ok) {
-        setBlock(null);
-        if (block.kind === "focus") { setOfferBreak(true); setAnnounce("Focus block done. Take a 5-minute break: stand up, look away from the screen."); }
-        else setAnnounce("Break over. Ready for the next block when you are.");
-      }
-    })();
-  }, [block, remaining]);
+  const stepLabel = LABEL[step];
+  useEffect(() => { setSession({ code: lesson.code, step: stepLabel }); }, [setSession, lesson.code, stepLabel]);
+  useEffect(() => () => setSession(null), [setSession]);
 
   async function ensureSession(): Promise<string | null> {
     if (sessionId) return sessionId;
@@ -83,21 +64,13 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
     setSessionId(r.data.id); return r.data.id;
   }
   async function startBlock(kind: "focus" | "break", mins: number) {
-    setBusy(true); setMsg("");
+    setFormBusy(true); setMsg("");
     const id = await ensureSession();
-    if (!id) { setBusy(false); return false; }
-    const r = await apiSend<Block>("POST", `/academy/me/sessions/${id}/blocks`, { kind, minutes: mins });
-    setBusy(false);
+    if (!id) { setFormBusy(false); return false; }
+    const r = await start(id, kind, mins);
+    setFormBusy(false);
     if (!r.ok) { setMsg(r.status === 409 ? "A timer is already running (maybe on another device)." : (r.message ?? "Could not start the timer.")); return false; }
-    apply(r.data, r.data.serverNow); setOfferBreak(false); setAnnounce(kind === "break" ? "Break started." : "Focus block started.");
     return true;
-  }
-  async function act(verb: "pause" | "resume" | "cancel") {
-    if (!block) return;
-    setBusy(true);
-    const r = await apiSend<Block>("POST", `/academy/me/blocks/${block.id}/${verb}`);
-    setBusy(false);
-    if (r.ok) { apply(verb === "cancel" ? null : r.data, r.data.serverNow); if (verb === "cancel") setAnnounce("Timer reset. No penalty."); }
   }
   async function goFocus() { stopSpeech(); setStep("focus"); if (!block && !(await startBlock("focus", minutes))) return; }
   function stopSpeech() { if (ra.state !== "idle") ra.stop(); }
@@ -107,17 +80,17 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
     if (r.ok) { setNotes((n) => [...n, r.data]); setNoteDraft(""); setNoteErr(""); } else setNoteErr(r.message ?? "Could not save the note.");
   }
   async function logSession() {
-    setBusy(true); setMsg("");
+    setFormBusy(true); setMsg("");
     const id = await ensureSession();
-    if (!id) { setBusy(false); return; }
+    if (!id) { setFormBusy(false); return; }
     if (journal.learned.trim() || journal.hard.trim() || journal.next.trim()) {
       const j = await apiSend("POST", "/academy/me/journal", { sessionId: id, ...journal });
-      if (!j.ok) { setBusy(false); setMsg(j.message ?? "Could not save your journal line. Your words are still here; try again."); return; }
+      if (!j.ok) { setFormBusy(false); setMsg(j.message ?? "Could not save your journal line. Your words are still here; try again."); return; }
     }
     const c = await apiSend<Session>("POST", `/academy/me/sessions/${id}/complete`);
-    setBusy(false);
+    setFormBusy(false);
     if (!c.ok) { setMsg(c.message ?? "Could not log the session."); return; }
-    setRecap(c.data.recap); setBlock(null); setStep("done");
+    setRecap(c.data.recap); clear(); setStep("done");
   }
   async function rate(n: number) {
     if (!sessionId) return;
@@ -131,24 +104,31 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
   const h1 = "hand m-0 text-[2.5rem] font-bold leading-[72px]";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-6 px-5 pb-16 pt-7">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
       <header className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
           <Link href="/learn/map" className="inline-flex min-h-11 items-center text-[#B5B5B5] no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
           <span>{lesson.code ? `${lesson.code} ` : ""}{lesson.title}</span>
         </div>
-        <nav aria-label="Session steps">
-          <ol className="flex flex-wrap gap-1.5">
-            {ORDER.map((id, i) => {
-              const active = i === cur, done = i < cur;
-              return (
-                <li key={id}><button type="button" aria-current={active ? "step" : undefined} disabled={step === "done"} onClick={() => { stopSpeech(); setStep(id); }}
-                  className={`min-h-11 rounded-full border px-4 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-[#B5B5B5]"}`}`}>
-                  {done ? "✓ " : ""}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></button></li>
-              );
-            })}
-          </ol>
-        </nav>
+        <div className="flex w-full flex-col gap-2 medium:w-auto medium:flex-row medium:items-center medium:gap-3">
+          <nav aria-label="Session steps" className="w-full medium:w-auto">
+            <p aria-hidden="true" className="mb-1.5 font-mono text-[0.6875rem] tracking-[0.1em] text-[#8A8A8A] medium:hidden">STEP {Math.min(cur + 1, 4)} OF 4</p>
+            <ol className="grid grid-cols-4 gap-1.5 medium:flex medium:flex-wrap">
+              {ORDER.map((id, i) => {
+                const active = i === cur, done = i < cur;
+                return (
+                  <li key={id} className="contents"><button type="button" aria-current={active ? "step" : undefined} disabled={step === "done"} onClick={() => { stopSpeech(); setStep(id); }}
+                    className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-[#B5B5B5]"}`}`}>
+                    {done ? "✓ " : ""}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></button></li>
+                );
+              })}
+            </ol>
+          </nav>
+          <button type="button" aria-expanded={toolsVisible} aria-controls="session-tools" onClick={() => setToolsVisible(!toolsVisible)}
+            className="hidden min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-[#B5B5B5] hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:inline-flex">
+            {toolsVisible ? "Hide tools" : "Show tools"}
+          </button>
+        </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-[999_1_600px] focus:outline-none">
@@ -174,7 +154,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
                 {([25, 50] as const).map((n) => <button key={n} type="button" aria-pressed={minutes === n} onClick={() => setMinutes(n)} className={`min-h-11 rounded-full border-[1.5px] border-[#1C1B19] px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${minutes === n ? "bg-[#1C1B19] text-[#F3EFE4]" : "bg-transparent text-[#1C1B19]"}`}>{n} min</button>)}
               </div>
               {lastFuzzyLine && <p className="hand text-[1.375rem]" style={{ color: "var(--ink-soft)" }}>From your last journal: “{lastFuzzyLine}”</p>}
-              <div className="mt-6 leading-snug"><button type="button" disabled={busy} onClick={goFocus} className={darkBtn}>Start focus block</button></div>
+              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy} onClick={goFocus} className={darkBtn}>Start focus block</button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
@@ -234,7 +214,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
                 </label>
               ))}
               <p className="mt-3 text-[0.8125rem] leading-normal" style={{ color: "var(--ink-soft)" }}>Your last line opens the plan step of your next session. Only you can read your journal.</p>
-              <div className="mt-6 leading-snug"><button type="button" disabled={busy} onClick={logSession} className={darkBtn}>Log this session</button></div>
+              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy} onClick={logSession} className={darkBtn}>Log this session</button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
@@ -266,16 +246,18 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
         </div>
       </main>
 
-      <aside aria-label="Session tools" className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
+      {medium ? (
+        <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="hidden min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none medium:flex medium:[&[hidden]]:hidden">
+
         <section aria-labelledby="timer-h" className={`flex flex-col gap-3.5 rounded-xl border bg-[#0A0A0A] p-[22px] ${isBreak ? "border-accent" : "border-neutral-4"}`}>
           <div className="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.1em] text-[#8A8A8A]"><h2 id="timer-h" className="m-0 text-[0.6875rem] font-medium">{isBreak ? "BREAK" : "FOCUS BLOCK"}</h2><span className={block?.state === "running" ? "text-accent" : ""}>{block?.state === "running" ? "● RUNNING" : block?.state === "paused" ? "PAUSED" : offerBreak ? "DONE" : "READY"}</span></div>
           <div role="timer" aria-label={block ? `${isBreak ? "Break" : "Focus block"}, ${Math.floor(remaining / 60000)} minutes ${Math.ceil((remaining % 60000) / 1000)} seconds left` : "Timer not running"} className="font-mono text-[3.5rem] leading-none tracking-tight">{block ? fmt(remaining) : fmt(minutes * 60_000)}</div>
           <div className="flex gap-2">
-            {block ? <button type="button" disabled={busy} onClick={() => act(block.state === "paused" ? "resume" : "pause")} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">{block.state === "paused" ? "Resume" : "Pause"}</button>
-              : <button type="button" disabled={busy} onClick={() => startBlock("focus", minutes)} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">Start</button>}
+            {block ? <button type="button" disabled={busy || formBusy} onClick={() => act(block.state === "paused" ? "resume" : "pause")} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">{block.state === "paused" ? "Resume" : "Pause"}</button>
+              : <button type="button" disabled={busy || formBusy} onClick={() => startBlock("focus", minutes)} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">Start</button>}
             <button type="button" disabled={busy || !block} onClick={() => act("cancel")} className="min-h-11 rounded-md border border-neutral-4 px-4 py-3 disabled:opacity-50">Reset</button>
           </div>
-          <div aria-live="assertive" className="min-h-5 text-[0.8125rem] leading-normal text-[#E5E5E5]">{announce}</div>
+          <div className="min-h-5 text-[0.8125rem] leading-normal text-[#E5E5E5]" data-testid="panel-announce">{announce}</div>
           {offerBreak && (
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => startBlock("break", 5)} className="min-h-11 flex-1 rounded-md border border-accent px-2.5 py-2.5 font-semibold">Start 5-min break</button>
@@ -299,7 +281,47 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
           <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-[#B5B5B5]">PLANNED</span></div>
           <p className="m-0 text-[0.8125rem] leading-normal text-[#B5B5B5]">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
         </section>
-      </aside>
+        </aside>
+      ) : (
+        <Modal open={sheetOpen} onClose={() => setSheetOpen(false)} label="Session tools" variant="sheet">
+          <aside id="session-tools" aria-label="Session tools" className="flex flex-col gap-4 p-4">
+            <div className="flex items-center justify-between"><span aria-hidden="true" className="h-1 w-10 rounded-full bg-neutral-4" /><button type="button" autoFocus onClick={() => setSheetOpen(false)} className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-4 text-sm font-medium">Close</button></div>
+
+        <section aria-labelledby="timer-h" className={`flex flex-col gap-3.5 rounded-xl border bg-[#0A0A0A] p-[22px] ${isBreak ? "border-accent" : "border-neutral-4"}`}>
+          <div className="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.1em] text-[#8A8A8A]"><h2 id="timer-h" className="m-0 text-[0.6875rem] font-medium">{isBreak ? "BREAK" : "FOCUS BLOCK"}</h2><span className={block?.state === "running" ? "text-accent" : ""}>{block?.state === "running" ? "● RUNNING" : block?.state === "paused" ? "PAUSED" : offerBreak ? "DONE" : "READY"}</span></div>
+          <div role="timer" aria-label={block ? `${isBreak ? "Break" : "Focus block"}, ${Math.floor(remaining / 60000)} minutes ${Math.ceil((remaining % 60000) / 1000)} seconds left` : "Timer not running"} className="font-mono text-[3.5rem] leading-none tracking-tight">{block ? fmt(remaining) : fmt(minutes * 60_000)}</div>
+          <div className="flex gap-2">
+            {block ? <button type="button" disabled={busy || formBusy} onClick={() => act(block.state === "paused" ? "resume" : "pause")} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">{block.state === "paused" ? "Resume" : "Pause"}</button>
+              : <button type="button" disabled={busy || formBusy} onClick={() => startBlock("focus", minutes)} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">Start</button>}
+            <button type="button" disabled={busy || !block} onClick={() => act("cancel")} className="min-h-11 rounded-md border border-neutral-4 px-4 py-3 disabled:opacity-50">Reset</button>
+          </div>
+          <div className="min-h-5 text-[0.8125rem] leading-normal text-[#E5E5E5]" data-testid="panel-announce">{announce}</div>
+          {offerBreak && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => startBlock("break", 5)} className="min-h-11 flex-1 rounded-md border border-accent px-2.5 py-2.5 font-semibold">Start 5-min break</button>
+              <button type="button" onClick={() => { setOfferBreak(false); setAnnounce("Break skipped."); }} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-[#B5B5B5]">Skip</button>
+            </div>
+          )}
+          {step !== "plan" && msg && <p role="alert" className="text-[0.8125rem] text-[#F2A07B]">{msg}</p>}
+        </section>
+
+        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-[22px]">
+          <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-[#8A8A8A]">THIS SESSION</h2>
+          <ol className="flex flex-col gap-3">
+            {ORDER.map((id, i) => {
+              const active = i === cur, done = i < cur;
+              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-[#8A8A8A]"}`} /><span className={done ? "text-[#B5B5B5] line-through" : active ? "" : "text-[#8A8A8A]"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
+            })}
+          </ol>
+        </section>
+
+        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-[22px]">
+          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-[#B5B5B5]">PLANNED</span></div>
+          <p className="m-0 text-[0.8125rem] leading-normal text-[#B5B5B5]">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
+        </section>
+          </aside>
+        </Modal>
+      )}
     </div>
   );
 }

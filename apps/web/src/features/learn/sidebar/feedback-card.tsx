@@ -6,8 +6,8 @@ import { apiSend } from "@/lib/client-api";
 type Phase = "idle" | "open" | "sending" | "sent";
 
 /** Pilot feedback (Sidebar board). Text goes to POST /academy/me/feedback; it is never logged by the API. */
-export function PilotFeedbackCard() {
-  const [phase, setPhase] = useState<Phase>("idle");
+export function PilotFeedbackCard({ startOpen = false }: { startOpen?: boolean } = {}) {
+  const [phase, setPhase] = useState<Phase>(startOpen ? "open" : "idle");
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const path = usePathname();

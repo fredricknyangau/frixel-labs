@@ -17,7 +17,7 @@ export default async function MapPage() {
   const modules = course ? groupModules(course.lessons) : [];
   const next = week.ok ? week.data.next : null;
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-5 pb-16 pt-8 focus:outline-none">
+    <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-10 pt-6 focus:outline-none medium:px-5 medium:pb-16 medium:pt-8">
       {modules.length === 0 ? <p className="text-text-secondary">No lessons are available to you yet.</p> : (
         <RoadmapView title="Prompt engineering" modules={modules} capstone={map.capstone} current={next ? { code: next.code, title: next.title } : null} />
       )}
