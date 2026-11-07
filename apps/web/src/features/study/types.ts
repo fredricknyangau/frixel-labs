@@ -9,8 +9,8 @@ export type Session = { id: string; status: string; goalText: string; lessonId: 
 export type JournalEntry = { id: string; sessionId: string | null; learned: string; hard: string; next: string; createdAt: string };
 export type ReviewItem = { id: string; box: number; question: { id: string; type: string; promptHtml: string; options: { id: string; labelHtml: string }[] }; lesson: { slug: string; title: string; courseSlug: string; sectionRef: string } };
 export type Week = {
-  sessionsDone: number; sessionTarget: number; reviewDue: number; next: { courseSlug: string; lessonSlug: string; title: string; lessonId: string } | null;
-  welcomeBack: null | { lastLesson: { courseSlug: string; lessonSlug: string; title: string } | null; reviewDue: number; suggestedSession: { minutes: number; lesson: { courseSlug: string; lessonSlug: string; title: string; lessonId: string } | null } };
+  sessionsDone: number; sessionTarget: number; reviewDue: number; next: { courseSlug: string; lessonSlug: string; title: string; lessonId: string; code: string | null } | null;
+  welcomeBack: null | { lastLesson: { courseSlug: string; lessonSlug: string; title: string } | null; reviewDue: number; suggestedSession: { minutes: number; lesson: { courseSlug: string; lessonSlug: string; title: string; lessonId: string; code: string | null } | null } };
 };
 export type MapLesson = { id: string; slug: string; title: string; moduleTitle: string; state: string; isNext: boolean; estimatedMinutes: number; outcomes: string[]; requires: { id: string; title: string }[]; capstoneMilestones: string[]; competencies: { slug: string; title: string; jobTask: string }[]; whyNext: string | null; twigs: { id: string; text: string }[] };
 export type PathMap = { path: { slug: string; title: string; outcome: string }; capstone: { slug: string; title: string } | null; courses: { slug: string; title: string; optional: boolean; enrolled: boolean; lessons: MapLesson[] }[] };

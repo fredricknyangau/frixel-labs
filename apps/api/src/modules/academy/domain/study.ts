@@ -62,3 +62,13 @@ export function median(values: number[]): number | null {
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
+
+/**
+ * Short display code such as "2.1" (module number . lesson number). The module number comes from a numeric
+ * prefix of the module slug ("02-instructions" => 2); a module without one has no code (the UI shows no badge).
+ */
+export function lessonCode(moduleSlug: string, lessonIndex: number): string | null {
+  const m = /^(\d{1,2})(?:-|$)/.exec(moduleSlug);
+  if (!m || lessonIndex < 0) return null;
+  return `${Number(m[1])}.${lessonIndex + 1}`;
+}
