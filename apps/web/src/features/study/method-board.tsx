@@ -1,0 +1,71 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Eyebrow } from "./paper";
+import { apiSend, rememberedSession } from "./study-api";
+import type { Method, Trial } from "./types";
+
+const RATINGS = [["helped", "Helped a lot"], ["somewhat", "Somewhat"], ["not", "Not really"]] as const;
+
+/** Method (#6): six methods, a 3-session trial, "did it help?" next to quiz scores, and "make it my default". No learning-styles quiz. */
+export function MethodBoard({ methods, trials, defaultMethod }: { methods: Method[]; trials: Trial[]; defaultMethod: string | null }) {
+  const router = useRouter();
+  const trying = trials.find((t) => t.status === "trying") ?? null;
+  const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+
+  async function call(fn: () => Promise<{ ok: boolean; message?: string; status: number }>, ok: string) {
+    setBusy(true); const r = await fn(); setBusy(false);
+    setMsg(r.ok ? ok : r.status === 409 ? "You are already trying that one." : (r.message ?? "That did not work. Try again."));
+    if (r.ok) router.refresh();
+  }
+  const rate = (rating: string) => {
+    const sid = rememberedSession();
+    if (!trying || !sid) { setMsg("Study a session with this method first, then tell us how it went."); return; }
+    return call(() => apiSend("POST", `/academy/me/method-trials/${trying.id}/feedback`, { sessionId: sid, rating }), "Thanks, noted.");
+  };
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section aria-labelledby="m-h">
+        <Eyebrow><span style={{ color: "#A8ADA4" }}>03 · PICK A LEARNING METHOD</span></Eyebrow>
+        <h1 id="m-h" className="hand mt-1 text-5xl font-bold leading-none">Pick one. Try it. Keep what works.</h1>
+        <p className="mb-4 mt-2 text-text-secondary">No &ldquo;learning styles&rdquo; quiz. Try a method for a few sessions, tell us how it went, then make it yours.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {methods.map((m) => {
+            const on = trying?.method.slug === m.slug;
+            return (
+              <button key={m.id} type="button" aria-pressed={on} disabled={busy || !!trying} onClick={() => call(() => apiSend("POST", "/academy/me/method-trials", { methodId: m.id }), `Trial started: ${m.name}`)}
+                className={`min-h-24 rounded-2xl border p-4 text-left ${on ? "border-accent bg-accent text-canvas" : "border-border bg-surface-1 hover:border-neutral-4"} disabled:opacity-60`}>
+                <span className="flex items-center justify-between gap-2"><span className="font-semibold">{m.name}</span><span className="font-mono text-[0.6875rem] opacity-80">{m.bestFor}</span></span>
+                <span className="mt-1.5 block text-sm leading-relaxed opacity-90">{m.howTo}</span>
+                {defaultMethod === m.slug && <span className="mt-2 inline-block text-xs font-semibold">✓ Your default</span>}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      <aside aria-label="Your trial" className="flex h-fit flex-col gap-3 rounded-2xl border border-border p-5">
+        <p className="text-sm text-text-secondary">{trying ? "Trying now" : "No trial running"}</p>
+        {trying ? (
+          <>
+            <p className="hand text-4xl font-bold leading-none text-accent">{trying.method.name}</p>
+            <div className="flex items-center gap-2" role="img" aria-label={`${trying.sessionsRated} of ${trying.sessionsTarget} sessions rated`}>
+              {Array.from({ length: trying.sessionsTarget }, (_, i) => <span key={i} className={`size-3 rounded-full ${i < trying.sessionsRated ? "bg-accent" : "border-[1.5px] border-neutral-4"}`} />)}
+              <span className="ml-1 text-sm text-text-secondary">session {Math.min(trying.sessionsRated + 1, trying.sessionsTarget)} of {trying.sessionsTarget}</span>
+            </div>
+            <p className="text-sm font-semibold">Last time, did it help?</p>
+            <div className="flex flex-wrap gap-2">{RATINGS.map(([v, l]) => <button key={v} className="btn-pill" disabled={busy} onClick={() => rate(v)}>{l}</button>)}</div>
+            {trying.sessions.length > 0 && (
+              <ul className="space-y-1 text-sm text-text-secondary" aria-label="Ratings next to quiz results">
+                {trying.sessions.map((s, i) => <li key={s.sessionId}>Session {i + 1}: {RATINGS.find((r) => r[0] === s.rating)?.[1]} · {s.quiz ? `quiz ${s.quiz.bestPercent}%${s.quiz.passed ? " (passed)" : ""}` : "no quiz in that session"}</li>)}
+              </ul>
+            )}
+            <button className="btn-pill" disabled={busy} onClick={() => call(() => apiSend("POST", `/academy/me/method-trials/${trying.id}/keep`), "Saved as your default. Change it anytime.")}>Make it my default</button>
+            <button className="btn-pill" disabled={busy} onClick={() => call(() => apiSend("POST", `/academy/me/method-trials/${trying.id}/drop`), "Dropped. Pick another whenever you like.")}>Drop it</button>
+          </>
+        ) : <p className="text-sm text-text-secondary">Choose a method on the left to start a 3-session trial.{defaultMethod ? ` Your default is ${methods.find((m) => m.slug === defaultMethod)?.name ?? defaultMethod}.` : ""}</p>}
+        <p role="status" className="hand text-xl text-accent">{msg}</p>
+        <button className="btn-pill btn-lime" onClick={() => router.push("/learn/study")}>Start focus session →</button>
+      </aside>
+    </div>
+  );
+}

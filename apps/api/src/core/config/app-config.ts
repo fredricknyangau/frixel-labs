@@ -1,0 +1,41 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from './env.js';
+
+/**
+ * Typed, read-only view of the validated environment plus a few derived values.
+ *
+ * WHY a wrapper instead of injecting ConfigService everywhere: one place to see
+ * every setting the app understands, full type safety (no `get('TYPO')`), and
+ * derived rules (like "is the cookie Secure?") live in exactly one spot.
+ */
+@Injectable()
+export class AppConfig {
+  constructor(private readonly config: ConfigService<Env, true>) {}
+
+  get nodeEnv() { return this.config.get('NODE_ENV', { infer: true }); }
+  get isProduction() { return this.nodeEnv === 'production'; }
+  get isTest() { return this.nodeEnv === 'test'; }
+  get host() { return this.config.get('HOST', { infer: true }); }
+  get port() { return this.config.get('PORT', { infer: true }); }
+  get logLevel() { return this.config.get('LOG_LEVEL', { infer: true }); }
+  get databaseUrl() { return this.config.get('DATABASE_URL', { infer: true }); }
+  get allowedOrigins(): string[] { return this.config.get('ALLOWED_ORIGINS', { infer: true }); }
+  get inviteBaseUrl(): string { return this.config.get('INVITE_BASE_URL', { infer: true }) ?? this.allowedOrigins[0]!; }
+  get accessRequestIpSalt(): string { return this.config.get('ACCESS_REQUEST_IP_SALT', { infer: true }) ?? 'frixel-academy-dev-ip-salt'; }
+  get trustProxyHops() { return this.config.get('TRUST_PROXY_HOPS', { infer: true }); }
+  get authThrottleLimit() { return this.config.get('AUTH_THROTTLE_LIMIT', { infer: true }); }
+  get sessionCookieName() { return this.config.get('SESSION_COOKIE_NAME', { infer: true }); }
+
+  /**
+   * Cookies are `Secure` unless EVERY allowed origin is a localhost origin (localhost, 127.0.0.1, *.localhost).
+   * Browsers refuse to store Secure cookies from plain http, except on localhost,
+   * so this keeps local development working without weakening production.
+   */
+  get cookieSecure(): boolean {
+    return !this.allowedOrigins.every((origin) => {
+      const host = new URL(origin).hostname;
+      return host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost'); // academy.localhost in dev
+    });
+  }
+}

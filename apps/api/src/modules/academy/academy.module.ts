@@ -1,0 +1,40 @@
+import { Module } from '@nestjs/common';
+import { IdentityModule } from '../identity/index.js';
+import { CapstoneController } from './controllers/capstone.controller.js';
+import { CapstoneService } from './services/capstone.service.js';
+import { LearnController } from './controllers/learn.controller.js';
+import { CatalogueController } from './controllers/catalogue.controller.js';
+import { CatalogueRepository } from './repositories/catalogue.repository.js';
+import { PublishRepository } from './repositories/publish.repository.js';
+import { LearnerRepository } from './repositories/learner.repository.js';
+import { AssessmentService } from './services/assessment.service.js';
+import { LearnerContextService } from './services/learner-context.service.js';
+import { LearnerService } from './services/learner.service.js';
+import { AccessAdminService } from './services/access-admin.service.js';
+import { CatalogueService } from './services/catalogue.service.js';
+import { StudyController } from './controllers/study.controller.js';
+import { JournalService } from './services/study/journal.service.js';
+import { MapService } from './services/study/map.service.js';
+import { MethodService } from './services/study/method.service.js';
+import { PreferencesService } from './services/study/preferences.service.js';
+import { ReviewService } from './services/study/review.service.js';
+import { SessionService } from './services/study/session.service.js';
+import { SetupService, WeekService } from './services/study/setup-week.service.js';
+import { PublicController } from './controllers/public.controller.js';
+import { PortfolioController } from './controllers/portfolio.controller.js';
+import { AccessRequestService } from './services/access-request.service.js';
+import { OutcomesService } from './services/outcomes.service.js';
+import { PortfolioService } from './services/portfolio.service.js';
+import { PublishService } from './services/publish.service.js';
+
+/**
+ * The Academy module. It imports IdentityModule to use ONLY what Identity
+ * exports (SessionGuard, RolesGuard, IdentityService). The lint rule forbids
+ * importing anything else from modules/identity.
+ */
+@Module({
+  imports: [IdentityModule],
+  controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, AccessRequestService, OutcomesService, PortfolioService],
+})
+export class AcademyModule {}

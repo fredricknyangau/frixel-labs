@@ -67,3 +67,20 @@ Thumbs.db
 docs/.obsidian/*
 docs/.obsidian/workspace.json
 docs/.obsidian/workspace-mobile.json
+
+# apps/api generated Prisma client and build output
+apps/api/src/generated/
+
+# verification builds (NEXT_DIST_DIR)
+.next-*/
+
+# Local agent hand-off material (reports, screenshots, scratch). Never commit.
+.handoff-reference/
+.tmp-components/
+.temp-repair/
+HANDOFF.md
+*.tar.gz
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json

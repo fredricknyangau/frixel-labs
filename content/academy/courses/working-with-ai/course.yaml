@@ -1,0 +1,26 @@
+slug: working-with-ai
+title: Working with AI as an engineer
+summary: >-
+  How to use AI tools as an assistant without handing over your judgement:
+  ask precise questions, check what comes back, know when not to use AI, and
+  say how you used it. Tool-agnostic: it names no vendor and makes no claims
+  about what any tool can do.
+outcomes:
+  - Ask a precise, checkable question
+  - Verify AI output with documentation and a test before trusting it
+  - Decide when not to use AI, and disclose when you did
+prerequisites_text:
+  - None. It is easier if you have done the first lesson of Relational foundations
+status: in_review
+status_label: Proposed pilot
+owner: Fred
+reviewer: pending
+review_status: draft
+self_enrol: false
+capstone_supports: [verification, evaluation]
+modules:
+  - slug: ai-for-engineers
+    title: Judgement with AI tools
+    summary: Using AI as an assistant while you stay responsible for the result.
+    lessons:
+      - verify-before-you-trust

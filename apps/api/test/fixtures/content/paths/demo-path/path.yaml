@@ -1,0 +1,10 @@
+slug: demo-path
+title: Demo path
+summary: A tiny path used by automated tests.
+outcome: Understand how the test fixtures work.
+status: in_review
+status_label: Test fixture
+owner: Test Owner
+review_status: draft
+courses:
+  - slug: demo-course

@@ -1,0 +1,340 @@
+// ACADEMY v2: the study system, competencies, access requests, portfolios.
+// Same Postgres schema (`academy`) and the same boundary rules as academy.prisma:
+//  - `userId` columns are SOFT references to identity.users.id (no cross-module FK).
+//  - Visibility of every learner-owned row is governed by ADR-0017: owner only, 404 otherwise.
+//  - CHECK constraints and partial unique indexes live in the migration (Prisma cannot express them).
+
+// ---------------------------------------------------------------------------
+// Preferences and study methods
+// ---------------------------------------------------------------------------
+
+model LearnerPreference {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  userId                String    @unique @map("user_id") @db.Uuid
+  /// Inter + no paper texture instead of Kalam/Caveat (ADR/rules: Plain reading).
+  plainReading          Boolean   @default(false) @map("plain_reading")
+  /// CHECK (paper_theme IN ('cream','graph'))
+  paperTheme            String    @default("cream") @map("paper_theme")
+  defaultMethodId       String?   @map("default_method_id") @db.Uuid
+  /// CHECK (focus_minutes IN (12,25,50))
+  focusMinutes          Int       @default(25) @map("focus_minutes")
+  /// CHECK (break_minutes IN (3,5,10))
+  breakMinutes          Int       @default(5) @map("break_minutes")
+  /// CHECK (weekly_session_target BETWEEN 1 AND 14)
+  weeklySessionTarget   Int       @default(3) @map("weekly_session_target")
+  /// CHECK (experience_level IN ('new_to_tech','some_experience','working_developer'))
+  experienceLevel       String?   @map("experience_level")
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(6)
+  /// Read code blocks aloud too (off by default: code is skipped).
+  readAloudCode         Boolean   @default(false) @map("read_aloud_code")
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  defaultMethod StudyMethod? @relation(fields: [defaultMethodId], references: [id], onDelete: SetNull)
+
+  @@map("learner_preferences")
+  @@schema("academy")
+}
+
+/// Seeded reference data: six evidence-based methods (doc 11 §2 feature 6). No learning styles.
+model StudyMethod {
+  id       String @id @default(uuid(7)) @db.Uuid
+  slug     String @unique
+  name     String
+  bestFor  String @map("best_for")
+  howTo    String @map("how_to")
+  position Int
+
+  preferences LearnerPreference[]
+  trials      MethodTrial[]
+  sessions    StudySession[]
+
+  @@map("study_methods")
+  @@schema("academy")
+}
+
+/// A learner tries a method for `sessions_target` sessions, then keeps or drops it.
+/// Partial unique index (migration): one `trying` trial per (user, method).
+model MethodTrial {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  methodId       String    @map("method_id") @db.Uuid
+  sessionsTarget Int       @default(3) @map("sessions_target")
+  /// CHECK (status IN ('trying','kept','dropped'))
+  status         String    @default("trying")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  method   StudyMethod           @relation(fields: [methodId], references: [id])
+  feedback MethodTrialFeedback[]
+
+  @@index([userId, status])
+  @@map("method_trials")
+  @@schema("academy")
+}
+
+model MethodTrialFeedback {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  trialId   String   @map("trial_id") @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  /// CHECK (rating IN ('helped','somewhat','not'))
+  rating    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  trial   MethodTrial  @relation(fields: [trialId], references: [id], onDelete: Cascade)
+  session StudySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([trialId, sessionId])
+  @@map("method_trial_feedback")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Study sessions, focus blocks, journal
+// ---------------------------------------------------------------------------
+
+/// plan -> method -> focus -> quiz -> journal. Every step is optional.
+model StudySession {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  courseId       String?   @map("course_id") @db.Uuid
+  lessonId       String?   @map("lesson_id") @db.Uuid
+  /// CHECK (char_length(goal_text) <= 500)
+  goalText       String    @default("") @map("goal_text")
+  /// string[] of the lesson-outcome indexes the learner is aiming for.
+  outcomeKeys    Json      @default("[]") @map("outcome_keys")
+  plannedMinutes Int       @default(25) @map("planned_minutes")
+  methodId       String?   @map("method_id") @db.Uuid
+  /// CHECK (status IN ('planned','active','completed','abandoned'))
+  status         String    @default("planned")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(6)
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  method   StudyMethod?          @relation(fields: [methodId], references: [id], onDelete: SetNull)
+  blocks   FocusBlock[]
+  journal  JournalEntry[]
+  feedback MethodTrialFeedback[]
+
+  @@index([userId, createdAt])
+  @@map("study_sessions")
+  @@schema("academy")
+}
+
+/// The SERVER is authoritative: remaining time = planned_end_at + paused_total_ms - now (never a client duration).
+/// Partial unique index (migration): at most one open (not completed/cancelled) block per user.
+model FocusBlock {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  sessionId     String    @map("session_id") @db.Uuid
+  /// Denormalised so the one-open-block-per-user rule is a plain index.
+  userId        String    @map("user_id") @db.Uuid
+  /// CHECK (kind IN ('focus','break'))
+  kind          String
+  startedAt     DateTime  @map("started_at") @db.Timestamptz(6)
+  plannedEndAt  DateTime  @map("planned_end_at") @db.Timestamptz(6)
+  pausedAt      DateTime? @map("paused_at") @db.Timestamptz(6)
+  pausedTotalMs BigInt    @default(0) @map("paused_total_ms")
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz(6)
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz(6)
+
+  session StudySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("focus_blocks")
+  @@schema("academy")
+}
+
+/// Private to the learner (ADR-0017): no staff access path exists.
+model JournalEntry {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  sessionId String?   @map("session_id") @db.Uuid
+  /// CHECK (char_length(learned) <= 2000) and the same for hard, next
+  learned   String    @default("")
+  hard      String    @default("")
+  next      String    @default("")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  /// Soft delete; the learner can also hard-delete.
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  session StudySession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("journal_entries")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Spaced review, map twigs, setup progress, reflections
+// ---------------------------------------------------------------------------
+
+/// Leitner box 1..5 with intervals 1, 3, 7, 14, 30 days.
+/// Exactly one of question_id / lesson_id is set (CHECK). Partial unique indexes (migration).
+model ReviewItem {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  questionId String?  @map("question_id") @db.Uuid
+  lessonId   String?  @map("lesson_id") @db.Uuid
+  /// CHECK (box BETWEEN 1 AND 5)
+  box        Int      @default(1)
+  dueAt      DateTime @map("due_at") @db.Timestamptz(6)
+  /// CHECK (last_result IN ('correct','missed'))
+  lastResult String?  @map("last_result")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  question Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dueAt])
+  @@map("review_items")
+  @@schema("academy")
+}
+
+/// The learner's own short note on a map branch (a lesson). Private to the learner.
+model MapTwig {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  lessonId  String   @map("lesson_id") @db.Uuid
+  /// CHECK (char_length(text) BETWEEN 1 AND 140)
+  text      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId])
+  @@map("map_twigs")
+  @@schema("academy")
+}
+
+model SetupProgress {
+  id      String   @id @default(uuid(7)) @db.Uuid
+  userId  String   @map("user_id") @db.Uuid
+  stepKey String   @map("step_key")
+  doneAt  DateTime @default(now()) @map("done_at") @db.Timestamptz(6)
+
+  @@unique([userId, stepKey])
+  @@map("setup_progress")
+  @@schema("academy")
+}
+
+/// Answers to `explain_why` questions. REFLECTION EVIDENCE ONLY: never scored, never counted as correctness.
+model ReflectionResponse {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  /// CHECK (char_length(response) <= 4000)
+  response   String
+  /// CHECK (self_rating IN ('got_it','partly','not_yet')): the learner's own rating after seeing the model answer.
+  selfRating String?  @map("self_rating")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, questionId])
+  @@map("reflection_responses")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Competencies (content-authored, G3)
+// ---------------------------------------------------------------------------
+
+model Competency {
+  id      String @id @default(uuid(7)) @db.Uuid
+  slug    String @unique
+  title   String
+  /// One sentence: the real engineering task this competency lets you do.
+  jobTask String @map("job_task")
+
+  lessons LessonCompetency[]
+
+  @@map("competencies")
+  @@schema("academy")
+}
+
+model LessonCompetency {
+  lessonId     String @map("lesson_id") @db.Uuid
+  competencyId String @map("competency_id") @db.Uuid
+  /// int[]: the lesson outcomes (by index) this competency covers.
+  outcomes     Json
+
+  lesson     Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  competency Competency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, competencyId])
+  @@index([competencyId])
+  @@map("lesson_competencies")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Access requests (public form; ADR-0017 §5)
+// ---------------------------------------------------------------------------
+
+model AccessRequest {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  name            String
+  email           String   @db.Citext
+  courseSlug      String?  @map("course_slug")
+  /// '' when no course was chosen, so the unique key below needs no NULL handling.
+  courseKey       String   @default("") @map("course_key")
+  /// CHECK (experience_level IN ('new_to_tech','some_experience','working_developer'))
+  experienceLevel String   @map("experience_level")
+  /// CHECK (hours_per_week IN ('1-3','4-7','8-14','15+'))
+  hoursPerWeek    String   @map("hours_per_week")
+  /// CHECK (device IN ('phone','laptop','both'))
+  device          String
+  /// CHECK (char_length(motivation) <= 500)
+  motivation      String
+  consentAt       DateTime @map("consent_at") @db.Timestamptz(6)
+  /// floor(epoch / 30 days), computed by the app: one request per email + course per 30-day bucket.
+  windowBucket    Int      @map("window_bucket")
+  /// Salted SHA-256 of the client IP. Used ONLY for rate limiting.
+  ipHash          String   @map("ip_hash")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([email, courseKey, windowBucket])
+  @@index([ipHash, createdAt])
+  @@map("access_requests")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Portfolio (opt-in, consented, revocable; ADR-0017 §3)
+// ---------------------------------------------------------------------------
+
+model Portfolio {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @unique @map("user_id") @db.Uuid
+  /// CHECK (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$')
+  slug        String    @unique
+  /// CHECK (char_length(headline) <= 120)
+  headline    String    @default("")
+  /// CHECK (NOT is_public OR (consented_at IS NOT NULL AND revoked_at IS NULL))
+  isPublic    Boolean   @default(false) @map("is_public")
+  consentedAt DateTime? @map("consented_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  items PortfolioItem[]
+
+  @@map("portfolios")
+  @@schema("academy")
+}
+
+model PortfolioItem {
+  id          String @id @default(uuid(7)) @db.Uuid
+  portfolioId String @map("portfolio_id") @db.Uuid
+  /// CHECK (kind IN ('capstone_project','decision_record','milestone_review'))
+  kind        String
+  /// LearnerProject.id | DecisionRecord.recordKey | Review.id (validated as owned by the learner in the service).
+  refId       String @map("ref_id") @db.Uuid
+  position    Int    @default(0)
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, kind, refId])
+  @@map("portfolio_items")
+  @@schema("academy")
+}

@@ -1,0 +1,48 @@
+slug: postgresql-foundations
+title: PostgreSQL Foundations for Backend Engineers
+summary: >-
+  A path from relational thinking and data modelling towards SQL, constraints,
+  transactions, indexes and query plans, and database integration with an API.
+outcome: >-
+  Design a small relational data model, enforce its rules in PostgreSQL, and
+  explain your modelling decisions. (Later courses cover queries, transactions,
+  indexes and API integration; they are not written yet.)
+status: in_review
+status_label: Proposed pilot
+owner: Fred
+reviewer: pending
+review_status: draft
+courses:
+  - slug: relational-foundations
+  - slug: working-with-ai
+proposed_modules:
+  - title: Querying with SQL
+    outcomes:
+      - Retrieve and filter rows with SELECT and WHERE
+      - Combine tables with joins and explain which join to use
+      - Summarise data with aggregates and GROUP BY
+  - title: Transactions and locking
+    outcomes:
+      - Explain what a transaction guarantees and when to use one
+      - Prevent a lost update with a row lock
+      - Make a retried request safe with idempotency
+  - title: Indexes and query plans
+    outcomes:
+      - Choose an index for a query pattern
+      - Read an EXPLAIN plan and say whether an index is used
+      - Explain the cost of an index on writes
+  - title: Testing database code
+    outcomes:
+      - Write a test that proves a constraint rejects bad data
+      - Set up and reset a test database safely
+      - Test a migration on a copy of realistic data
+  - title: Security basics for data
+    outcomes:
+      - Prevent SQL injection with parameterised queries
+      - Apply least privilege to database roles
+      - Keep secrets out of code and logs
+  - title: Operating a database
+    outcomes:
+      - Take and restore a backup, and prove the restore works
+      - Apply a schema change without breaking running code
+      - Choose a few signals that show the database is unhealthy

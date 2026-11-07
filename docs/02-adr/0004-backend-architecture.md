@@ -1,6 +1,6 @@
 # ADR-0004: Backend Architecture
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0011](0011-backend-framework-nestjs.md) (2026-11-06)
 **Date:** 2026-10-05
 
 ## Context

@@ -1,0 +1,603 @@
+// ACADEMY domain: curriculum, published content versions, enrolment, progress,
+// assessments. Owned by src/modules/academy.
+//
+// Boundaries (ADR-0011/0012):
+//  - Academy never has a foreign key to identity tables. `userId` columns below
+//    are SOFT references to identity.users.id. Why: it keeps the two modules
+//    separable (ADR-0009) and the Prisma schema free of cross-module relations.
+//    Cost: the database cannot enforce that the user exists; the application
+//    (access checks on every request) and the deletion procedure do.
+//  - Content is published from Git (ADR-0013). "Version" rows are IMMUTABLE;
+//    a trigger in the migration rejects UPDATE/DELETE on them.
+//  - CHECK constraints / partial indexes / triggers are hand-written in the
+//    migrations (Prisma cannot express them) and noted on each field.
+
+// ---------------------------------------------------------------------------
+// Curriculum: paths, courses, modules, lessons
+// ---------------------------------------------------------------------------
+
+model LearningPath {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  slug            String   @unique
+  title           String
+  summary         String
+  /// The outcome a learner should be able to demonstrate (docs 01 §3).
+  outcome         String
+  /// Honest status label shown in the UI, for example "Proposed pilot".
+  statusLabel     String?  @map("status_label")
+  /// [{ title, outcomes[] }]: modules planned but not written yet (outcomes only, no bodies). Labelled "Proposed" in the UI.
+  proposedModules Json     @default("[]") @map("proposed_modules")
+  /// CHECK (status IN ('draft','in_review','published','retired'))
+  status          String   @default("draft")
+  ownerName       String   @map("owner_name")
+  reviewerName    String?  @map("reviewer_name")
+  /// CHECK (review_status IN ('draft','in_review','approved'))
+  reviewStatus    String   @default("draft") @map("review_status")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  courses   PathCourse[]
+  capstones CapstoneDefinition[]
+
+  @@map("learning_paths")
+  @@schema("academy")
+}
+
+model PathCourse {
+  pathId   String  @map("path_id") @db.Uuid
+  courseId String  @map("course_id") @db.Uuid
+  /// 1-based order within the path.
+  position Int
+  /// An optional branch: useful, but not required for the main path (docs 01 §3).
+  optional Boolean @default(false)
+
+  path   LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  course Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([pathId, courseId])
+  @@index([courseId])
+  @@map("path_courses")
+  @@schema("academy")
+}
+
+model Course {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  slug         String   @unique
+  /// CHECK (status IN ('draft','in_review','published','retired'))
+  status       String   @default("draft")
+  statusLabel  String?  @map("status_label")
+  ownerName    String   @map("owner_name")
+  reviewerName String?  @map("reviewer_name")
+  /// CHECK (review_status IN ('draft','in_review','approved'))
+  reviewStatus String   @default("draft") @map("review_status")
+  /// Whether learners may enrol themselves. v1 has no self-enrol endpoint; access is granted by the CLI.
+  selfEnrol    Boolean  @default(false) @map("self_enrol")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  versions      CourseVersion[]
+  modules       Module[]
+  lessons       Lesson[]
+  paths         PathCourse[]
+  prerequisites Prerequisite[]  @relation("PrerequisiteCourse")
+  requiredBy    Prerequisite[]  @relation("PrerequisiteRequiredCourse")
+  enrolments    Enrolment[]
+
+  @@map("courses")
+  @@schema("academy")
+}
+
+/// Immutable snapshot of a course's descriptive content at publish time.
+/// The "current" version is the one with the highest `version`.
+model CourseVersion {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  courseId         String   @map("course_id") @db.Uuid
+  version          Int
+  title            String
+  summary          String
+  /// string[]: course-level learning outcomes
+  outcomes         Json
+  /// string[]: human-readable prerequisite knowledge/tools (informational)
+  prerequisiteText Json     @map("prerequisite_text")
+  /// Whole-course estimate in minutes, clearly an ESTIMATE (docs 01 §5).
+  estimateMinutes  Int      @map("estimate_minutes")
+  /// Capstone SDLC stage keys this course supports (docs 01 §10).
+  capstoneSupports Json     @default("[]") @map("capstone_supports")
+  /// SHA-256 over the canonical course definition; identical => publish is a no-op.
+  contentHash      String   @map("content_hash")
+  gitSha           String?  @map("git_sha")
+  publishedAt      DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, version])
+  @@map("course_versions")
+  @@schema("academy")
+}
+
+model Module {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  slug      String
+  title     String
+  summary   String
+  /// 1-based order within the course.
+  position  Int
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@unique([courseId, slug])
+  @@map("modules")
+  @@schema("academy")
+}
+
+model Lesson {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  courseId         String   @map("course_id") @db.Uuid
+  moduleId         String   @map("module_id") @db.Uuid
+  /// Unique within the course.
+  slug             String
+  title            String
+  /// 1-based order within the COURSE (not the module), so "next lesson" is simple.
+  position         Int
+  estimatedMinutes Int      @map("estimated_minutes")
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  course         Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module         Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  versions       LessonVersion[]
+  prerequisites  Prerequisite[]     @relation("PrerequisiteSubject")
+  requiredBy     Prerequisite[]     @relation("PrerequisiteRequiredLesson")
+  progress       LessonProgress[]
+  progressEvents ProgressEvent[]
+  twigs          MapTwig[]
+  competencies   LessonCompetency[]
+
+  @@unique([courseId, slug])
+  @@index([moduleId])
+  @@map("lessons")
+  @@schema("academy")
+}
+
+/// Immutable published lesson content. Historical attempts and progress point
+/// at the exact version the learner saw (docs 01 §6).
+/// A trigger rejects UPDATE and DELETE (see migration).
+model LessonVersion {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  lessonId          String   @map("lesson_id") @db.Uuid
+  version           Int
+  title             String
+  /// string[]: measurable outcomes shown at the top of the lesson
+  outcomes          Json
+  /// string[]: prerequisite knowledge/tools shown in the lesson (informational)
+  prerequisiteText  Json     @map("prerequisite_text")
+  /// Rendered at publish time with markdown-it (html:false). See ADR-0013.
+  bodyHtml          String   @map("body_html")
+  /// Author-written key takeaways, rendered HTML.
+  summaryHtml       String   @map("summary_html")
+  /// "Next step" block, rendered HTML.
+  nextStepHtml      String   @map("next_step_html")
+  /// [{ id, text, level }]: heading outline used for the sticky navigation and read-aloud sections.
+  toc               Json
+  /// Capstone milestone keys from `:::project milestone=<key>` (docs 02 §10).
+  projectMilestones Json     @default("[]") @map("project_milestones")
+  /// Setup guide linked from the lesson prerequisites (docs 05).
+  setupGuideSlug    String?  @map("setup_guide_slug")
+  /// CHECK (review_status IN ('draft','in_review','approved')): drives the visible draft banner.
+  reviewStatus      String   @default("draft") @map("review_status")
+  contentHash       String   @map("content_hash")
+  gitSha            String?  @map("git_sha")
+  publishedAt       DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  lesson     Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  assessment Assessment?
+
+  @@unique([lessonId, version])
+  @@map("lesson_versions")
+  @@schema("academy")
+}
+
+/// "What must be true before this": a lesson's prerequisite lesson/course, or
+/// a declared competency (informational, never blocks). Exactly one of the
+/// three `required*` columns is set (CHECK in migration).
+/// If `lessonId` is NULL the subject is the course itself.
+model Prerequisite {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  courseId         String  @map("course_id") @db.Uuid
+  lessonId         String? @map("lesson_id") @db.Uuid
+  requiredLessonId String? @map("required_lesson_id") @db.Uuid
+  requiredCourseId String? @map("required_course_id") @db.Uuid
+  competency       String?
+
+  course         Course  @relation("PrerequisiteCourse", fields: [courseId], references: [id], onDelete: Cascade)
+  lesson         Lesson? @relation("PrerequisiteSubject", fields: [lessonId], references: [id], onDelete: Cascade)
+  requiredLesson Lesson? @relation("PrerequisiteRequiredLesson", fields: [requiredLessonId], references: [id], onDelete: Cascade)
+  requiredCourse Course? @relation("PrerequisiteRequiredCourse", fields: [requiredCourseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+  @@index([lessonId])
+  @@map("prerequisites")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Assessment DEFINITIONS (published with a lesson version; immutable)
+// ---------------------------------------------------------------------------
+
+model Assessment {
+  id              String  @id @default(uuid(7)) @db.Uuid
+  lessonVersionId String  @unique @map("lesson_version_id") @db.Uuid
+  /// 0-100. Passing is "percent >= passMarkPercent". CHECK in migration.
+  passMarkPercent Int     @map("pass_mark_percent")
+  /// Null = unlimited attempts (formative default).
+  attemptsAllowed Int?    @map("attempts_allowed")
+  /// A hint to the UI to shuffle option order. Scoring never depends on order.
+  shuffleOptions  Boolean @default(true) @map("shuffle_options")
+
+  lessonVersion LessonVersion       @relation(fields: [lessonVersionId], references: [id], onDelete: Cascade)
+  questions     Question[]
+  attempts      AssessmentAttempt[]
+
+  @@map("assessments")
+  @@schema("academy")
+}
+
+model Question {
+  id              String  @id @default(uuid(7)) @db.Uuid
+  assessmentId    String  @map("assessment_id") @db.Uuid
+  position        Int
+  /// CHECK (type IN ('single_choice','multiple_select','true_false','debug_scenario','explain_why'))
+  type            String
+  promptHtml      String  @map("prompt_html")
+  /// Revealed to the learner only AFTER they submit an attempt.
+  explanationHtml String  @map("explanation_html")
+  /// Hint or diagnostic question shown after a wrong attempt, before the answer (docs 03 §10).
+  hintHtml        String? @map("hint_html")
+  /// Heading id in the lesson that supports the answer (feedback links to it).
+  sectionRef      String  @map("section_ref")
+  /// int[]: zero-based indexes into the lesson's outcomes that this question checks.
+  outcomeRefs     Json    @map("outcome_refs")
+  points          Int     @default(1)
+
+  assessment  Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  options     AnswerOption[]
+  reviewItems ReviewItem[]
+  reflections ReflectionResponse[]
+
+  @@unique([assessmentId, position])
+  @@map("questions")
+  @@schema("academy")
+}
+
+model AnswerOption {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  questionId   String  @map("question_id") @db.Uuid
+  position     Int
+  labelHtml    String  @map("label_html")
+  /// Option-level explanation: the misconception behind this wrong option (docs 03 §10).
+  feedbackHtml String? @map("feedback_html")
+  /// Never sent to the learner before submission.
+  isCorrect    Boolean @map("is_correct")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, position])
+  @@map("answer_options")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Learner state (added in the enrolment/progress migration)
+// ---------------------------------------------------------------------------
+
+/// Access to a course. Enrolment is NOT progress and NOT mastery (docs 07 §4).
+model Enrolment {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  /// Soft reference to identity.users.id (see header).
+  userId    String    @map("user_id") @db.Uuid
+  courseId  String    @map("course_id") @db.Uuid
+  /// CHECK (source IN ('cli_grant','self_enrol'))
+  source    String
+  grantedBy String    @map("granted_by")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Access is revoked, not deleted: progress history is retained.
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@map("enrolments")
+  @@schema("academy")
+}
+
+/// Per-learner, per-lesson state. Completion is VIEWED + CONFIRMED (+ a passed
+/// assessment when one exists) and is decided by the server only.
+/// `first_completed_at` is never cleared (trigger in migration), so revisiting
+/// a lesson cannot erase the fact that it was completed.
+model LessonProgress {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  lessonId           String    @map("lesson_id") @db.Uuid
+  /// CHECK (status IN ('not_started','in_progress','completed'))
+  status             String    @default("not_started")
+  firstViewedAt      DateTime? @map("first_viewed_at") @db.Timestamptz(6)
+  lastViewedAt       DateTime? @map("last_viewed_at") @db.Timestamptz(6)
+  understoodAt       DateTime? @map("understood_at") @db.Timestamptz(6)
+  firstCompletedAt   DateTime? @map("first_completed_at") @db.Timestamptz(6)
+  /// Lesson version that was current when the lesson was completed.
+  completedVersionId String?   @map("completed_version_id") @db.Uuid
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([lessonId])
+  @@map("lesson_progress")
+  @@schema("academy")
+}
+
+/// Append-only history of progress transitions (immutable: trigger in migration).
+model ProgressEvent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  lessonId        String   @map("lesson_id") @db.Uuid
+  lessonVersionId String   @map("lesson_version_id") @db.Uuid
+  /// CHECK (type IN ('viewed','understood','assessment_passed','completed'))
+  type            String
+  occurredAt      DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId, occurredAt])
+  @@map("progress_events")
+  @@schema("academy")
+}
+
+/// One submitted attempt. The id is chosen by the CLIENT (crypto.randomUUID())
+/// and acts as an IDEMPOTENCY KEY: retrying the same submission cannot create a
+/// second attempt. Immutable: attempts are never overwritten (trigger in migration).
+model AssessmentAttempt {
+  id              String   @id @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  assessmentId    String   @map("assessment_id") @db.Uuid
+  /// The exact lesson version the learner was shown and scored against.
+  lessonVersionId String   @map("lesson_version_id") @db.Uuid
+  /// { [questionId]: optionId[] }
+  answers         Json
+  score           Int
+  maxScore        Int      @map("max_score")
+  percent         Int
+  passed          Boolean
+  /// Per-question outcome stored at scoring time (correctness, expected answer, explanation).
+  results         Json
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  assessment Assessment     @relation(fields: [assessmentId], references: [id])
+  reveal     AttemptReveal?
+
+  @@index([userId, assessmentId, createdAt])
+  @@map("assessment_attempts")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Capstone pilot foundation (docs 09, 07 §10). Manual review; links + text only.
+// ---------------------------------------------------------------------------
+
+model CapstoneDefinition {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  slug        String   @unique
+  pathId      String   @map("path_id") @db.Uuid
+  title       String
+  brief       String
+  /// Structured client-style brief (fictional client, problem, users, constraints, acceptance criteria, milestones, templates). Validated by Zod at publish.
+  clientBrief Json?    @map("client_brief")
+  /// CHECK (level IN ('foundation','intermediate','advanced'))
+  level       String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  path     LearningPath     @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  projects LearnerProject[]
+
+  @@map("capstone_definitions")
+  @@schema("academy")
+}
+
+model LearnerProject {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Soft reference to identity.users.id
+  userId       String   @map("user_id") @db.Uuid
+  definitionId String   @map("definition_id") @db.Uuid
+  title        String
+  summary      String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  definition      CapstoneDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  milestones      Milestone[]
+  decisionRecords DecisionRecord[]
+  aiDisclosure    AiUseDisclosure?
+  defenses        CapstoneDefense[]
+
+  @@unique([userId, definitionId])
+  @@map("learner_projects")
+  @@schema("academy")
+}
+
+/// One of the 8 SDLC stages of a learner's project.
+model Milestone {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  /// 1..8 (CHECK)
+  stage     Int
+  stageKey  String   @map("stage_key")
+  /// CHECK (status IN ('not_started','submitted','revision_requested','accepted'))
+  status    String   @default("not_started")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project     LearnerProject        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  submissions MilestoneSubmission[]
+
+  @@unique([projectId, stage])
+  @@map("milestones")
+  @@schema("academy")
+}
+
+/// Immutable evidence submission (a new version per resubmission).
+model MilestoneSubmission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  milestoneId String   @map("milestone_id") @db.Uuid
+  version     Int
+  /// string[] of http(s) URLs. No files and no secrets are collected.
+  links       Json
+  notes       String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  milestone Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  review    Review?
+
+  @@unique([milestoneId, version])
+  @@map("milestone_submissions")
+  @@schema("academy")
+}
+
+/// Immutable review of one submission (history is never rewritten).
+model Review {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  submissionId String   @unique @map("submission_id") @db.Uuid
+  reviewer     String
+  /// CHECK (decision IN ('accepted','revision_requested'))
+  decision     String
+  /// { [rubricDimension]: 1..4 }
+  scores       Json
+  feedback     String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  submission MilestoneSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+  @@schema("academy")
+}
+
+/// The learner explicitly asked to see the answers for an attempt ("Show the answer").
+/// Attempts are immutable (trigger), so the reveal is its own append-only row linked to the attempt.
+model AttemptReveal {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  attemptId  String   @unique @map("attempt_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  revealedAt DateTime @default(now()) @map("revealed_at") @db.Timestamptz(6)
+
+  attempt AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+
+  @@map("attempt_reveals")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Setup guides (docs 05): published from content/academy/guides/*.md as immutable versions
+// ---------------------------------------------------------------------------
+
+model SetupGuide {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  versions SetupGuideVersion[]
+
+  @@map("setup_guides")
+  @@schema("academy")
+}
+
+model SetupGuideVersion {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  guideId        String   @map("guide_id") @db.Uuid
+  version        Int
+  title          String
+  summary        String
+  ownerName      String   @map("owner_name")
+  reviewerName   String?  @map("reviewer_name")
+  /// CHECK (review_status IN ('draft','in_review','approved'))
+  reviewStatus   String   @default("draft") @map("review_status")
+  lastVerified   String?  @map("last_verified")
+  testedVersions Json     @map("tested_versions")
+  /// [{id,label,verified,note}]. Only platforms with verified=true have steps.
+  platforms      Json
+  bodyHtml       String   @map("body_html")
+  toc            Json
+  contentHash    String   @map("content_hash")
+  gitSha         String?  @map("git_sha")
+  publishedAt    DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  guide SetupGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([guideId, version])
+  @@map("setup_guide_versions")
+  @@schema("academy")
+}
+
+// ---------------------------------------------------------------------------
+// Capstone v2 extensions (doc 11 G1, G7, G8, G9)
+// ---------------------------------------------------------------------------
+
+/// Learner-authored, versioned: editing creates a new version row (immutable, trigger in migration).
+/// `record_key` groups the versions of one record; the highest version is current.
+model DecisionRecord {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  projectId    String   @map("project_id") @db.Uuid
+  recordKey    String   @map("record_key") @db.Uuid
+  version      Int
+  title        String
+  context      String
+  options      String
+  decision     String
+  consequences String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project LearnerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([recordKey, version])
+  @@index([projectId])
+  @@map("decision_records")
+  @@schema("academy")
+}
+
+/// One per project, editable by the learner.
+model AiUseDisclosure {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  projectId String   @unique @map("project_id") @db.Uuid
+  toolsUsed String   @map("tools_used")
+  usedFor   String   @map("used_for")
+  verified  String
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project LearnerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("ai_use_disclosures")
+  @@schema("academy")
+}
+
+/// Recorded by a reviewer (CLI), like milestone reviews. Append-only (trigger).
+model CapstoneDefense {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  projectId         String   @map("project_id") @db.Uuid
+  /// CHECK (format IN ('live','recorded'))
+  format            String
+  recordingUrl      String?  @map("recording_url")
+  /// string[]
+  reviewerQuestions Json     @map("reviewer_questions")
+  /// Result of the debug / change task the learner was given.
+  changeTaskResult  String   @map("change_task_result")
+  /// CHECK (outcome IN ('passed','revisit'))
+  outcome           String
+  notes             String   @default("")
+  reviewer          String
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project LearnerProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("capstone_defenses")
+  @@schema("academy")
+}

@@ -1,0 +1,7 @@
+dist/
+src/generated/
+.env
+.env.*
+!.env.example
+coverage/
+*.tsbuildinfo

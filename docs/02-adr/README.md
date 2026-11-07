@@ -68,14 +68,21 @@ An ADR should therefore not duplicate an entire architecture document.
 | --- | --- |
 | [0001](0001-monorepo.md) | Use a monorepo with explicit application and package boundaries. |
 | [0002](0002-modular-monolith.md) | Build the backend as a modular monolith before considering service decomposition. |
-| [0003](0003-frontend-application-strategy.md) | Begin with one primary Next.js web application. |
-| [0004](0004-backend-architecture.md) | Use FastAPI and Python for the primary backend API. |
+| [0003](0003-frontend-application-strategy.md) | Begin with one primary Next.js web application. (hosts: see ADR-0016) |
+| [0004](0004-backend-architecture.md) | ~~Use FastAPI and Python for the primary backend API.~~ **Superseded by ADR-0011.** |
 | [0005](0005-postgresql-system-of-record.md) | Use PostgreSQL as the authoritative transactional system of record. |
 | [0006](0006-authentication-and-authorization-model.md) | Keep identity verification and authorization server-side and distinct. |
 | [0007](0007-api-versioning.md) | Use URL-based API versions as compatibility boundaries. |
 | [0008](0008-event-architecture.md) | Start with in-process events and defer distributed event infrastructure. |
 | [0009](0009-service-extraction-criteria.md) | Extract a service only when measurable independence requirements justify it. |
 | [0010](0010-infrastructure-strategy.md) | Prefer managed, reproducible infrastructure when it reduces operational burden. |
+| [0011](0011-backend-framework-nestjs.md) | Build the backend in NestJS (TypeScript) as a modular monolith. Supersedes ADR-0004. |
+| [0012](0012-data-access-prisma.md) | Use Prisma with SQL-first, reviewed, forward-only migrations; raw SQL only via parameterised APIs. Amends ADR-0005's data-access guidance. |
+| [0013](0013-academy-content-workflow.md) | Author Academy content as Markdown + YAML in Git; publish to immutable Postgres versions. No CMS. |
+| [0014](0014-authentication-implementation.md) | Invite-only accounts, argon2id, server-side Postgres sessions, lockout. Refines ADR-0006. |
+| [0015](0015-web-api-integration.md) | Same-origin rewrites of `/api/v1/*`; CSRF via SameSite + Origin check + required header. |
+| [0016](0016-academy-own-host.md) | Serve the Academy on its own host from the same Next.js app via host-based routing; host-only session cookie. |
+| [0017](0017-learner-data-exposure.md) | Learner data is private by default (journal never staff-readable); portfolios public only by revocable consent; outcomes aggregates suppress figures from fewer than 10 learners. |
 
 ---
 
