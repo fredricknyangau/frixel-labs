@@ -17,7 +17,15 @@ import { AppConfig } from '../config/app-config.js';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor(config: AppConfig) {
-    super({ adapter: new PrismaPg({ connectionString: config.databaseUrl }) });
+    super({
+      adapter: new PrismaPg({
+        connectionString: config.databaseUrl,
+        max: 10,
+        // Close idle connections after 60s so they are gone well before Neon
+        // suspends the compute after 5 minutes of inactivity.
+        idleTimeoutMillis: 60_000,
+      }),
+    });
   }
 
   async onModuleInit(): Promise<void> {

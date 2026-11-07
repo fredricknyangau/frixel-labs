@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Academy sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; color: #F5F5F5; font-family: Inter, system-ui, sans-serif">
+
+  <!-- COMPACT (phones / narrow windows) -->
+  <sc-if value="{{ compact }}" hint-placeholder-val="{{ false }}">
+    <div style="background: #050505; border-bottom: 1px solid #262626">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px">
+        <a href="Dashboard.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #F5F5F5; min-height: 44px">
+          <span style="width: 22px; height: 22px; border: 1.5px solid #C6F115; display: inline-flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">F</span>
+          <span style="font-weight: 600">Frixel Academy</span>
+        </a>
+        <button type="button" onClick="{{ toggleMenu }}" aria-expanded="{{ menuExpanded }}" aria-controls="fx-nav-compact" style="background: transparent; color: #F5F5F5; border: 1px solid #6B6B6B; border-radius: 6px; padding: 0 14px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="{{ menuIcon }}"/></svg>
+          {{ menuLabel }}
+        </button>
+      </div>
+      <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+        <nav id="fx-nav-compact" aria-label="Academy" style="padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{ items }}" as="it" hint-placeholder-count="6">
+            <a href="{{ it.href }}" aria-current="{{ it.current }}" style="{{ it.style }}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="{{ it.d }}"/></svg>
+              <span style="flex: 1">{{ it.label }}</span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">{{ it.badge }}</span>
+            </a>
+          </sc-for>
+        </nav>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- FULL (desktop) -->
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
+    <div style="min-height: 100vh; box-sizing: border-box; background: #050505; border-right: 1px solid #262626; padding: 18px 14px; display: flex; flex-direction: column; gap: 24px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #F5F5F5; padding: 4px 8px; min-height: 36px">
+        <span style="width: 22px; height: 22px; border: 1.5px solid #C6F115; display: inline-flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C6F115">F</span>
+        <span style="font-weight: 600">Frixel Academy</span>
+      </a>
+
+      <nav aria-label="Academy" style="display: flex; flex-direction: column; gap: 2px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.12em; color: #8A8A8A; padding: 0 10px 8px">LEARN</div>
+        <sc-for list="{{ items }}" as="it" hint-placeholder-count="6">
+          <a href="{{ it.href }}" aria-current="{{ it.current }}" style="{{ it.style }}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="{{ it.d }}"/></svg>
+            <span style="flex: 1">{{ it.label }}</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #C6F115">{{ it.badge }}</span>
+          </a>
+        </sc-for>
+      </nav>
+
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.12em; color: #8A8A8A; padding: 0 10px 8px">COMING LATER</div>
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px; font-size: 14px; color: #8A8A8A">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+          <span style="flex: 1">Study partner</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; border: 1px solid #6B6B6B; border-radius: 4px; padding: 1px 5px">PLANNED</span>
+        </div>
+      </div>
+
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 14px">
+        <section aria-label="Pilot feedback" style="border: 1px solid #333333; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.12em; color: #C6F115">PILOT · FREE</div>
+          <sc-if value="{{ fbIdle }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div style="font-size: 13px; color: #A3A3A3; line-height: 1.5">Tell us what's working and what isn't. It shapes the next module.</div>
+              <button type="button" onClick="{{ openFeedback }}" style="background: transparent; color: #F5F5F5; border: 1px solid #6B6B6B; border-radius: 6px; padding: 10px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 44px">Send feedback</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ fbOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A3A3A3">What should we change?
+                <textarea rows="3" onChange="{{ onFeedback }}" style="background: #000000; border: 1px solid #6B6B6B; border-radius: 6px; padding: 8px; color: #F5F5F5; font: inherit; font-size: 13px; resize: vertical"></textarea>
+              </label>
+              <div style="display: flex; gap: 8px">
+                <button type="button" onClick="{{ sendFeedback }}" style="flex: 1; background: #C6F115; color: #000000; border: 0; border-radius: 6px; padding: 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 44px">Send</button>
+                <button type="button" onClick="{{ closeFeedback }}" style="background: transparent; color: #F5F5F5; border: 1px solid #6B6B6B; border-radius: 6px; padding: 10px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 44px">Cancel</button>
+              </div>
+              <sc-if value="{{ fbEmpty }}" hint-placeholder-val="{{ false }}">
+                <div role="alert" style="font-size: 12px; color: #F2A07B">Write a sentence first, even a short one.</div>
+              </sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ fbSent }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="font-size: 13px; color: #F5F5F5; line-height: 1.5">Thanks. Your note is with the Academy team.</div>
+          </sc-if>
+        </section>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 4px 6px">
+          <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; background: #1A1A1A; border: 1px solid #333333; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: none">AW</span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 500">Amina W.</span><span style="font-size: 11px; color: #8A8A8A">sample learner</span></span>
+          <button type="button" aria-label="Sign out" style="background: transparent; border: 0; color: #A3A3A3; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 6px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["dashboard","session","review","roadmap"],"default":"dashboard"},"layout":{"editor":"enum","options":["auto","full","compact"],"default":"full"},"$preview":{"width":248,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { narrow: false, menuOpen: false, fb: 'idle', fbText: '', fbEmpty: false };
+  }
+  componentDidMount() {
+    try {
+      this.mq = window.matchMedia('(max-width: 900px)');
+      this.onMq = () => this.setState({ narrow: this.mq.matches });
+      this.onMq();
+      if (this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    } catch (e) {}
+  }
+  componentWillUnmount() {
+    try { if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq); } catch (e) {}
+  }
+  renderVals() {
+    const active = this.props.active ?? 'dashboard';
+    const layout = this.props.layout ?? 'full';
+    const compact = layout === 'compact' || (layout === 'auto' && this.state.narrow);
+    const base = 'display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; font-size: 14px; text-decoration: none; min-height: 24px; ';
+    const on = base + 'background: #141414; color: #F5F5F5; font-weight: 600; box-shadow: inset 0 0 0 1px #333333';
+    const off = base + 'color: #B5B5B5; font-weight: 500';
+    const defs = [
+      { id: 'dashboard', label: 'Dashboard', href: 'Dashboard.dc.html', badge: '', d: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z' },
+      { id: 'session', label: 'Today’s session', href: 'Session.dc.html', badge: '2.1', d: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6' },
+      { id: 'review', label: 'Review', href: 'Dashboard.dc.html#review', badge: '2 due', d: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4' },
+      { id: 'roadmap', label: 'Roadmap', href: 'Roadmap.dc.html', badge: '', d: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 4l5.8 5.8M20 4l-5.8 5.8M4 20l5.8-5.8M20 20l-5.8-5.8' },
+      { id: 'journal', label: 'Journal', href: 'Dashboard.dc.html#journal', badge: '', d: 'M5 3h11l3 3v15H5zM9 8h6M9 12h6M9 16h3' },
+      { id: 'trial', label: 'Method trial', href: 'Dashboard.dc.html#trial', badge: '', d: 'M9 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L15 9V3M8 3h8M7 15h10' }
+    ];
+    const items = defs.map((d) => ({
+      label: d.label, href: d.href, badge: d.badge, d: d.d,
+      current: d.id === active ? 'page' : 'false',
+      style: (d.id === active ? on : off) + (compact ? '; min-height: 44px; box-sizing: border-box' : '')
+    }));
+    const fb = this.state.fb;
+    return {
+      compact, full: !compact, items,
+      menuOpen: this.state.menuOpen,
+      menuExpanded: this.state.menuOpen ? 'true' : 'false',
+      menuLabel: this.state.menuOpen ? 'Close' : 'Menu',
+      menuIcon: this.state.menuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16',
+      toggleMenu: () => this.setState({ menuOpen: !this.state.menuOpen }),
+      fbIdle: fb === 'idle', fbOpen: fb === 'open', fbSent: fb === 'sent', fbEmpty: this.state.fbEmpty,
+      openFeedback: () => this.setState({ fb: 'open', fbEmpty: false }),
+      closeFeedback: () => this.setState({ fb: 'idle', fbText: '', fbEmpty: false }),
+      onFeedback: (e) => this.setState({ fbText: e.target.value, fbEmpty: false }),
+      sendFeedback: () => {
+        if (!this.state.fbText.trim()) { this.setState({ fbEmpty: true }); return; }
+        this.setState({ fb: 'sent', fbText: '' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

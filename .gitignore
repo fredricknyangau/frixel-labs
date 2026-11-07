@@ -88,3 +88,4 @@ HANDOFF.md
 # Playwright
 test-results/
 playwright-report/
+.neon
