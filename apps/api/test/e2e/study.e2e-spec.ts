@@ -209,8 +209,16 @@ describe('academy v2 study API', () => {
     const ok = (await postAs(t, a.cookie, `${A}/me/review/${item.id}/result`).send({ optionIds: right }).expect(200)).body;
     expect(ok).toMatchObject({ correct: true, box: 2 });
     expect(Math.round((new Date(ok.dueAt).getTime() - Date.now()) / 86_400_000)).toBe(3);
-    const miss = (await postAs(t, a.cookie, `${A}/me/review/${item.id}/result`).send({ optionIds: q.type === 'multiple_select' ? [wrong[0]!] : [wrong[0]!] }).expect(200)).body;
+    // The first answer moved the box and the card is no longer due: a replay, a double tap or "miss then answer again via result" is a 409.
+    await postAs(t, a.cookie, `${A}/me/review/${item.id}/result`).send({ optionIds: right }).expect(409);
+    await postAs(t, a.cookie, `${A}/me/review/${item.id}/result`).send({ optionIds: [wrong[0]!] }).expect(409);
+    expect((await t.prisma.reviewItem.findUniqueOrThrow({ where: { id: item.id } })).box).toBe(2);
+    // A fresh due card: miss first, then a correct answer via result must be refused (retry is the way).
+    await t.prisma.reviewItem.update({ where: { id: item.id }, data: { dueAt: new Date(Date.now() - 1000), box: 2 } });
+    const miss = (await postAs(t, a.cookie, `${A}/me/review/${item.id}/result`).send({ optionIds: [wrong[0]!] }).expect(200)).body;
     expect(miss).toMatchObject({ correct: false, box: 1, canRetry: true });
+    await postAs(t, a.cookie, `${A}/me/review/${item.id}/result`).send({ optionIds: right }).expect(409);
+    expect((await t.prisma.reviewItem.findUniqueOrThrow({ where: { id: item.id } })).box).toBe(1);
     expect(miss.correctOptionIds).toBeUndefined(); // hint-first: the answer is not sent on a miss
     expect(miss.explanationHtml).toBeUndefined();
     await postAs(t, b.cookie, `${A}/me/review/${item.id}/retry`).send({ optionIds: right }).expect(404);

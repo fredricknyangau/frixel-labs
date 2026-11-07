@@ -42,8 +42,12 @@ export class ReviewService {
     const item = await this.owned(userId, id);
     const q = item.question!;
     const { correct, correctOptionIds } = this.score(q, input.optionIds);
-    const next = nextReview(item.box, correct, new Date());
-    await this.prisma.reviewItem.update({ where: { id }, data: next });
+    const now = new Date();
+    if (item.dueAt.getTime() > now.getTime()) throw AppError.conflict('This card is not due. Use retry to try a missed card again');
+    const next = nextReview(item.box, correct, now);
+    // Compare-and-set on dueAt: of two concurrent or replayed answers, only the first moves the box.
+    const moved = await this.prisma.reviewItem.updateMany({ where: { id, userId, dueAt: item.dueAt }, data: next });
+    if (moved.count === 0) throw AppError.conflict('This card was already answered');
     const base = { correct, box: next.box, dueAt: next.dueAt.toISOString() };
     return correct ? { ...base, correctOptionIds, explanationHtml: q.explanationHtml } : { ...base, ...this.hint(q, input.optionIds), canRetry: true };
   }
