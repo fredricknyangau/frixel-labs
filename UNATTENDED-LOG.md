@@ -236,3 +236,75 @@ New API e2e (`admin-operations.e2e-spec.ts`, 18 tests): 401 / learner 403 / inst
 
 1. Is "grant a role to an existing account" the staff onboarding flow you want, or do you want staff invites?
 2. Should instructors keep review + defence rights (default 3), given they can also read learner emails?
+
+## Slice 4: products and brand (branch `feat/admin-slice-4`, stacked on `feat/admin-slice-3`)
+
+### What shipped
+
+- **No migration.**
+- **Products registry** as a typed config file (`apps/api/src/modules/platform/products.config.ts`) listing only what exists: Frixel Academy (`pilot`), Company website (`live`), Admin console (`internal`). `GET /admin/products` (permission `platform.products:read`, admin only) pings each product that has a health endpoint (GET, 3 s timeout, redirects not followed, body never read or returned, generic failure reasons). The URLs come from server configuration (`PRODUCT_ACADEMY_HEALTH_URL`, defaulting to this API's own `/health`; `PRODUCT_SITE_HEALTH_URL`, unset = "not configured") and can never be chosen by a request.
+- **Brand reference page**: read-only; colour tokens, type pairing and principles taken from `apps/web/src/app/globals.css` and `.claude/rules/frontend.md`. It defines nothing new.
+- **Leads: left out, as the brief requires.** The website contact page builds a `mailto:` link (`apps/web/src/lib/mailto.ts`); the API has no contact table or endpoint. There is nothing persisted to show. The products page says so.
+
+### Additional unattended decisions
+
+| # | Decision | Why | Reversal cost |
+|---|---|---|---|
+| D35 | Product `stage` values (`pilot` / `live` / `internal`) are my reading of the docs. **Fred: please confirm, especially whether the company site is `live`.** | I cannot verify what is deployed | Low |
+| D36 | Health URLs are operator config only; no per-request URL, no redirect following, no body returned | Closes the SSRF path a "ping this URL" feature would otherwise open | Low |
+| D37 | The Academy health URL defaults to this API itself, so the page is meaningful with zero configuration | Honest default; override in production if the API sits behind a different address | Low |
+| D38 | Brand page is open to any signed-in staff member (no permission), products page is admin-only | Brand is static public identity; the registry exposes operational state | Low |
+
+### Defects found by the checks and fixed
+
+- The Products nav entry silently failed to apply (my scripted edit assumed a line layout that was not there); the browser test failed on the missing link, which is how it was found.
+- A test built its request before awaiting a login cookie, so another request's cleanup closed the shared server; fixed in the test.
+
+### Checks run (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | **116 passed** (health checker: 200 / non-2xx / redirect / timeout / unreachable / invalid URL, using a real local HTTP server) |
+| `npm -w @frixel/api run test:e2e` | **213 passed** (was 211) |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe WCAG 2 A/AA) | **15 passed, three consecutive full runs** |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+### Could not verify
+
+- Health pings against the real production site and API; Neon, https cookies, real hosts; cross-browser; real screen readers.
+
+# FINAL REPORT
+
+## Slices
+
+| Slice | Branch | PR | State |
+|---|---|---|---|
+| 0 decisions (ADR-0018..0020) | `feat/admin-slice-0` | #5 (base `main`) | green, docs only |
+| 1 foundation | `feat/admin-slice-1` | #6 (base slice 0) | green |
+| 2 Academy onboarding | `feat/admin-slice-2` | #7 (base slice 1) | green |
+| 3 learners, submissions, team, audit | `feat/admin-slice-3` | #8 (base slice 2) | green, with one unexplained single failure (below) |
+| 4 products and brand | `feat/admin-slice-4` | #9 (base slice 3) | green |
+
+Nothing was merged, nothing pushed to `main`, no production or Neon access, no `prisma migrate reset`, no CLI command retired, no new runtime dependency, no email work.
+
+## Read these first
+
+1. **No new runtime dependency**; TOTP uses `node:crypto`. The lockfile gained two workspace entries (`apps/admin`) and no package or version.
+2. **Production prerequisites before this means anything**: create the `frixel_migrate` / `frixel_app` roles (until then the audit table's INSERT/SELECT-only guarantee is not real; the triggers still block UPDATE/DELETE/TRUNCATE for everyone except the table owner), set `MFA_ENCRYPTION_KEY`, add the admin origin to `ALLOWED_ORIGINS`, point `INVITE_BASE_URL` at the Academy host, enrol each staff authenticator right after rollout.
+3. **How I satisfied the missing-database gate** (flag 2 at the top): local throwaway Postgres + a local gitignored `.env`. Nothing outside the container was touched.
+4. **One unexplained failure**: a single 1-minute timeout in the browser suite's submissions test, not reproduced in 12+ later runs.
+5. **Running the CLI**: run it from `apps/api` (`node dist/cli/index.js ...` after `npm run build`), because it reads `.env` from the current directory. Earlier instructions that ran it from the repo root were wrong.
+
+## Questions for Fred before merging (all of them)
+
+1. ADR-0018: accept a separate `apps/admin` (second deployable)?
+2. ADR-0019: permission table, instructor scope, 30 min / 12 h staff sessions, 10 min step-up, password-only bootstrap enrolment.
+3. ADR-0020 / D10: create the two database roles and confirm their names.
+4. D20: widen `enrolments.source` CHECK (console-created enrolments currently carry `cli_grant`)?
+5. `export-access-requests`: want an audited POST export in the console?
+6. D22: keep the console stricter than the CLI about duplicate open invites?
+7. Staff onboarding: "grant a role to an existing account" (built) or staff invites?
+8. D35: confirm product stages, especially whether the company site is `live`.
+9. Is manual setup-key entry acceptable for the first staff accounts, or do you want a QR code (needs a library decision)?

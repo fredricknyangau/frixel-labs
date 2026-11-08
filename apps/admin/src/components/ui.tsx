@@ -49,9 +49,15 @@ export function StatusChip({ status }: { status: string }) {
     rejected: "text-danger border-danger",
     revoked: "text-danger border-danger",
     expired: "text-text-secondary border-border",
+    up: "text-success border-success",
+    down: "text-danger border-danger",
+    not_configured: "text-text-secondary border-border",
+    live: "text-success border-success",
+    pilot: "text-info border-info",
+    internal: "text-text-secondary border-border",
   };
   // Text is the status; colour only reinforces it.
-  return <span className={`rounded border px-2 py-0.5 font-mono text-xs ${tone[status] ?? "border-border"}`}>{status}</span>;
+  return <span className={`rounded border px-2 py-0.5 font-mono text-xs ${tone[status] ?? "border-border"}`}>{status.replace(/_/g, " ")}</span>;
 }
 
 export function Select({ label, id, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; id: string }) {

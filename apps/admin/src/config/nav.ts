@@ -19,8 +19,11 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
   {
     heading: "Platform",
     items: [
-      { label: "Team & access", href: "/team", permission: "identity.staff:read" }, { label: "Audit log", href: "/audit", permission: "platform.audit:read" },
+      { label: "Team & access", href: "/team", permission: "identity.staff:read" },
+      { label: "Audit log", href: "/audit", permission: "platform.audit:read" },
+      { label: "Products", href: "/products", permission: "platform.products:read" },
       { label: "Your sessions", href: "/sessions", permission: "identity.sessions:revoke-own" },
+      { label: "Brand", href: "/brand" },
     ],
   },
 ];

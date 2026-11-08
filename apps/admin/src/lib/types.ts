@@ -125,3 +125,12 @@ export interface AuditItem {
   reason: string | null;
   requestId: string | null;
 }
+
+export interface ProductRow {
+  id: string;
+  name: string;
+  stage: "live" | "pilot" | "internal";
+  summary: string;
+  checkedAt: string;
+  healthResult: { state: "up" | "down" | "not_configured"; httpStatus: number | null; latencyMs: number | null; reason: string | null };
+}
