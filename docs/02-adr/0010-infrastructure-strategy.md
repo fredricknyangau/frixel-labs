@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10-05
+**Amended:** 2026-11-08: backend references updated from FastAPI to NestJS per [ADR-0011](0011-backend-framework-nestjs.md). The decision itself is unchanged.
 
 ## Context
 
@@ -43,7 +44,7 @@ The initial strategy is:
                             │
                 ┌───────────┴───────────┐
                 │                       │
-             Next.js                FastAPI
+             Next.js                NestJS
                 │                       │
                 └───────────┬───────────┘
                             │
@@ -292,7 +293,7 @@ This allows application instances to be replaced, restarted, or scaled without l
 
 ### 13. Independent Application Deployment
 
-The Next.js frontend and FastAPI backend should be independently deployable.
+The Next.js frontend and NestJS backend should be independently deployable.
 
 Conceptually:
 
@@ -582,7 +583,7 @@ Self-hosting remains an option when there is a concrete reason to do so.
 
 **Rejected as the universal strategy.**
 
-Serverless may be useful for selected workloads, but Frixel's backend architecture is based on long-running FastAPI application workloads and PostgreSQL.
+Serverless may be useful for selected workloads, but Frixel's backend architecture is based on long-running NestJS (Node.js) application workloads and PostgreSQL.
 
 Serverless should therefore be evaluated per workload rather than adopted as the company-wide infrastructure model.
 
@@ -659,7 +660,7 @@ The initial deployment architecture is:
               ┌─────────────┴─────────────┐
               │                           │
               ▼                           ▼
-        Next.js App                 FastAPI API
+        Next.js App                 NestJS API
               │                           │
               └─────────────┬─────────────┘
                             │

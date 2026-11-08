@@ -2,13 +2,13 @@
 
 ## Purpose
 
-The Backend Architecture diagram details the internal layering, request lifecycle, dependency inversion, and persistence patterns within the FastAPI Platform API (`apps/api`). It illustrates how requests traverse from HTTP transport down to PostgreSQL while strictly isolating core business logic from framework and infrastructure concerns.
+The Backend Architecture diagram details the internal layering, request lifecycle, dependency inversion, and persistence patterns within the NestJS Platform API (`apps/api`). It illustrates how requests traverse from HTTP transport down to PostgreSQL while strictly isolating core business logic from framework and infrastructure concerns.
 
 ## Scope
 
 This diagram represents a Level 3 (Component) architectural view of the backend system.
 
-* **Included:** Request lifecycle, Interface Layer (routers, schemas, auth), Application Layer (commands, queries, use cases, transactions), Domain Layer (entities, value objects, rules, domain events), Infrastructure Layer (repositories, asyncpg, Redis, provider adapters), and the primary PostgreSQL database.
+* **Included:** Request lifecycle, Interface Layer (controllers, DTOs, guards), Application Layer (commands, queries, use cases, transactions), Domain Layer (entities, value objects, rules, domain events), Infrastructure Layer (repositories over Prisma, Redis where justified, provider adapters), and the primary PostgreSQL database.
 * **Excluded:** Frontend browser logic, frontend UI rendering, physical hardware topology, and internal mechanics of third-party SaaS vendors.
 
 ## Diagram
@@ -37,11 +37,11 @@ This diagram represents a Level 3 (Component) architectural view of the backend 
 flowchart TB
     Client["Client / Frontend<br/>(HTTPS / REST Request)"]
 
-    subgraph BackendApp["FastAPI Platform API (apps/api - Modular Monolith)"]
+    subgraph BackendApp["NestJS Platform API (apps/api - Modular Monolith)"]
         subgraph InterfaceLayer["1. Interface Layer (Transport & Contracts)"]
-            Router["FastAPI Routers<br/>(/api/v1/...)"]
-            RequestSchema["Request Schemas<br/>(Pydantic Validation)"]
-            AuthContext["Authentication & Authorization Context<br/>(FastAPI Depends)"]
+            Router["NestJS Controllers<br/>(/api/v1/...)"]
+            RequestSchema["Request DTOs<br/>(class-validator + ValidationPipe)"]
+            AuthContext["Authentication & Authorization Context<br/>(Nest Guards: SessionGuard, RolesGuard, CSRF)"]
             ResponseSchema["Response Schemas<br/>(Data Serialization)"]
             ErrorHandler["API Error & Exception Handlers<br/>(HTTP Status Codes)"]
         end
@@ -61,8 +61,8 @@ flowchart TB
         end
 
         subgraph InfrastructureLayer["4. Infrastructure Layer (Technical Adapters)"]
-            Repositories["Domain Repositories<br/>(Explicit SQL via asyncpg)"]
-            ConnectionPool["Database Connection Pool<br/>(asyncpg Pool)"]
+            Repositories["Domain Repositories<br/>(Prisma + parameterised raw SQL)"]
+            ConnectionPool["Database Connection Pool<br/>(node-postgres via @prisma/adapter-pg)"]
             CacheAdapter["Cache / Ephemeral Adapter<br/>(Redis Client - Optional)"]
             ProviderAdapters["External Provider Adapters<br/>(Email, Payment, OAuth, AI)"]
         end
@@ -127,14 +127,14 @@ flowchart TB
 
 ## Key Relationships
 
-* **Clean Architecture Dependency Direction:** Dependencies point inward toward the Domain Layer. The `Domain Layer` has zero dependencies on FastAPI, asyncpg, Redis, or external SDKs. The `Infrastructure Layer` implements repository and provider interfaces declared by the application and domain layers.
-* **Request Lifecycle:** Incoming HTTP requests enter through thin FastAPI routers, are validated against strict Pydantic schemas, and are assigned security and tenant context. Routers immediately delegate execution to Application Use Cases.
+* **Clean Architecture Dependency Direction:** Dependencies point inward toward the Domain Layer. The `Domain Layer` has zero dependencies on NestJS, Prisma, Redis, or external SDKs. The `Infrastructure Layer` implements repository and provider interfaces declared by the application and domain layers.
+* **Request Lifecycle:** Incoming HTTP requests enter through thin NestJS controllers, are validated against class-validator DTOs by the global `ValidationPipe`, and receive security context from guards. Controllers immediately delegate execution to application services (use cases).
 * **Transaction Management:** Transaction boundaries are owned by the `Application Layer` (use cases), not by individual repository queries. This guarantees that multi-step domain operations commit or roll back atomically.
-* **Persistence via asyncpg:** Data persistence uses explicit SQL parameterized through `asyncpg` within domain-specific repositories. Excessive ORM abstractions and generic repository anti-patterns are deliberately avoided.
+* **Persistence via Prisma:** Data persistence uses Prisma Client inside domain-specific repositories, with parameterised `$queryRaw`/`$executeRaw` where correctness needs explicit SQL (row locks, CHECK-dependent writes). Generic repository anti-patterns are deliberately avoided ([ADR-0012](../../02-adr/0012-data-access-prisma.md)).
 
 ## Architectural Notes
 
-* **Stateless API Runtime:** The FastAPI application maintains no persistent business state in memory, allowing horizontal scaling behind a reverse proxy or load balancer.
+* **Stateless API Runtime:** The NestJS application maintains no persistent business state in memory, allowing horizontal scaling behind a reverse proxy or load balancer.
 * **Redis as Supporting Infrastructure:** Redis is strictly optional and non-authoritative. It is used exclusively for performance caching, rate limiting, and short-lived coordination. Cache misses or outages degrade to PostgreSQL without halting operations.
 * **Decoupled Background Processing:** Tasks that do not require synchronous client waiting (such as batch notifications, document rendering, and external provider reconciliation) are dispatched asynchronously to background worker processes via queues.
 

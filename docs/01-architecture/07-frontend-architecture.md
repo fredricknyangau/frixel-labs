@@ -149,7 +149,7 @@ The primary web stack is:
 | Component System     | Frixel Design System                                 |
 | Rendering            | Server Components by default                         |
 | Client Interactivity | React Client Components                              |
-| Backend API          | FastAPI                                              |
+| Backend API          | NestJS                                               |
 | API Contract         | REST / OpenAPI                                       |
 | Authentication       | Backend-controlled authentication                    |
 | Content              | CMS + file-based content where appropriate           |
@@ -434,14 +434,14 @@ Design consistency is an architectural concern, not merely a visual concern.
 
 # 13. Frontend / Backend Boundary
 
-The frontend communicates with the FastAPI backend through explicit API contracts.
+The frontend communicates with the NestJS backend through explicit API contracts.
 
 ```text
 Next.js
    │
    │ HTTPS
    ▼
-FastAPI API
+NestJS API
    │
    ├── Application Layer
    ├── Domain Layer
@@ -484,7 +484,7 @@ Feature API Function
 Typed API Client
  │
  ▼
-FastAPI
+NestJS
 ```
 
 Components should not contain repeated low-level HTTP configuration.
@@ -863,7 +863,7 @@ Editorial content may be managed through the selected CMS or file-based content 
 
 Application data belongs to the backend domain model.
 
-This separation prevents the FastAPI application from becoming an unnecessary content-management system.
+This separation prevents the NestJS application from becoming an unnecessary content-management system.
 
 ---
 
@@ -1006,7 +1006,7 @@ Next.js
   │
   │ Correlation ID
   ▼
-FastAPI
+NestJS
   │
   ▼
 Infrastructure
@@ -1297,7 +1297,7 @@ Future authenticated workflows should receive equivalent coverage.
 
 # 42. Deployment Architecture
 
-The frontend is independently deployable from the FastAPI backend.
+The frontend is independently deployable from the NestJS backend.
 
 Conceptually:
 
@@ -1306,7 +1306,7 @@ Conceptually:
                        │
              ┌─────────┴─────────┐
              ▼                   ▼
-        Next.js Web          FastAPI API
+        Next.js Web          NestJS API
              │                   │
              │                   ├── PostgreSQL
              │                   ├── Redis
@@ -1366,7 +1366,7 @@ Examples:
 ADR-001 - Next.js as frontend framework
 ADR-002 - Single frontend application
 ADR-003 - Server Components by default
-ADR-004 - API boundary between Next.js and FastAPI
+ADR-004 - API boundary between Next.js and NestJS
 ADR-005 - Content system architecture
 ADR-006 - Authentication architecture
 ```

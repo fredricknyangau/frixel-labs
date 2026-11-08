@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10-05
+**Amended:** 2026-11-08: backend references updated from FastAPI to NestJS per [ADR-0011](0011-backend-framework-nestjs.md). The decision itself is unchanged.
 
 ## Context
 
@@ -48,7 +49,7 @@ The initial model is:
                              │
                              ▼
                     ┌──────────────────┐
-                    │   FastAPI API    │
+                    │   NestJS API    │
                     └──────────────────┘
 ```
 
@@ -104,7 +105,7 @@ Next.js
 /api/v1
    │
    ▼
-FastAPI
+NestJS
    │
    ▼
 Application / Domain / Data layers

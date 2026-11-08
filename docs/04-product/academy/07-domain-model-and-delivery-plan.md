@@ -1,21 +1,5 @@
 # 07 - Domain Model and Delivery Plan
 
-> **Partially superseded by [ADR-0011](../../02-adr/0011-backend-framework-nestjs.md) / [ADR-0012](../../02-adr/0012-data-access-prisma.md) (2026-11-06).**
-> The backend is now NestJS + Prisma + PostgreSQL. The body below is retained for its architecture principles (module boundaries, layering, transactions, constraints) but its FastAPI / asyncpg specifics no longer apply. Read the mapping first.
->
-> | Was (this document) | Now |
-> |---|---|
-> | FastAPI | NestJS (controllers = transport) |
-> | Pydantic v2 schemas | DTO classes + `ValidationPipe` (`class-validator`), Zod for env and content |
-> | Routers / dependencies | Controllers / guards / pipes |
-> | Application services | Nest `@Injectable()` services |
-> | Domain layer | Plain TypeScript, no Nest or Prisma imports |
-> | Repositories over asyncpg + explicit SQL | Repositories over Prisma; raw SQL only via `$queryRaw`/`$executeRaw` (parameterised) |
-> | asyncpg transactions | `prisma.$transaction(async (tx) => ...)` + `SELECT ... FOR UPDATE` where needed |
-> | Hand-written migration files | Prisma Migrate, `--create-only`, reviewed and hand-edited SQL, forward-only |
-> | Schema option A/B (data doc §8) | Option B chosen: Postgres schemas `identity` and `academy` (multiSchema) |
-> | Redis where justified | Unchanged: not used in v1 |
-
 
 **Status:** Proposed  
 **Priority:** P0
@@ -26,13 +10,13 @@ Translate the Academy product into an initial domain boundary and a delivery seq
 
 ## 2. Module boundary
 
-Academy is a domain module within the existing FastAPI modular monolith.
+Academy is a domain module within the NestJS modular monolith (`apps/api/src/modules/academy`).
 
 ```text
 Next.js Academy experience
           │ HTTPS
           ▼
-       FastAPI
+       NestJS
           │
           ├── Identity capability
           │     └── users, sessions, roles, permissions
@@ -103,7 +87,7 @@ Learner state such as enrolments, attempts, progress, study sessions, and journa
 
 ## 6. API responsibility
 
-The Next.js application owns presentation and user interaction. FastAPI owns authoritative business rules, authorization, validation, progress transitions, assessment scoring, and durable writes.
+The Next.js application owns presentation and user interaction. The NestJS API owns authoritative business rules, authorization, validation, progress transitions, assessment scoring, and durable writes.
 
 Potential resource areas (names are illustrative, not final contracts):
 

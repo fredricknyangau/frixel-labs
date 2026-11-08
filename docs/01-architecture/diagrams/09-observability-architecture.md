@@ -8,7 +8,7 @@ The Observability Architecture diagram illustrates the end-to-end telemetry life
 
 This diagram represents a Level 4 (Observability / Operational Signals) architectural view.
 
-* **Included:** Telemetry producers (Next.js frontend, FastAPI API, PostgreSQL, Redis, external adapters), request correlation via `X-Request-ID`, telemetry transport, telemetry storage repositories, operational dashboards (RED method, resource health), alerting channels, and incident response workflows.
+* **Included:** Telemetry producers (Next.js frontend, NestJS API, PostgreSQL, Redis, external adapters), request correlation via `X-Request-ID`, telemetry transport, telemetry storage repositories, operational dashboards (RED method, resource health), alerting channels, and incident response workflows.
 * **Excluded:** Business reporting queries, low-level telemetry library code, and vendor-specific UI screen implementations.
 
 ## Diagram

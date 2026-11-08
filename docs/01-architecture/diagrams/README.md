@@ -335,13 +335,13 @@ Diagram labels must use the terminology established by the architecture document
 For example, use:
 
 ```text
-FastAPI API
+NestJS API
 ```
 
 rather than introducing an alternative term such as:
 
 ```text
-Python Service
+Node Service
 ```
 
 Similarly, use:
@@ -561,7 +561,7 @@ The initial platform is expected to resemble:
                   HTTPS
                      │
                      ▼
-              FastAPI Application
+              NestJS Application
                      │
         ┌────────────┼────────────┐
         ▼            ▼            ▼

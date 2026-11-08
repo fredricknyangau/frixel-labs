@@ -96,7 +96,7 @@ Reference:
 This specification is based on the user's feature notes and the existing Frixel project material:
 
 - The existing system-context architecture identifies Academy as a current platform capability and places it behind the Next.js experience and Frixel Platform API.
-- The architecture overview describes a primary Next.js application, FastAPI API boundary, and PostgreSQL as the system of record, with domain ownership and explicit module boundaries.
+- The architecture overview describes a primary Next.js application, NestJS API boundary, and PostgreSQL as the system of record, with domain ownership and explicit module boundaries.
 - Frixel Brand Identity Guidelines v2 specify Inter and JetBrains Mono as the approved product/documentation pairing, restrict Source Serif 4 to selected pull-quotes, and require Brand Governance sign-off for a third typeface. The notebook treatment in this specification is intentionally designed around that constraint.
 - The earlier Website Strategy blueprint contains useful Academy positioning, syllabus, course, and student-portal ideas. It also contains earlier CMS and future-product proposals. Those proposals are not treated as binding implementation decisions where they conflict with the current architecture direction.
 

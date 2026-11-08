@@ -276,7 +276,7 @@ Defines the backend architecture.
 The initial backend direction is based on:
 
 ```text
-FastAPI
+NestJS
 +
 PostgreSQL
 +
@@ -587,7 +587,7 @@ At the current stage, Frixel is expected to favor:
 | Concern              | Direction                                                |
 | -------------------- | -------------------------------------------------------- |
 | Repository           | Monorepo                                                 |
-| Backend              | FastAPI                                                  |
+| Backend              | NestJS                                                   |
 | Primary database     | PostgreSQL                                               |
 | Backend architecture | Modular monolith                                         |
 | Domain organization  | Feature/domain-oriented                                  |
@@ -626,7 +626,7 @@ For example:
 ```text
 CURRENT
 ├── Next.js
-├── FastAPI
+├── NestJS
 ├── PostgreSQL
 ├── Docker
 └── CI/CD

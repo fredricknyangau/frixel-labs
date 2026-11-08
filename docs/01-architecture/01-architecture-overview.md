@@ -153,7 +153,7 @@ Conceptually:
                             │
                             ▼
                      ┌──────────────┐
-                     │   FastAPI    │
+                     │   NestJS     │
                      │     API      │
                      │              │
                      │ Modular      │
@@ -210,7 +210,7 @@ Responsible for:
 
 Initial direction:
 
-**FastAPI modular monolith**
+**NestJS modular monolith**
 
 ---
 
@@ -338,7 +338,7 @@ This means:
 Conceptually:
 
 ```text
-                 FastAPI Application
+                 NestJS Application
                          │
        ┌─────────────────┼─────────────────┐
        │                 │                 │
@@ -532,7 +532,7 @@ Next.js
    │
    │ HTTPS
    ▼
-FastAPI
+NestJS
    │
    ├── Authentication
    ├── Business Operations
@@ -933,7 +933,7 @@ The current architectural direction is:
 | ------------------------ | --------------------------------------------- |
 | Repository               | Monorepo                                      |
 | Primary frontend         | Next.js                                       |
-| Primary backend          | FastAPI                                       |
+| Primary backend          | NestJS                                        |
 | Backend style            | Modular monolith                              |
 | Domain organization      | Feature/domain-oriented                       |
 | Architectural principles | Clean Architecture                            |
@@ -978,7 +978,7 @@ Frixel should evolve from:
 ```text
                 Initial Platform
 
-          Next.js + FastAPI
+          Next.js + NestJS
                   │
                   ▼
           Modular Monolith

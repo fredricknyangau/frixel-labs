@@ -34,7 +34,7 @@ Start with question types that are deterministic to score and straightforward to
 - true / false;
 - short structured response where an instructor reviews the answer manually.
 
-Add code-execution assessments only after a secure execution environment, isolation model, resource limits, and abuse controls have been designed. Do not execute learner code inside the FastAPI application process or the normal application container.
+Add code-execution assessments only after a secure execution environment, isolation model, resource limits, and abuse controls have been designed. Do not execute learner code inside the NestJS API application process or the normal application container.
 
 ## 4. Feedback model
 

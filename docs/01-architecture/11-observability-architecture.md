@@ -129,7 +129,7 @@ Request ID
   ↓
 Next.js
   ↓
-FastAPI
+NestJS
   ↓
 Use Case
   ↓
@@ -187,7 +187,7 @@ The conceptual architecture is:
 Infrastructure and managed services contribute additional telemetry:
 
 ```text
-FastAPI ───────────────┐
+NestJS ───────────────┐
 Next.js ───────────────┤
 PostgreSQL ────────────┤
 Redis ─────────────────┤
@@ -339,7 +339,7 @@ Client Request
      |
      | X-Request-ID
      v
-FastAPI
+NestJS
      |
      +---- Application logs
      |

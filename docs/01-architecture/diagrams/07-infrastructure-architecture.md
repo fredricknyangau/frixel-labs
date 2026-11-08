@@ -8,7 +8,7 @@ The Infrastructure Architecture diagram illustrates the physical deployment topo
 
 This diagram represents a Level 4 (Deployment / Infrastructure) architectural view.
 
-* **Included:** Public ingress (DNS, TLS, CDN), containerized compute runtimes (Next.js web, FastAPI API, background workers), private network boundaries, managed database (PostgreSQL), managed cache (Redis), object storage, external third-party SaaS providers, and CI/CD promotion pipelines.
+* **Included:** Public ingress (DNS, TLS, CDN), containerized compute runtimes (Next.js web, NestJS API, background workers), private network boundaries, managed database (PostgreSQL), managed cache (Redis), object storage, external third-party SaaS providers, and CI/CD promotion pipelines.
 * **Excluded:** Internal application code paths, class hierarchies, and unestablished infrastructure orchestrators (such as Kubernetes or service meshes).
 
 ## Diagram
@@ -46,7 +46,7 @@ flowchart TB
 
     subgraph ComputeZone["Application Compute Workloads (Containerized Runtimes)"]
         WebRuntime["Next.js Web Container<br/>(frixel-web:git-sha)"]
-        APIRuntime["FastAPI Platform API Container<br/>(frixel-api:git-sha)"]
+        APIRuntime["NestJS Platform API Container<br/>(frixel-api:git-sha)"]
         WorkerRuntime["Background Worker Container<br/>(frixel-worker:git-sha - Near-Term)"]
     end
 
@@ -82,7 +82,7 @@ flowchart TB
     WebRuntime -->|Internal REST Calls over HTTPS| APIRuntime
 
     %% API to Private Infrastructure
-    APIRuntime -->|Port 5432 asyncpg| ManagedDB
+    APIRuntime -->|Port 5432 via Prisma pg adapter| ManagedDB
     APIRuntime -.->|Port 6379 RESP| ManagedRedis
     APIRuntime -->|Signed URLs via S3 API| ObjectStore
     APIRuntime -.->|Enqueues Tasks| TaskQueue
@@ -113,7 +113,7 @@ flowchart TB
 ## Key Relationships
 
 * **Edge to Compute:** Client requests resolve through managed DNS and enter through the CDN / TLS edge layer. Static assets are served from the CDN cache; dynamic traffic is routed to the reverse proxy.
-* **Separation of Compute Runtimes:** The Next.js web application and the FastAPI platform API run in dedicated containerized instances, built from immutable versioned images (`git-sha`).
+* **Separation of Compute Runtimes:** The Next.js web application and the NestJS platform API run in dedicated containerized instances, built from immutable versioned images (`git-sha`).
 * **Private Network Isolation:** Managed PostgreSQL and Redis reside within a strictly private network boundary. They are not exposed to the public internet and accept connections only from authenticated application compute containers.
 * **Near-Term Asynchronous Workloads:** Background task execution (e.g., transactional emails, heavy document processing) is decoupled from the HTTP API path using task queues and independent worker containers.
 * **Environment Isolation:** Development (local Docker Compose), Staging, and Production maintain separate databases, credentials, storage buckets, and secrets. Production credentials are never reused in lower environments.

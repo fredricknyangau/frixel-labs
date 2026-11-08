@@ -53,7 +53,7 @@ flowchart TB
         end
 
         subgraph CorePlatform["Platform Core"]
-            PlatformAPI["Platform API<br/>(FastAPI Modular Monolith)"]
+            PlatformAPI["Platform API<br/>(NestJS Modular Monolith)"]
         end
 
         subgraph Persistence["Platform Data"]
@@ -88,7 +88,7 @@ flowchart TB
     DeveloperPortal -.->|REST API over HTTPS| PlatformAPI
 
     %% Platform Core to Storage
-    PlatformAPI -->|SQL via asyncpg| PrimaryDB
+    PlatformAPI -->|SQL via Prisma| PrimaryDB
     PlatformAPI -->|Signed URLs and Uploads| ObjectStore
     PlatformAPI -.->|Cache and Ephemeral State| CacheStore
 
@@ -110,7 +110,7 @@ flowchart TB
 ## Key Relationships
 
 * **Actors to Experiences:** Visitors and learners consume public web and Academy experiences. Customers and developers access dedicated portal surfaces (planned for near-term/future evolution). Internal staff and administrators authenticate directly into platform administrative interfaces.
-* **Experiences to Platform API:** All user-facing interfaces connect to the unified FastAPI modular monolith via secure HTTPS and explicit REST API contracts. The frontend never accesses databases or private infrastructure directly.
+* **Experiences to Platform API:** All user-facing interfaces connect to the unified NestJS modular monolith via secure HTTPS and explicit REST API contracts. The frontend never accesses databases or private infrastructure directly.
 * **Platform API to Persistence:** The platform API manages transactional state in PostgreSQL (the authoritative system of record), delegates binary document assets to Object Storage, and leverages Redis conditionally for caching and rate limiting.
 * **Platform API to External Providers:** Third-party integrations (payments, email, identity, AI) are encapsulated behind adapter boundaries in the platform infrastructure layer.
 

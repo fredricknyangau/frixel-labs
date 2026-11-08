@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-10-05
+**Amended:** 2026-11-08: backend references updated from FastAPI to NestJS per [ADR-0011](0011-backend-framework-nestjs.md). The decision itself is unchanged.
 
 ## Context
 
@@ -273,7 +274,7 @@ This decision establishes API versioning as part of the public backend contract.
 
 It affects:
 
-* FastAPI routing.
+* NestJS controller routing (`app.setGlobalPrefix('api')` + versioned paths).
 * OpenAPI documentation.
 * Frontend API clients.
 * Mobile clients.
