@@ -6,9 +6,9 @@ import { totp } from "./support/totp";
 /** Any CSP violation or console error on a page is a failure: the nonce-based policy must not break the UI. */
 function watchConsole(page: Page) {
   const problems: string[] = [];
-  // The browser logs every non-2xx fetch as a console error. A 401 here is an EXPECTED API answer
-  // (we submit a wrong code on purpose); the UI assertions cover it. Everything else still fails.
-  const expected401 = /Failed to load resource: the server responded with a status of 401/;
+  // The browser logs every non-2xx fetch as a console error. A 401/403 here is an EXPECTED API answer
+  // (we submit a wrong code or enrolment code on purpose); the UI assertions cover it. Everything else still fails.
+  const expected401 = /Failed to load resource: the server responded with a status of (401|403)/;
   page.on("console", (m) => {
     if (expected401.test(m.text())) return;
     if (m.type() === "error" || /content security policy/i.test(m.text())) problems.push(m.text());
