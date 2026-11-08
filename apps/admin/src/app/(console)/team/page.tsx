@@ -13,7 +13,7 @@ export default async function TeamPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1>
-      <p className="text-text-secondary">Staff need an authenticator app. Role changes, disabling and authenticator resets ask for a fresh code. To make a learner staff, open them under Learners.</p>
+      <p className="text-text-secondary">Staff need an authenticator app. Role changes, disabling and authenticator resets ask for a fresh code. After a reset, or for a new staff member, the operator issues an enrolment code with the CLI. To make a learner staff, open them under Learners.</p>
       <div className="overflow-x-auto rounded border border-border">
         <table className="w-full min-w-[820px] text-left text-sm">
           <caption className="sr-only">Staff</caption>
