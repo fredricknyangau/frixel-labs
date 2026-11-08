@@ -110,7 +110,14 @@ export class CapstoneService {
     return rows.map((s) => ({ submissionId: s.id, project: s.milestone.project.title, stage: s.milestone.stage, stageKey: s.milestone.stageKey, version: s.version, links: s.links, notes: s.notes, submittedAt: s.createdAt }));
   }
 
-  async review(input: { submissionId: string; reviewer: string; decision: string; scores: unknown; feedback: string }) {
+  /**
+   * `afterWrite` (admin console) runs INSIDE the same transaction, after the review and the milestone
+   * update, so the audit row commits or rolls back with them. The CLI passes nothing.
+   */
+  async review(
+    input: { submissionId: string; reviewer: string; decision: string; scores: unknown; feedback: string },
+    afterWrite?: (tx: Prisma.TransactionClient, review: { id: string; decision: string; scores: unknown; milestoneStatus: string }) => Promise<void>,
+  ) {
     const problems = reviewProblems(input.decision, input.scores);
     if (!input.feedback.trim()) problems.push('feedback is required (reviewers must give actionable feedback)');
     if (problems.length > 0) throw AppError.validation('Review is not valid', { review: problems });
@@ -123,7 +130,9 @@ export class CapstoneService {
       if (milestone.status !== 'submitted' || milestone.submissions[0]?.id !== sub.id) throw AppError.conflict('Only the latest submission of a milestone awaiting review can be reviewed');
       if (await tx.review.findUnique({ where: { submissionId: sub.id } })) throw AppError.conflict('This submission was already reviewed');
       const review = await tx.review.create({ data: { submissionId: sub.id, reviewer: input.reviewer, decision: input.decision, scores: input.scores as Prisma.InputJsonValue, feedback: input.feedback.trim() } });
-      await tx.milestone.update({ where: { id: milestone.id }, data: { status: input.decision === 'accepted' ? 'accepted' : 'revision_requested' } });
+      const milestoneStatus = input.decision === 'accepted' ? 'accepted' : 'revision_requested';
+      await tx.milestone.update({ where: { id: milestone.id }, data: { status: milestoneStatus } });
+      if (afterWrite) await afterWrite(tx, { id: review.id, decision: review.decision, scores: review.scores, milestoneStatus });
       return review;
     });
   }
@@ -196,13 +205,20 @@ export class CapstoneService {
   }
 
   /** Reviewer side (CLI). Records the defence outcome; append-only. */
-  async recordDefense(input: { projectId: string; format: string; recordingUrl?: string; questions: string[]; changeTaskResult: string; outcome: string; notes?: string; reviewer: string }) {
+  async recordDefense(
+    input: { projectId: string; format: string; recordingUrl?: string; questions: string[]; changeTaskResult: string; outcome: string; notes?: string; reviewer: string },
+    afterWrite?: (tx: Prisma.TransactionClient, defense: { id: string; format: string; outcome: string }) => Promise<void>,
+  ) {
     if (!['live', 'recorded'].includes(input.format)) throw AppError.validation('format must be live or recorded');
     if (!['passed', 'revisit'].includes(input.outcome)) throw AppError.validation('outcome must be passed or revisit');
     if (input.format === 'recorded' && !input.recordingUrl) throw AppError.validation('a recorded defence needs a recording URL');
     if (input.recordingUrl && linkProblems([input.recordingUrl]).length > 0) throw AppError.validation('recording URL must be an https link');
     if (!(await this.prisma.learnerProject.findUnique({ where: { id: input.projectId } }))) throw AppError.notFound('Project not found');
-    return this.prisma.capstoneDefense.create({ data: { projectId: input.projectId, format: input.format, recordingUrl: input.recordingUrl ?? null, reviewerQuestions: input.questions, changeTaskResult: input.changeTaskResult, outcome: input.outcome, notes: input.notes ?? '', reviewer: input.reviewer } });
+    return this.prisma.$transaction(async (tx) => {
+      const defense = await tx.capstoneDefense.create({ data: { projectId: input.projectId, format: input.format, recordingUrl: input.recordingUrl ?? null, reviewerQuestions: input.questions, changeTaskResult: input.changeTaskResult, outcome: input.outcome, notes: input.notes ?? '', reviewer: input.reviewer } });
+      if (afterWrite) await afterWrite(tx, { id: defense.id, format: defense.format, outcome: defense.outcome });
+      return defense;
+    });
   }
 
   private recordView(r: { recordKey: string; version: number; title: string; context: string; options: string; decision: string; consequences: string; createdAt: Date }, versions: number) {

@@ -60,3 +60,40 @@ export async function acceptInviteLink(link: string, displayName = "E2E Learner"
   await api.dispose();
   return status;
 }
+
+function runCli(args: string[]): string {
+  assertLocal();
+  const apiDir = path.resolve(__dirname, "../../../api");
+  return execFileSync("node", ["dist/cli/index.js", ...args], { cwd: apiDir, encoding: "utf8" });
+}
+
+/** A learner with access to the pilot course, a started capstone project and a submitted stage-1 milestone (all through the real API). */
+export async function createLearnerWithSubmission(tag: string): Promise<{ email: string; displayName: string }> {
+  const { email } = await createAccount("learner");
+  runCli(["seed-capstone"]);
+  runCli(["grant-access", "--email", email, "--course", "prompt-engineering-pilot"]);
+  const api = await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Origin: origin, "X-Frixel-Request": "1" } });
+  expect((await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status()).toBe(200);
+  const base = "/api/v1/learn/capstone/prompt-engineering-capstone";
+  expect((await api.post(`${base}/project`, { data: { title: `E2E capstone project ${tag}`, summary: "A project created by the browser test." } })).status()).toBe(200);
+  expect((await api.post(`${base}/milestones/1/submissions`, { data: { links: ["https://github.com/example/e2e"], notes: `Discovery notes from the E2E learner ${tag}.` } })).status()).toBe(201);
+  await api.dispose();
+  return { email, displayName: "E2E learner" };
+}
+
+/**
+ * Local-database helper for tests only: pretend a staff member's last step-up was 11 minutes ago, so the
+ * console must ask for a fresh authenticator code. Refuses anything but the local throwaway database.
+ */
+export function ageStepUp(email: string): void {
+  assertLocal();
+  execFileSync(
+    "psql",
+    ["-h", "127.0.0.1", "-p", "5433", "-U", "frixel", "-d", "frixel_academy", "-v", "ON_ERROR_STOP=1", "-v", `email=${email}`, "-f", "-"],
+    {
+      input: `UPDATE identity.session_mfa SET step_up_at = now() - interval '11 minutes' WHERE session_id IN (SELECT s.id FROM identity.sessions s JOIN identity.users u ON u.id = s.user_id WHERE u.email = :'email');`,
+      env: { ...process.env, PGPASSWORD: process.env.E2E_DB_PASSWORD ?? "frixel_dev_only" },
+      stdio: ["pipe", "pipe", "pipe"],
+    },
+  );
+}

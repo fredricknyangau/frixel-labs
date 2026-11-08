@@ -29,6 +29,8 @@ import { PortfolioController } from './controllers/portfolio.controller.js';
 import { AccessRequestService } from './services/access-request.service.js';
 import { OutcomesService } from './services/outcomes.service.js';
 import { PortfolioService } from './services/portfolio.service.js';
+import { CapstoneAdminService } from './services/capstone-admin.service.js';
+import { LearnerAdminService } from './services/learner-admin.service.js';
 import { OnboardingService } from './services/onboarding.service.js';
 import { PublishService } from './services/publish.service.js';
 
@@ -40,7 +42,7 @@ import { PublishService } from './services/publish.service.js';
 @Module({
   imports: [IdentityModule, PlatformModule],
   controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService, OnboardingService],
-  exports: [OnboardingService],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService, OnboardingService, LearnerAdminService, CapstoneAdminService],
+  exports: [OnboardingService, LearnerAdminService, CapstoneAdminService],
 })
 export class AcademyModule {}

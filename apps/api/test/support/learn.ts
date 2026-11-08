@@ -12,8 +12,8 @@ export async function publishFixture(t: TestApp, dir = FIXTURE_DIR) {
 }
 
 /** Creates a learner, optionally grants the demo course, and returns an authenticated session cookie. */
-export async function learnerWithAccess(t: TestApp, email: string, grant = true) {
-  const { userId } = await createLearner(t, email);
+export async function learnerWithAccess(t: TestApp, email: string, grant = true, options: { displayName?: string } = {}) {
+  const { userId } = await createLearner(t, email, options);
   if (grant) await t.app.get(AccessAdminService, { strict: false }).grant(userId, 'demo-course', 'test');
   const cookie = await loginCookie(t, email);
   return { userId, cookie };

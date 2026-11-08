@@ -28,3 +28,17 @@ export class RequestsQueryDto {
 export class InvitesQueryDto {
   @IsOptional() @IsIn(['open', 'used', 'expired', 'revoked', 'all']) status?: 'open' | 'used' | 'expired' | 'revoked' | 'all';
 }
+
+const slugPattern = /^[a-z0-9][a-z0-9-]{0,79}$/;
+
+export class LearnersQueryDto {
+  @IsOptional() @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @IsIn(['active', 'disabled']) status?: 'active' | 'disabled';
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}
+
+export class LearnerAccessDto extends ReasonDto {
+  @IsIn(['grant', 'revoke']) action!: 'grant' | 'revoke';
+  @IsString() @Matches(slugPattern) courseSlug!: string;
+}

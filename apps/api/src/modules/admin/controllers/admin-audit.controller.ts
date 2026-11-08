@@ -1,5 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { PermissionsGuard, RequirePermissions, SessionGuard } from '../../identity/index.js';
+import { IdentityService, PermissionsGuard, RequirePermissions, SessionGuard } from '../../identity/index.js';
 import { AuditService } from '../../platform/index.js';
 import { AuditQueryDto } from '../dto/audit-query.dto.js';
 
@@ -7,7 +7,10 @@ import { AuditQueryDto } from '../dto/audit-query.dto.js';
 @Controller({ path: 'admin/audit', version: '1' })
 @UseGuards(SessionGuard, PermissionsGuard)
 export class AdminAuditController {
-  constructor(private readonly audit: AuditService) {}
+  constructor(
+    private readonly audit: AuditService,
+    private readonly identity: IdentityService,
+  ) {}
 
   @Get()
   @RequirePermissions('platform.audit:read')
@@ -22,6 +25,12 @@ export class AdminAuditController {
       limit: q.limit ? Number(q.limit) : undefined,
       cursor: q.cursor,
     });
-    return { items: page.items, next_cursor: page.nextCursor };
+    // Names come from Identity's public interface; the audit table itself stores only ids.
+    const people = await this.identity.getUserSummaries(page.items.flatMap((i) => (i.actorUserId ? [i.actorUserId] : [])));
+    const items = page.items.map((i) => {
+      const p = i.actorUserId ? people.get(i.actorUserId) : undefined;
+      return { ...i, actor: p ? { displayName: p.displayName, email: p.email } : null };
+    });
+    return { items, next_cursor: page.nextCursor };
   }
 }

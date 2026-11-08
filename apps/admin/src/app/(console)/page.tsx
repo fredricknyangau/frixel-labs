@@ -23,7 +23,7 @@ export default async function OverviewPage() {
       <Card className="space-y-3">
         <h2 className="text-lg font-medium">Work queues</h2>
         {!overview.ok ? <p className="text-text-secondary">Queues could not be loaded.</p> : null}
-        {queues && queues.pending_requests === null && queues.invites_expiring_24h === null ? (
+        {queues && queues.pending_requests === null && queues.invites_expiring_24h === null && queues.submissions_awaiting_review === null ? (
           <p className="text-text-secondary">No queues are available for your role.</p>
         ) : null}
         {queues?.pending_requests ? (
@@ -33,6 +33,11 @@ export default async function OverviewPage() {
             </p>
             {queues.pending_requests.count === 0 ? <p className="text-sm text-text-secondary">Nothing waiting for a decision.</p> : null}
           </div>
+        ) : null}
+        {queues && queues.submissions_awaiting_review !== null ? (
+          <p>
+            <Link className="text-info underline" href="/submissions">{queues.submissions_awaiting_review} {queues.submissions_awaiting_review === 1 ? "submission" : "submissions"} awaiting review</Link>
+          </p>
         ) : null}
         {queues && queues.invites_expiring_24h !== null ? (
           <p>

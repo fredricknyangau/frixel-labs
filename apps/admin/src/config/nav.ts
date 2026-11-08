@@ -12,9 +12,15 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { label: "Access requests", href: "/access-requests", permission: "academy.requests:read" },
       { label: "Invites", href: "/invites", permission: "academy.invites:read" },
-      { label: "Learners", href: null, permission: "academy.learners:read" },
-      { label: "Submissions", href: null, permission: "academy.submissions:read" },
+      { label: "Learners", href: "/learners", permission: "academy.learners:read" },
+      { label: "Submissions", href: "/submissions", permission: "academy.submissions:read" },
     ],
   },
-  { heading: "Platform", items: [{ label: "Team & access", href: null, permission: "identity.staff:read" }, { label: "Audit log", href: "/audit", permission: "platform.audit:read" }] },
+  {
+    heading: "Platform",
+    items: [
+      { label: "Team & access", href: "/team", permission: "identity.staff:read" }, { label: "Audit log", href: "/audit", permission: "platform.audit:read" },
+      { label: "Your sessions", href: "/sessions", permission: "identity.sessions:revoke-own" },
+    ],
+  },
 ];

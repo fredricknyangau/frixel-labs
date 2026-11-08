@@ -169,3 +169,11 @@ Required e2e coverage for this slice, in `apps/api/test/e2e/admin-onboarding.e2e
 1. D20: widen `enrolments.source` CHECK in a follow-up migration?
 2. `export-access-requests`: want a POST-based, audited CSV export in the console, or keep it CLI-only?
 3. D22: keep the console stricter than the CLI about duplicate open invites?
+
+## Slice 3: learners, submissions, team, audit (branch `feat/admin-slice-3`) - IN PROGRESS, NOT YET VERIFIED GREEN
+
+Pushed as work in progress at the request of a stop hook. **No PR is open and this slice must not be treated as done.**
+
+- Built: learners (list/detail/grant/revoke), submissions (list/review/defence), team (roles, status, MFA reset with step-up, last-admin protection), own sessions, audit filters with actor names, admin UI for all of it.
+- Verified so far: API typecheck/lint, 110 unit tests, 18 new Slice 3 e2e tests (twice), admin typecheck/lint.
+- Open: the Playwright suite failed intermittently (a revoke-then-navigate race in my own test, fixed; and one 1-minute timeout in the submissions test that is **not yet explained**). A six-run loop is in progress; full API e2e has not been re-run after the last test fix.
