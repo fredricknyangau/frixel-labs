@@ -68,7 +68,7 @@ An ADR should therefore not duplicate an entire architecture document.
 | --- | --- |
 | [0001](0001-monorepo.md) | Use a monorepo with explicit application and package boundaries. |
 | [0002](0002-modular-monolith.md) | Build the backend as a modular monolith before considering service decomposition. |
-| [0003](0003-frontend-application-strategy.md) | Begin with one primary Next.js web application. (hosts: see ADR-0016) |
+| [0003](0003-frontend-application-strategy.md) | Begin with one primary Next.js web application. (hosts: see ADR-0016; admin app: see ADR-0018) |
 | [0004](0004-backend-architecture.md) | ~~Use FastAPI and Python for the primary backend API.~~ **Superseded by ADR-0011.** |
 | [0005](0005-postgresql-system-of-record.md) | Use PostgreSQL as the authoritative transactional system of record. |
 | [0006](0006-authentication-and-authorization-model.md) | Keep identity verification and authorization server-side and distinct. |
@@ -79,10 +79,13 @@ An ADR should therefore not duplicate an entire architecture document.
 | [0011](0011-backend-framework-nestjs.md) | Build the backend in NestJS (TypeScript) as a modular monolith. Supersedes ADR-0004. |
 | [0012](0012-data-access-prisma.md) | Use Prisma with SQL-first, reviewed, forward-only migrations; raw SQL only via parameterised APIs. Amends ADR-0005's data-access guidance. |
 | [0013](0013-academy-content-workflow.md) | Author Academy content as Markdown + YAML in Git; publish to immutable Postgres versions. No CMS. |
-| [0014](0014-authentication-implementation.md) | Invite-only accounts, argon2id, server-side Postgres sessions, lockout. Refines ADR-0006. |
+| [0014](0014-authentication-implementation.md) | Invite-only accounts, argon2id, server-side Postgres sessions, lockout. Refines ADR-0006. (staff MFA and sessions: see ADR-0019) |
 | [0015](0015-web-api-integration.md) | Same-origin rewrites of `/api/v1/*`; CSRF via SameSite + Origin check + required header. |
 | [0016](0016-academy-own-host.md) | Serve the Academy on its own host from the same Next.js app via host-based routing; host-only session cookie. |
 | [0017](0017-learner-data-exposure.md) | Learner data is private by default (journal never staff-readable); portfolios public only by revocable consent; outcomes aggregates suppress figures from fewer than 10 learners. |
+| [0018](0018-admin-ui-placement.md) | Admin UI is a separate `apps/admin` Next.js app on its own host; argued against the ADR-0016 precedent. *Proposed (decided unattended).* |
+| [0019](0019-staff-authentication-and-permissions.md) | Staff TOTP MFA, 30 min idle / 12 h absolute staff sessions, step-up, and a code-level role-to-permission map. Refines ADR-0014. *Proposed (decided unattended).* |
+| [0020](0020-platform-audit-log.md) | `platform` module with an append-only `audit_events` table written in the caller's transaction; needs a second DB role to be tamper-resistant. *Proposed (decided unattended).* |
 
 ---
 
