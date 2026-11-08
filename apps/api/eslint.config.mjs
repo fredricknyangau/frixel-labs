@@ -41,6 +41,14 @@ export const domainRule = (otherModule) => ({
   'no-restricted-imports': ['error', { patterns: [boundaryPattern(otherModule), domainPurityPattern] }],
 });
 
+// Several modules at once (the rule is replaced, not merged, per config block).
+export const boundaryRules = (...others) => ({
+  'no-restricted-imports': ['error', { patterns: others.map(boundaryPattern) }],
+});
+export const domainRules = (...others) => ({
+  'no-restricted-imports': ['error', { patterns: [...others.map(boundaryPattern), domainPurityPattern] }],
+});
+
 export default tseslint.config(
   { ignores: ['dist/**', 'src/generated/**', 'coverage/**', 'node_modules/**'] },
   js.configs.recommended,
@@ -59,8 +67,28 @@ export default tseslint.config(
       ],
     },
   },
-  { files: ['src/modules/academy/**/*.ts'], rules: boundaryRule('identity') },
-  { files: ['src/modules/identity/**/*.ts'], rules: boundaryRule('academy') },
-  { files: ['src/modules/academy/domain/**/*.ts'], rules: domainRule('identity') },
+  // Academy and Identity use Platform (audit) only through platform/index.ts (ADR-0020).
+  { files: ['src/modules/academy/**/*.ts'], rules: boundaryRules('identity', 'platform') },
+  { files: ['src/modules/identity/**/*.ts'], rules: boundaryRules('academy') },
+  { files: ['src/modules/academy/domain/**/*.ts'], rules: domainRules('identity', 'platform') },
   { files: ['src/modules/identity/domain/**/*.ts'], rules: domainRule('academy') },
+  // Platform depends on NO other domain module at all, not even through their index files.
+  {
+    files: ['src/modules/platform/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/identity/**', '**/academy/**', '**/admin/**'],
+              message: 'Platform must not import any other domain module (ADR-0020).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Admin is controllers only: it may use other modules through their index.ts, nothing deeper.
+  { files: ['src/modules/admin/**/*.ts'], rules: boundaryRules('identity', 'academy', 'platform') },
 );

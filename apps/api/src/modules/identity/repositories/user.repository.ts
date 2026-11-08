@@ -10,6 +10,10 @@ import { PrismaService } from '../../../core/database/prisma.service.js';
 export class UserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  findByIdWithCredential(id: string, db: DbClient = this.prisma) {
+    return db.user.findUnique({ where: { id }, include: { credential: true, roles: true } });
+  }
+
   findByEmailWithCredential(email: string, db: DbClient = this.prisma) {
     // email is citext: this lookup is case-insensitive in the database.
     return db.user.findUnique({ where: { email }, include: { credential: true, roles: true } });

@@ -33,6 +33,18 @@ export const envSchema = z.object({
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().min(1).max(10_000).default(20),
   /** Salt for the SHA-256 of client IPs in access requests (rate limiting only, ADR-0017). Set a long random value in production. */
   ACCESS_REQUEST_IP_SALT: z.string().min(16).optional(),
+  /**
+   * 32 random bytes, base64: encrypts staff TOTP secrets at rest (ADR-0019). Optional so the
+   * learner app runs without it; staff MFA endpoints answer 503 until it is set. Generate with
+   * `openssl rand -base64 32`. NEVER commit it; losing it means staff re-enrol.
+   */
+  MFA_ENCRYPTION_KEY: z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined || v.trim() === '' ? undefined : v.trim())) // empty line in .env == unset
+    .refine((v) => v === undefined || Buffer.from(v, 'base64').length === 32, {
+      message: 'must be 32 random bytes, base64-encoded',
+    }),
   SESSION_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).default('frixel_session'),
 });
 

@@ -1,0 +1,32 @@
+// PLATFORM domain: cross-cutting records owned by src/modules/platform (ADR-0020).
+// Other modules write here only through PlatformModule's AuditService, inside
+// their own transaction. Append-only: INSERT/SELECT only (grants + triggers in
+// the migration). No foreign keys to other schemas (module boundary).
+
+model AuditEvent {
+  /// UUIDv7: time-ordered, so (created_at DESC, id DESC) keyset pagination is stable.
+  id          String   @id @default(uuid(7)) @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Null for system actions. No FK: platform does not depend on identity.
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorRole   String?  @map("actor_role")
+  sessionId   String?  @map("session_id") @db.Uuid
+  /// CHECK (action ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,3}$'), e.g. academy.request.approved
+  action      String
+  targetType  String   @map("target_type")
+  targetId    String?  @map("target_id")
+  /// Redacted snapshots (never tokens, passwords, TOTP material). CHECK pg_column_size <= 16 KB.
+  before      Json?
+  after       Json?
+  /// CHECK (reason IS NULL OR char_length(btrim(reason)) BETWEEN 1 AND 500)
+  reason      String?
+  requestId   String?  @map("request_id")
+  ip          String?  @db.Inet
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([targetType, targetId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([action, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("audit_events")
+  @@schema("platform")
+}

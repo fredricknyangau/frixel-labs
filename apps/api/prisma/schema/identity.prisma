@@ -20,10 +20,12 @@ model User {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  credential  PasswordCredential?
-  sessions    Session[]
-  roles       UserRole[]
-  invitesUsed Invite[]
+  credential    PasswordCredential?
+  sessions      Session[]
+  roles         UserRole[]
+  invitesUsed   Invite[]
+  mfaFactor     MfaFactor?
+  recoveryCodes MfaRecoveryCode[]
 
   @@map("users")
   @@schema("identity")
@@ -67,7 +69,8 @@ model Session {
   absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(6)
   revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mfa  SessionMfa?
 
   @@index([userId])
   @@index([expiresAt])
@@ -114,5 +117,51 @@ model LoginAttempt {
   @@index([accountKey, createdAt])
   @@index([ip, createdAt])
   @@map("login_attempts")
+  @@schema("identity")
+}
+
+/// TOTP factor for staff (ADR-0019). One per user. `confirmedAt` is null until the
+/// user proves a code at enrolment; an unconfirmed factor never authenticates.
+model MfaFactor {
+  userId           String    @id @map("user_id") @db.Uuid
+  /// AES-256-GCM, `v1:<iv>:<tag>:<ciphertext>` (base64). The plaintext secret is never stored or logged.
+  secretCiphertext String    @map("secret_ciphertext")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  confirmedAt      DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  /// Highest accepted 30 s time step: a code is accepted only for a strictly greater step (replay protection).
+  lastUsedStep     Int       @default(0) @map("last_used_step")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("mfa_factors")
+  @@schema("identity")
+}
+
+/// Single-use recovery codes. Only the SHA-256 is stored.
+model MfaRecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+  @@schema("identity")
+}
+
+/// MFA state of ONE session (ADR-0019). A side table so `sessions` is unchanged.
+/// No row (or null mfa_verified_at) = password-only session.
+model SessionMfa {
+  sessionId     String    @id @map("session_id") @db.Uuid
+  mfaVerifiedAt DateTime? @map("mfa_verified_at") @db.Timestamptz(6)
+  /// Last successful step-up TOTP; required within 10 min for role changes etc.
+  stepUpAt      DateTime? @map("step_up_at") @db.Timestamptz(6)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("session_mfa")
   @@schema("identity")
 }
