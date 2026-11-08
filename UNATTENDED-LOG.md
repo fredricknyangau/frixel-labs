@@ -170,10 +170,69 @@ Required e2e coverage for this slice, in `apps/api/test/e2e/admin-onboarding.e2e
 2. `export-access-requests`: want a POST-based, audited CSV export in the console, or keep it CLI-only?
 3. D22: keep the console stricter than the CLI about duplicate open invites?
 
-## Slice 3: learners, submissions, team, audit (branch `feat/admin-slice-3`) - IN PROGRESS, NOT YET VERIFIED GREEN
+## Slice 3: learners, submissions, team, audit (branch `feat/admin-slice-3`, stacked on `feat/admin-slice-2`)
 
-Pushed as work in progress at the request of a stop hook. **No PR is open and this slice must not be treated as done.**
+### What shipped
 
-- Built: learners (list/detail/grant/revoke), submissions (list/review/defence), team (roles, status, MFA reset with step-up, last-admin protection), own sessions, audit filters with actor names, admin UI for all of it.
-- Verified so far: API typecheck/lint, 110 unit tests, 18 new Slice 3 e2e tests (twice), admin typecheck/lint.
-- Open: the Playwright suite failed intermittently (a revoke-then-navigate race in my own test, fixed; and one 1-minute timeout in the submissions test that is **not yet explained**). A six-run loop is in progress; full API e2e has not been re-run after the last test fix.
+- **No migration** (the tables from slices 1-2 already cover it).
+- **API** (admin facade, all permission-gated and audited in the same transaction):
+  - Learners: `GET /admin/learners` (search, status, keyset paging), `GET /admin/learners/:id`, `POST /admin/learners/:id/access` (grant/revoke, same rules as the CLI plus reason + audit). Identity, enrolment, progress counts and capstone status only.
+  - Submissions: `GET /admin/submissions[/:id]`, `POST /admin/submissions/:id/review`, `GET /admin/projects`, `POST /admin/projects/:id/defense`. Review rules are the single existing implementation in `CapstoneService`; the audit row is written by a hook inside its transaction. The learner's message to the reviewer is exposed as `message` (not `notes`).
+  - Team: `GET /admin/staff`, `POST /admin/staff/:id/roles`, `POST /admin/users/:id/status`, `POST /admin/staff/:id/mfa/reset` (all need `identity.staff:write` **and** a step-up code within 10 min), `GET /admin/sessions`, `POST /admin/sessions/:id/revoke` (own sessions only).
+  - Audit reader now returns the actor's name from Identity; filters by actor, action, target, date; keyset pagination.
+  - Overview gains a "submissions awaiting review" queue.
+- **Lock-out protections**: nobody can remove their own admin role, disable themselves or reset their own MFA; the last active admin can never be removed or disabled (checked under a row lock, so two admins removing each other at once cannot both succeed).
+- **Admin UI**: Learners (+detail), Submissions (pending / reviewed / projects and defences), Team & access, Your sessions, Audit log with filters. Any risky action that needs step-up now prompts for a fresh authenticator code and retries.
+
+### CLI commands the admin now replaces (none retired)
+
+`list-users` (learners and staff lists), `grant-access`, `revoke-access`, `list-submissions`, `review-submission`, `record-defense`. Still CLI-only: `export-access-requests`, staff-role invites, `publish-content`, `seed-capstone`, `migrate-status`.
+
+### Additional unattended decisions
+
+| # | Decision | Why | Reversal cost |
+|---|---|---|---|
+| D29 | Staff are added by granting a role to an existing account (learner detail > "Grant staff role"), not by a staff invite | Keeps role changes behind step-up + audit in one place | Low |
+| D30 | Removing a role, disabling an account or resetting MFA also ends that person's sessions | Otherwise the change would not take effect until their session expired | Low |
+| D31 | A submission review's audit `reason` is the reviewer's feedback (truncated to 500); a defence's is the change-task result | "Reason the admin entered" for flows whose natural text is the feedback itself | Low |
+| D32 | Reviewing and defences are available to instructors; grants/revokes, roles, status, MFA reset are admin-only | Brief section 8.3 default | Low |
+| D33 | `StaffAdminService` opens its own transaction per use case (controllers never do) | Project convention: services own transaction boundaries | Low |
+| D34 | Learner detail returns the learner's roles so the UI can hide "Grant staff role" for people who are already staff | Avoid a pointless 409 | Low |
+
+### Checks run (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | 110 passed |
+| `npm -w @frixel/api run test:e2e` | **211 passed** (was 193), incl. migration drift check |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe WCAG 2 A/AA) | 13 passed; **six consecutive full runs, all 13/13**, after the fixes below |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+New API e2e (`admin-operations.e2e-spec.ts`, 18 tests): 401 / learner 403 / instructor-without-permission 403 across every new route; keyset paging; LIKE-wildcard escaping; grant/revoke rules and audit with before/after; **atomic rollback when the audit write fails**; submission review and defence validation, audit and rollback; **step-up stale -> 401 `step_up_required`, real step-up unlocks**; lock-out protections; **two admins removing each other concurrently: at most one succeeds, one admin always remains**; disable ends sessions and blocks sign-in; MFA reset; own-session revoke (never someone else's, never the current one); ADR-0017 scan on every new GET route **with journal entry and lesson note really seeded**.
+
+### Defects found by the checks and fixed
+
+- axe: WCAG 2.5.3 Label-in-Name on the "Reset MFA" button (accessible name did not contain the visible text).
+- A test navigated away before a revoke request finished (race in my test, not the app); it now waits for completion.
+- An older overview test assumed instructors see no queues; instructors correctly see the submissions queue.
+
+### Unexplained (read this)
+
+- **One browser-suite run hit a 1-minute timeout in the "submissions: review ... record a defence" test** (shortly after the test data was made unique per run). I could not find the cause and **could not reproduce it in the 12 full runs that followed** (6 of them after the revoke-race fix, all 13/13). I am recording it as an unexplained single failure, not as a flake that is resolved. If it recurs, capture a Playwright trace (`--trace retain-on-failure`) and check whether the pending-submissions list (oldest first, capped at 50) and the local dev database's accumulated test data play a part.
+
+### Could not verify
+
+- Neon, https cookies and real hosts; cross-browser; real screen readers.
+- The step-up prompt was exercised with a session aged through the local database (test-only helper restricted to localhost).
+
+### Risks / follow-ups
+
+- Learner and staff list queries scale to the pilot, not beyond; submissions lists are capped (50 pending, 50 reviewed, 100 projects).
+- The audit reader does not page through actor names beyond one page's distinct actors (fine at this scale).
+
+### Questions for Fred before merging Slice 3
+
+1. Is "grant a role to an existing account" the staff onboarding flow you want, or do you want staff invites?
+2. Should instructors keep review + defence rights (default 3), given they can also read learner emails?
