@@ -15,7 +15,7 @@ This document defines the internal architecture of Frixel applications.
 
 It translates the repository-level architecture and architectural principles into an application-level model.
 
-The primary focus is the **Frixel Platform API**, implemented initially as a **FastAPI modular monolith**.
+The primary focus is the **Frixel Platform API**, implemented as a **NestJS (TypeScript) modular monolith** on PostgreSQL through Prisma.
 
 This document defines:
 
@@ -48,7 +48,7 @@ The Frixel application architecture follows this model:
                            │
               ┌────────────┴────────────┐
               │                         │
-           Next.js                  FastAPI
+           Next.js                  NestJS
            Web App                    API
                                         │
                               ┌─────────┴─────────┐
@@ -92,7 +92,7 @@ And:
 apps/api
 ```
 
-is the primary FastAPI application.
+is the primary NestJS application.
 
 The API is a modular monolith rather than a collection of independently deployed microservices.
 
@@ -144,7 +144,7 @@ The primary backend is a modular monolith.
 Conceptually:
 
 ```text
-                    FastAPI Application
+                    NestJS Application
                            │
        ┌───────────────────┼───────────────────┐
        │                   │                   │
@@ -330,8 +330,8 @@ Examples include:
 
 The domain should not depend directly on:
 
-* FastAPI
-* PostgreSQL drivers
+* NestJS
+* Prisma or PostgreSQL drivers
 * Redis
 * HTTP clients
 * cloud SDKs
@@ -394,7 +394,7 @@ module/
 └── infrastructure/
 ```
 
-The actual Python package structure will be finalized in `06-backend-architecture.md`.
+The concrete TypeScript module layout is defined in `06-backend-architecture.md`.
 
 The important architectural requirement is that the layers represent different responsibilities.
 
@@ -1407,7 +1407,7 @@ When a module is extracted:
 ```text
 Before
 
-FastAPI
+NestJS
  ├── Academy
  ├── Consulting
  └── Projects
@@ -1556,7 +1556,7 @@ Next.js
    ↓
 API Contract
    ↓
-FastAPI
+NestJS
    ↓
 Application Modules
 ```
@@ -1764,7 +1764,7 @@ Frixel intentionally avoids complexity without demonstrated requirements.
 
 | Area                 | Decision                      |
 | -------------------- | ----------------------------- |
-| Backend              | FastAPI                       |
+| Backend              | NestJS                        |
 | Backend architecture | Modular monolith              |
 | Domain organization  | Feature/domain-oriented       |
 | Architectural style  | Clean Architecture principles |
@@ -1890,12 +1890,12 @@ The next architecture document is:
 06-backend-architecture.md
 ```
 
-It will move from the application-level model into the concrete **FastAPI backend architecture**, defining:
+It will move from the application-level model into the concrete **NestJS backend architecture**, defining:
 
-* FastAPI project structure
+* NestJS project structure
 * module structure
-* routers
-* schemas
+* controllers
+* DTOs
 * use cases
 * domain objects
 * repositories

@@ -702,7 +702,7 @@ Next.js
  │
  │ API Request
  ▼
-FastAPI
+NestJS
  │
  ├── Authentication
  ├── Authorization
@@ -967,7 +967,7 @@ Every important trust boundary must have explicit security controls.
 | Area                      | Current Direction           |
 | ------------------------- | --------------------------- |
 | Primary public experience | Next.js                     |
-| Primary backend           | FastAPI                     |
+| Primary backend           | NestJS                      |
 | Backend deployment model  | Modular monolith            |
 | Primary database          | PostgreSQL                  |
 | Cache / ephemeral state   | Redis where justified       |

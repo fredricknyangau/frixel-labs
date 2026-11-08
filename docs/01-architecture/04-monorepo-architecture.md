@@ -185,7 +185,7 @@ A Next.js application.
 apps/api/
 ```
 
-The primary FastAPI application.
+The primary NestJS application.
 
 A reusable authentication library does **not** belong under `apps/`.
 
@@ -328,10 +328,10 @@ packages/
 becoming a collection of unrelated:
 
 ```text
-utils.py
-helpers.py
-misc.py
-constants.py
+utils.ts
+helpers.ts
+misc.ts
+constants.ts
 ```
 
 Such packages create hidden coupling.
@@ -572,13 +572,15 @@ Conceptually:
 
 ```text
 apps/api/
-├── app/
+├── src/
 │   ├── modules/
 │   ├── core/
-│   └── ...
-├── tests/
-├── migrations/
-├── pyproject.toml
+│   └── cli/
+├── prisma/
+│   ├── schema/
+│   └── migrations/
+├── test/
+├── package.json
 └── ...
 ```
 
@@ -1141,7 +1143,7 @@ This is the baseline structure.
 This document does not yet finalize:
 
 * exact Next.js project structure
-* exact FastAPI module structure
+* exact NestJS module structure
 * exact PostgreSQL schema
 * exact cloud provider
 * exact Terraform layout
@@ -1218,7 +1220,7 @@ The next architecture document is:
 
 That document will move one level deeper.
 
-It will define how Frixel applications-particularly the primary FastAPI modular monolith-are structured internally, including:
+It will define how Frixel applications-particularly the primary NestJS modular monolith-are structured internally, including:
 
 * modules
 * domain boundaries

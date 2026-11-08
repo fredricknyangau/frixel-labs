@@ -38,7 +38,7 @@ flowchart TB
     subgraph Root["frixel-labs/ (Repository Root)"]
         subgraph Apps["apps/ (Deployable Application Runtimes)"]
             AppWeb["apps/web<br/>Next.js Web Application"]
-            AppAPI["apps/api<br/>FastAPI Platform API"]
+            AppAPI["apps/api<br/>NestJS Platform API"]
             AppFuture["apps/future<br/>Future Applications: Customer and Dev"]
         end
 
@@ -105,7 +105,7 @@ flowchart TB
 ## Architectural Notes
 
 * **One Repository, Explicit Boundaries:** The monorepo strategy brings cohesive standards without creating an undifferentiated code dump. Folders represent strict architectural boundaries.
-* **No `common/` Dumping Ground:** Shared functionality is strictly categorized into specific domain packages (`frontend`, `backend`, `types`, `config`) with explicit responsibilities. Arbitrary utility dumps (`utils.py`, `helpers.ts`) are prohibited.
+* **No `common/` Dumping Ground:** Shared functionality is strictly categorized into specific domain packages (`frontend`, `backend`, `types`, `config`) with explicit responsibilities. Arbitrary utility dumps (`utils.ts`, `helpers.ts`) are prohibited.
 * **Testing Organization:** Unit and module tests live directly alongside their application or package source code. The root `tests/` directory is reserved exclusively for cross-boundary integration and end-to-end user journey suites.
 
 ## Related Architecture

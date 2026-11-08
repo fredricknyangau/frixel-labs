@@ -39,7 +39,7 @@ flowchart TB
         WebApp["Next.js Web Application<br/>(apps/web)<br/>Public Web · Academy · Portals"]
     end
 
-    subgraph PlatformApp["FastAPI Platform API (apps/api - Modular Monolith)"]
+    subgraph PlatformApp["NestJS Platform API (apps/api - Modular Monolith)"]
         subgraph APIGateway["Interface Layer"]
             APIRouter["API Router & Auth Middleware<br/>(/api/v1/...)"]
         end
@@ -62,7 +62,7 @@ flowchart TB
         end
 
         subgraph InfraAdapters["Platform Infrastructure Layer"]
-            RepoAdapter["Persistence Layer<br/>(asyncpg Repositories)"]
+            RepoAdapter["Persistence Layer<br/>(Prisma Repositories)"]
             CacheAdapter["Caching & Rate Limiting<br/>(Redis Client - Optional)"]
             ProviderAdapters["External Provider Adapters<br/>(Email, Payments, OAuth, AI)"]
         end
@@ -110,7 +110,7 @@ flowchart TB
     CommunicationsDomain --> ProviderAdapters
 
     %% Adapters to Physical Storage & Services
-    RepoAdapter -->|SQL via asyncpg| PostgresDB
+    RepoAdapter -->|SQL via Prisma| PostgresDB
     CacheAdapter -.->|Key-Value Ops| RedisStore
     ProviderAdapters -->|HTTP Client SDKs| ExternalAPIs
 ```
@@ -127,7 +127,7 @@ flowchart TB
 
 ## Architectural Notes
 
-* **Modular Monolith, Not Microservices:** All backend domains execute within a single FastAPI runtime while enforcing explicit module boundaries. This avoids distributed transaction overhead, service discovery complexity, and network latency while maintaining clean separation of concerns.
+* **Modular Monolith, Not Microservices:** All backend domains execute within a single NestJS runtime while enforcing explicit module boundaries. This avoids distributed transaction overhead, service discovery complexity, and network latency while maintaining clean separation of concerns.
 * **Synchronous vs. Asynchronous Workflows:** Invocations requiring immediate consistency (e.g., verifying user credentials or validating course enrollment eligibility) are synchronous. Secondary effects (e.g., welcome emails, metric tracking) are decoupled via events.
 * **Future Extraction Readiness:** Because modules communicate through explicit public interfaces and domain events, any module exhibiting independent scaling or deployment pressure can be extracted into an independent service without restructuring other domains.
 

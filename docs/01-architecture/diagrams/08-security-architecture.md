@@ -46,7 +46,7 @@ flowchart TB
 
     subgraph Zone3["Zone 3: Trusted Application Runtime Boundary"]
         subgraph AppSecurity["Application-Level Defense in Depth"]
-            InputValidation["Input Validation Barrier<br/>(Pydantic Schema Enforcement, Sanitization)"]
+            InputValidation["Input Validation Barrier<br/>(class-validator DTOs, ValidationPipe whitelist)"]
             AuthCheckpoint["Authentication Checkpoint<br/>(Verify Credentials, Session / Token Extraction)"]
             TenantContext["Tenant & Context Resolver<br/>(Extract Organization Context, Reject Untrusted Tenant IDs)"]
             AuthzPolicy["Authorization Engine<br/>(Server-side RBAC, Resource Ownership Checks)"]
@@ -59,7 +59,7 @@ flowchart TB
     end
 
     subgraph Zone4["Zone 4: Data Layer / Private Network (Highest Trust)"]
-        DataControls["Data Access Security<br/>(Parameterized SQL via asyncpg, Least-Privilege DB Roles)"]
+        DataControls["Data Access Security<br/>(Prisma + parameterised raw SQL, Least-Privilege DB Roles)"]
         PostgresDB[("PostgreSQL Database<br/>Encrypted at Rest, Private Network, Optional RLS")]
         AuditLog[("Audit Event Store<br/>Append-Only Security Log")]
         EncryptedBackups[("Encrypted Backups<br/>Isolated Storage and Key Separation")]
@@ -104,10 +104,10 @@ flowchart TB
 
 ## Key Relationships
 
-* **Multi-Layer Defense in Depth:** Incoming traffic must pass five sequential security barriers before reaching business state: edge TLS enforcement → ingress rate limiting and CORS validation → Pydantic schema validation → server-side authentication → role-based and organization-scoped authorization.
+* **Multi-Layer Defense in Depth:** Incoming traffic must pass five sequential security barriers before reaching business state: edge TLS enforcement → ingress rate limiting and CORS validation → DTO validation → server-side authentication → role-based and organization-scoped authorization.
 * **Backend as Absolute Authority:** Frontend authentication states are treated purely as presentation helpers. All authorization decisions, resource ownership checks, and data mutations are strictly evaluated and enforced server-side.
 * **Tenant Isolation:** In multi-tenant contexts (such as organization accounts and client projects), tenant boundaries are established from verified session context rather than untrusted client-supplied parameters.
-* **Data Access Discipline:** The database is protected by private networking, least-privilege credentials, and parameterized SQL queries via `asyncpg`, eliminating SQL injection risks.
+* **Data Access Discipline:** The database is protected by private networking, least-privilege credentials, and Prisma queries and parameterised `$queryRaw` (never `$queryRawUnsafe`), eliminating SQL injection risks.
 * **Webhook Security:** Webhooks from payment and SaaS providers are treated as untrusted inputs until cryptographic signatures are verified, replay windows are checked, and deduplication confirms idempotency.
 
 ## Architectural Notes

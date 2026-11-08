@@ -64,7 +64,7 @@ Conceptually:
                 ┌───────────┴───────────┐
                 │                       │
                 ▼                       ▼
-          Next.js Web              FastAPI API
+          Next.js Web              NestJS API
                 │                       │
                 │                       ├──────────────┐
                 │                       │              │
@@ -312,7 +312,7 @@ The primary runtime components are:
 
 ```text
 Next.js Web
-FastAPI API
+NestJS API
 Background Worker
 ```
 
@@ -404,7 +404,7 @@ The exact provider is an implementation decision and should be recorded separate
 
 # 14. API Runtime
 
-The FastAPI application should run as an independently deployable service.
+The NestJS application should run as an independently deployable service.
 
 Conceptually:
 
@@ -415,7 +415,7 @@ Internet
 Load Balancer / Reverse Proxy
    │
    ▼
-FastAPI
+NestJS
    │
    ├── PostgreSQL
    ├── Redis
@@ -451,7 +451,7 @@ Potential workloads include:
 Conceptually:
 
 ```text
-FastAPI
+NestJS
    │
    ▼
 Queue
@@ -1007,7 +1007,7 @@ Stateless application design should make horizontal API scaling possible.
 
 # 42. Stateless Application Runtime
 
-The FastAPI API should remain stateless where practical.
+The NestJS API should remain stateless where practical.
 
 Persistent state belongs in:
 
@@ -1364,7 +1364,7 @@ The initial Frixel production platform should aim for approximately:
                      │
           ┌──────────┴──────────┐
           ▼                     ▼
-      Next.js                FastAPI
+      Next.js                NestJS
                                   │
                    ┌──────────────┼──────────────┐
                    ▼              ▼              ▼

@@ -154,7 +154,7 @@ The primary trust boundaries are:
                             |
                             v
                     +---------------+
-                    | FastAPI API   |
+                    | NestJS API   |
                     +---------------+
                        /    |    \
                       /     |     \
@@ -195,7 +195,7 @@ Browser
    ↓
 Authentication request
    ↓
-FastAPI
+NestJS
    ↓
 Identity verification
    ↓
@@ -318,7 +318,7 @@ Application-level authorization remains mandatory.
 
 # 10. API Security
 
-The FastAPI application is the primary security boundary for backend business operations.
+The NestJS application is the primary security boundary for backend business operations.
 
 API security includes:
 
@@ -349,7 +349,7 @@ External Input
       ↓
 Transport Validation
       ↓
-Pydantic Schema Validation
+DTO Validation (class-validator ValidationPipe)
       ↓
 Application Rules
       ↓
@@ -906,7 +906,7 @@ The current architecture prioritizes:
 * HTTPS
 * backend-enforced authentication
 * backend authorization
-* Pydantic validation
+* DTO validation (class-validator `ValidationPipe`)
 * parameterized SQL
 * least-privilege database access
 * environment-separated secrets

@@ -1,21 +1,5 @@
 # Frixel Academy Documentation
 
-> **Partially superseded by [ADR-0011](../../02-adr/0011-backend-framework-nestjs.md) / [ADR-0012](../../02-adr/0012-data-access-prisma.md) (2026-11-06).**
-> The backend is now NestJS + Prisma + PostgreSQL. The body below is retained for its architecture principles (module boundaries, layering, transactions, constraints) but its FastAPI / asyncpg specifics no longer apply. Read the mapping first.
->
-> | Was (this document) | Now |
-> |---|---|
-> | FastAPI | NestJS (controllers = transport) |
-> | Pydantic v2 schemas | DTO classes + `ValidationPipe` (`class-validator`), Zod for env and content |
-> | Routers / dependencies | Controllers / guards / pipes |
-> | Application services | Nest `@Injectable()` services |
-> | Domain layer | Plain TypeScript, no Nest or Prisma imports |
-> | Repositories over asyncpg + explicit SQL | Repositories over Prisma; raw SQL only via `$queryRaw`/`$executeRaw` (parameterised) |
-> | asyncpg transactions | `prisma.$transaction(async (tx) => ...)` + `SELECT ... FOR UPDATE` where needed |
-> | Hand-written migration files | Prisma Migrate, `--create-only`, reviewed and hand-edited SQL, forward-only |
-> | Schema option A/B (data doc §8) | Option B chosen: Postgres schemas `identity` and `academy` (multiSchema) |
-> | Redis where justified | Unchanged: not used in v1 |
-
 
 > **Updated by doc 11 (2026-11-06):** [11 - Research, positioning and market gaps](11-research-and-positioning.md) is the build spec and overrides older docs where they conflict. Pomodoro/focus timer, method trials, session planning and the journal are in the first release; the handwriting fonts Kalam and Caveat are approved for the Academy; the Academy is free during the pilot.
 
@@ -110,7 +94,7 @@ These are connected but distinct loops. Not every lesson must produce a capstone
 
 ## Architecture alignment
 
-Retain the established Frixel architecture: one primary Next.js application, FastAPI API boundary, modular monolith initially, PostgreSQL system of record, and explicit domain ownership. Identity owns accounts/authentication; Academy owns learning and capstone data. External AI, speech, Git providers, hosting, and monitoring are adapters.
+Retain the established Frixel architecture: one primary Next.js application, NestJS API boundary, modular monolith initially, PostgreSQL system of record, and explicit domain ownership. Identity owns accounts/authentication; Academy owns learning and capstone data. External AI, speech, Git providers, hosting, and monitoring are adapters.
 
 Do not introduce a separate LMS microservice, Kubernetes, a message broker, a full project-management suite, or production code-execution sandbox solely to satisfy conventional LMS expectations.
 

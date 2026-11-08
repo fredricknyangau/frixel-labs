@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Frontend Architecture diagram illustrates the internal structure, component rendering model, route organization, and data-fetching boundaries of the primary Next.js Web Application (`apps/web`). It visualizes how user interactions flow through Server Components, Client Components, and typed API clients down to the FastAPI Platform API and external content sources.
+The Frontend Architecture diagram illustrates the internal structure, component rendering model, route organization, and data-fetching boundaries of the primary Next.js Web Application (`apps/web`). It visualizes how user interactions flow through Server Components, Client Components, and typed API clients down to the NestJS Platform API and external content sources.
 
 ## Scope
 
@@ -75,7 +75,7 @@ flowchart TB
     end
 
     subgraph BackendSystem["Backend Platform & External Content"]
-        FastAPI["FastAPI Platform API<br/>(/api/v1/...)"]
+        NestJS["NestJS Platform API<br/>(/api/v1/...)"]
         EditorialSource["Editorial Content Store<br/>(File-based MDX / Headless CMS)"]
     end
 
@@ -113,7 +113,7 @@ flowchart TB
     ContentBlocks --> ContentEngine
 
     %% External Network Contracts
-    TypedAPIClient -->|HTTPS REST Contracts| FastAPI
+    TypedAPIClient -->|HTTPS REST Contracts| NestJS
     ContentEngine -->|Reads Editorial Content| EditorialSource
 
     %% Local State Feedback
@@ -127,14 +127,14 @@ flowchart TB
 
 * **Server Components by Default:** Page shells, static text, layout framing, and initial data fetching are executed on the server as Server Components. This minimizes JavaScript bundle sizes, improves First Contentful Paint (FCP), and guarantees excellent SEO across public marketing and documentation pages.
 * **Targeted Client Components:** The `'use client'` directive is restricted to interactive UI boundaries that genuinely require browser execution: user input forms, active navigation dropdowns, modal dialogs, and dynamic filter controls.
-* **Separation of Content Paths:** The frontend maintains a strict distinction between **editorial content** (marketing pages, guides, documentation, blog posts read via file-based MDX or headless CMS) and **transactional business data** (consultation leads, learner applications, user sessions fetched via the typed API client from FastAPI).
+* **Separation of Content Paths:** The frontend maintains a strict distinction between **editorial content** (marketing pages, guides, documentation, blog posts read via file-based MDX or headless CMS) and **transactional business data** (consultation leads, learner applications, user sessions fetched via the typed API client from NestJS).
 * **UI Design System Consumption:** Feature components and layouts compose reusable UI primitives imported from `packages/frontend`, guaranteeing visual and behavioral consistency.
 
 ## Architectural Notes
 
 * **Single Application Strategy:** Frixel operates one unified Next.js application initially rather than fragmented micro-frontends. Clear route groups and layout hierarchies provide maintainability without deployment overhead.
 * **No Direct Database Access:** The frontend never connects directly to PostgreSQL or backend internal infrastructure. All operations pass through validated REST API contracts.
-* **Backend is Authoritative for Security:** While forms provide client-side feedback for improved user experience, all business rules, authorization checks, and validation invariants are strictly enforced server-side by the FastAPI Platform API.
+* **Backend is Authoritative for Security:** While forms provide client-side feedback for improved user experience, all business rules, authorization checks, and validation invariants are strictly enforced server-side by the NestJS Platform API.
 
 ## Related Architecture
 

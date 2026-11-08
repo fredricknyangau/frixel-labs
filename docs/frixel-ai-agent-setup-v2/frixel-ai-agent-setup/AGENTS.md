@@ -26,7 +26,7 @@ Frixel Labs currently operates as an engineering company, software consultancy, 
 The current repository is a monorepo. At the time these instructions were prepared:
 - `apps/web` is the visible application and uses Next.js.
 - The root `package.json` declares npm workspaces (`apps/*`, `packages/*`) and has no root scripts.
-- A FastAPI backend is part of the approved target architecture, but do not assume it is already present in this checkout. Inspect before acting.
+- A NestJS backend (`apps/api`, ADR-0011) is part of the approved architecture; inspect the checkout before assuming what it contains.
 - `infra`, `packages`, and `scripts` may be placeholders. Do not invent their contents or responsibilities.
 
 Re-check this context as the repository evolves.
@@ -36,11 +36,11 @@ Re-check this context as the repository evolves.
 Approved direction:
 - Monorepo with clear application and package boundaries.
 - Next.js web application.
-- FastAPI backend when/where implemented.
+- NestJS (TypeScript) backend when/where implemented (ADR-0011; supersedes the earlier FastAPI decision).
 - PostgreSQL as the primary system of record.
 - Backend organized as a modular monolith with explicit domain boundaries.
-- Prefer async Python and explicit type annotations.
-- For backend persistence, prefer PostgreSQL and raw SQL via `asyncpg` where established by the project. Do not introduce an ORM without an explicit decision.
+- Prefer strict TypeScript with explicit types at module boundaries.
+- For backend persistence, use PostgreSQL through Prisma under the rules in ADR-0012 (reviewed SQL-first migrations; raw SQL only via parameterised `$queryRaw`/`$executeRaw`/TypedSQL, never `$queryRawUnsafe`). Do not introduce a different ORM or query layer without an explicit decision.
 - Docker and a small, understandable deployment topology where justified.
 - External providers (payments, email, identity, AI, storage) must be isolated behind explicit integration boundaries.
 - Security, testing, observability, migrations, and operational behavior are design concerns from the beginning.
@@ -53,7 +53,7 @@ Respect module ownership. Avoid cross-module access to another module's private 
 
 - Inspect the installed Next.js version and read the relevant documentation shipped in `node_modules/next/dist/docs/` before changing Next.js code. Follow current installed-version APIs, not memory or outdated tutorials.
 - Follow existing App Router, TypeScript, linting, styling, and component conventions. Do not add a second design system or UI framework without approval.
-- Frixel's approved type pairing is Inter for display/body and JetBrains Mono for code/data. Do not add a third typeface without brand-governance approval.
+- Frixel's approved type pairing is Inter for display/body and JetBrains Mono for code/data. Do not add another typeface without brand-governance approval. One recorded exception: Instrument Serif, as a display accent only (the italic second line of a heading), approved by Fred on 2026-11-06 (see `.claude/rules/frontend.md` for the rule, reason, risk, mitigation and review trigger).
 - Preserve the brand's dark-first, restrained, precision-oriented visual language and green accent direction. Consult the brand guidelines and existing design tokens before changing colors, spacing, typography, or interaction patterns.
 - Brand identity documents describe visual identity; they do not independently override the current company strategy or product scope.
 - Prioritize accessibility, responsive behavior, performance, and reduced-motion preferences. Do not trade usability for decorative effects.
@@ -61,7 +61,7 @@ Respect module ownership. Avoid cross-module access to another module's private 
 ## 6. Backend, API, and data
 
 When backend code exists or is introduced under an approved task:
-- Use FastAPI, Pydantic v2, PostgreSQL, and asyncpg in line with existing project conventions.
+- Use NestJS, PostgreSQL, and Prisma in line with ADR-0011/0012 and existing project conventions.
 - Validate all untrusted input at system boundaries.
 - Separate transport concerns, application use cases, domain rules, and infrastructure concerns without creating needless abstraction layers.
 - Define stable API contracts, consistent error responses, explicit status codes, and pagination where collections can grow.

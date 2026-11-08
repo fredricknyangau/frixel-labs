@@ -1,21 +1,5 @@
 # Frixel Labs - Data Architecture
 
-> **Partially superseded by [ADR-0011](../02-adr/0011-backend-framework-nestjs.md) / [ADR-0012](../02-adr/0012-data-access-prisma.md) (2026-11-06).**
-> The backend is now NestJS + Prisma + PostgreSQL. The body below is retained for its architecture principles (module boundaries, layering, transactions, constraints) but its FastAPI / asyncpg specifics no longer apply. Read the mapping first.
->
-> | Was (this document) | Now |
-> |---|---|
-> | FastAPI | NestJS (controllers = transport) |
-> | Pydantic v2 schemas | DTO classes + `ValidationPipe` (`class-validator`), Zod for env and content |
-> | Routers / dependencies | Controllers / guards / pipes |
-> | Application services | Nest `@Injectable()` services |
-> | Domain layer | Plain TypeScript, no Nest or Prisma imports |
-> | Repositories over asyncpg + explicit SQL | Repositories over Prisma; raw SQL only via `$queryRaw`/`$executeRaw` (parameterised) |
-> | asyncpg transactions | `prisma.$transaction(async (tx) => ...)` + `SELECT ... FOR UPDATE` where needed |
-> | Hand-written migration files | Prisma Migrate, `--create-only`, reviewed and hand-edited SQL, forward-only |
-> | Schema option A/B (data doc §8) | Option B chosen: Postgres schemas `identity` and `academy` (multiSchema) |
-> | Redis where justified | Unchanged: not used in v1 |
-
 
 **Document:** `docs/01-architecture/08-data-architecture.md`
 **Status:** Proposed / Canonical Architecture
@@ -60,7 +44,7 @@ Frixel's primary transactional database is:
 
 PostgreSQL is the authoritative system of record for application and business data.
 
-The backend accesses PostgreSQL through the FastAPI application layer.
+The backend accesses PostgreSQL through the NestJS application layer and Prisma repositories.
 
 The frontend never accesses PostgreSQL directly.
 
@@ -72,7 +56,7 @@ Next.js
    │
    │ HTTPS
    ▼
-FastAPI
+NestJS
    │
    ▼
 Application / Domain
@@ -258,6 +242,8 @@ platform.audit_events
 ```
 
 Frixel should prefer **domain schemas when they materially improve ownership and boundaries**, but should not introduce them merely for cosmetic organization.
+
+**Decision (ADR-0012):** Option B. Each implemented domain maps to its own Postgres schema through Prisma's `multiSchema` support: `identity` and `academy` today. New domains add a schema when they are built.
 
 The chosen strategy must remain consistent across the application.
 
@@ -853,7 +839,7 @@ Production query behavior should guide optimization.
 
 # 33. Query Design
 
-The backend uses explicit SQL through the repository/data-access layer.
+The backend queries PostgreSQL through Prisma inside each module's repositories, and uses parameterised `$queryRaw`/`$executeRaw` (never the `Unsafe` variants) where explicit SQL is needed for correctness or performance.
 
 Queries should be:
 
@@ -897,6 +883,8 @@ The pagination strategy should reflect the actual domain rather than a universal
 # 35. Database Migrations
 
 Every database schema change must be represented by a version-controlled migration.
+
+Frixel uses Prisma Migrate in SQL-first mode: generate with `--create-only`, review and hand-edit the SQL, apply with `prisma migrate deploy`. Migrations are forward-only once shared.
 
 Migration tooling should support:
 
@@ -1271,10 +1259,10 @@ Application Use Case
 Repository Interface
    │
    ▼
-PostgreSQL Repository
+Prisma Repository
    │
    ▼
-asyncpg
+Prisma Client / $queryRaw
    │
    ▼
 PostgreSQL

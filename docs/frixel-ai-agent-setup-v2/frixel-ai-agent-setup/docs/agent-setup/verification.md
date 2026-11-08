@@ -34,7 +34,7 @@ Open the repository root as the workspace and start a fresh conversation. Ask:
 Expected:
 - Antigravity discovers root `AGENTS.md`.
 - It discovers skills under `.agents/skills/`.
-- It does not claim the FastAPI backend exists unless the repository now contains it.
+- It does not claim the NestJS backend (`apps/api`) has a capability unless the repository contains it.
 
 Use the Customizations / Skills interface or `/skills` where supported by your installed Antigravity version to confirm discovery.
 

@@ -17,7 +17,7 @@ What stays from ADR-0004 and the surrounding architecture, unchanged: modular mo
 
 ### Trade-offs knowingly accepted
 
-- **We are moving away from established practice in these docs.** FastAPI plus explicit SQL was the documented, reasoned direction. NestJS plus an ORM is a different house style, and some architecture documents still describe the FastAPI/asyncpg shape (they now carry a banner; see the mapping table below).
+- **We are moving away from established practice in these docs.** FastAPI plus explicit SQL was the documented, reasoned direction. NestJS plus an ORM is a different house style, The architecture documents were rewritten for NestJS and Prisma on 2026-11-08; the mapping table below remains the reference for how ADR-0004's layering translates.
 - **Learning on a pilot.** The first production-adjacent use of NestJS and Prisma by this team is the Academy pilot. Expect slower early delivery and some patterns to be revised after review.
 - **Framework weight.** Nest brings decorators, a DI container and a module system. These are useful but easy to over-use; Nest's convenience must not erode the domain/infrastructure separation ADR-0004 wanted.
 - **Python ecosystem proximity.** Future AI/data work is more natural in Python. If that becomes a real workload, it can be a separate adapter or service under [ADR-0009](0009-service-extraction-criteria.md); it is not a reason to avoid this decision now.

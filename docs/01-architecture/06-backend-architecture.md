@@ -1,30 +1,13 @@
 # Frixel Labs - Backend Architecture
 
-> **Partially superseded by [ADR-0011](../02-adr/0011-backend-framework-nestjs.md) / [ADR-0012](../02-adr/0012-data-access-prisma.md) (2026-11-06).**
-> The backend is now NestJS + Prisma + PostgreSQL. The body below is retained for its architecture principles (module boundaries, layering, transactions, constraints) but its FastAPI / asyncpg specifics no longer apply. Read the mapping first.
->
-> | Was (this document) | Now |
-> |---|---|
-> | FastAPI | NestJS (controllers = transport) |
-> | Pydantic v2 schemas | DTO classes + `ValidationPipe` (`class-validator`), Zod for env and content |
-> | Routers / dependencies | Controllers / guards / pipes |
-> | Application services | Nest `@Injectable()` services |
-> | Domain layer | Plain TypeScript, no Nest or Prisma imports |
-> | Repositories over asyncpg + explicit SQL | Repositories over Prisma; raw SQL only via `$queryRaw`/`$executeRaw` (parameterised) |
-> | asyncpg transactions | `prisma.$transaction(async (tx) => ...)` + `SELECT ... FOR UPDATE` where needed |
-> | Hand-written migration files | Prisma Migrate, `--create-only`, reviewed and hand-edited SQL, forward-only |
-> | Schema option A/B (data doc §8) | Option B chosen: Postgres schemas `identity` and `academy` (multiSchema) |
-> | Redis where justified | Unchanged: not used in v1 |
-
-
 **Document ID:** FRX-ARCH-006
-**Version:** 1.0.0
+**Version:** 2.0.0
 **Status:** Foundational
 **Owner:** Engineering Leadership
 **Scope:** Frixel Platform API
-**Primary Technology:** Python + FastAPI + PostgreSQL + asyncpg
+**Primary Technology:** TypeScript + NestJS + Prisma + PostgreSQL
 **Architecture:** Modular Monolith
-**Last Updated:** September 2026
+**Last Updated:** November 2026 (stack updated per [ADR-0011](../02-adr/0011-backend-framework-nestjs.md) and [ADR-0012](../02-adr/0012-data-access-prisma.md))
 
 ---
 
@@ -44,7 +27,7 @@ The backend is the primary application platform supporting Frixel's:
 * communications
 * future products
 
-The backend is initially implemented as a **FastAPI modular monolith backed by PostgreSQL**.
+The backend is implemented as a **NestJS (TypeScript) modular monolith backed by PostgreSQL through Prisma**, in `apps/api` (package `@frixel/api`).
 
 The purpose of this document is to establish implementation boundaries before production features are developed.
 
@@ -67,7 +50,7 @@ The backend sits behind the Frixel web application and provides application capa
                             │
                             ▼
                      ┌──────────────┐
-                     │   FastAPI    │
+                     │   NestJS     │
                      │     API      │
                      │              │
                      │   Modular    │
@@ -80,31 +63,34 @@ The backend sits behind the Frixel web application and provides application capa
        PostgreSQL         Redis       External Providers
 ```
 
-The existing architecture defines FastAPI as the primary backend, PostgreSQL as the system of record, and Redis as optional infrastructure where justified.
+The architecture defines NestJS as the primary backend, PostgreSQL as the system of record, and Redis as optional infrastructure where justified (not used in v1).
 
 ---
 
 # 3. Technology Decisions
 
-| Concern                  | Decision                |
-| ------------------------ | ----------------------- |
-| Language                 | Python                  |
-| API framework            | FastAPI                 |
-| Database                 | PostgreSQL              |
-| PostgreSQL driver        | asyncpg                 |
-| Architecture             | Modular monolith        |
-| Internal organization    | Feature/domain-oriented |
-| Architectural principles | Clean Architecture      |
-| API style                | REST                    |
-| Validation               | Pydantic                |
-| Migrations               | Alembic                 |
-| Cache                    | Redis where justified   |
-| Containerization         | Docker                  |
-| Testing                  | pytest                  |
-| API documentation        | OpenAPI                 |
-| CI/CD                    | GitHub Actions          |
+| Concern                  | Decision                                                        |
+| ------------------------ | --------------------------------------------------------------- |
+| Language                 | TypeScript (strict, ESM), Node.js 24                            |
+| API framework            | NestJS ([ADR-0011](../02-adr/0011-backend-framework-nestjs.md)) |
+| Database                 | PostgreSQL                                                      |
+| Data access              | Prisma ORM with the `@prisma/adapter-pg` driver adapter ([ADR-0012](../02-adr/0012-data-access-prisma.md)) |
+| Raw SQL                  | Parameterised `$queryRaw` / `$executeRaw` / TypedSQL only       |
+| Architecture             | Modular monolith                                                |
+| Internal organization    | Feature/domain-oriented                                         |
+| Architectural principles | Clean Architecture                                              |
+| API style                | REST                                                            |
+| Request validation       | DTO classes + `ValidationPipe` (`class-validator`)              |
+| Config and content validation | Zod                                                        |
+| Migrations               | Prisma Migrate, `--create-only`, reviewed SQL, forward-only     |
+| Cache                    | Redis where justified (not used in v1)                          |
+| Containerization         | Docker                                                          |
+| Testing                  | Vitest (unit and e2e against a real Postgres test database)     |
+| Logging                  | `nestjs-pino`                                                   |
+| API documentation        | OpenAPI via `@nestjs/swagger`                                   |
+| CI/CD                    | GitHub Actions                                                  |
 
-The website strategy specifically identifies FastAPI, PostgreSQL, and asyncpg for specialized backend applications and high-performance database operations.
+The original website strategy named FastAPI and asyncpg. That decision was superseded on 2026-11-06 by ADR-0011 and ADR-0012: one language across web and API, and the maintainer's decision to build with NestJS and Prisma.
 
 ---
 
@@ -134,7 +120,7 @@ The backend is deployed as one primary application while maintaining independent
 Conceptually:
 
 ```text
-                    FastAPI Application
+                    NestJS Application
                            │
        ┌───────────────────┼───────────────────┐
        │                   │                   │
@@ -163,16 +149,16 @@ Client
 HTTP Server
   │
   ▼
-FastAPI Middleware
+Express middleware (helmet, cookie-parser, pino-http)
   │
   ▼
-Router
+Controller route
   │
   ▼
-Authentication
+Guards: authentication (SessionGuard), CSRF, authorization (RolesGuard)
   │
   ▼
-Authorization
+ValidationPipe (DTO validation)
   │
   ▼
 Application Use Case
@@ -190,10 +176,10 @@ PostgreSQL / External Provider
 Application Result
   │
   ▼
-Response Schema
+Response DTO
   │
   ▼
-HTTP Response
+HTTP Response (errors shaped by the global exception filter)
 ```
 
 Each layer has a defined responsibility.
@@ -202,27 +188,29 @@ Each layer has a defined responsibility.
 
 # 7. Application Structure
 
-The initial conceptual structure is:
+The current structure is:
 
 ```text
 apps/api/
 │
-├── app/
-│   ├── core/
+├── src/
+│   ├── main.ts, app.module.ts, app.factory.ts   # bootstrap and composition root
+│   ├── core/                                     # config (Zod env), Prisma, errors, CSRF, logging, health
 │   ├── modules/
-│   ├── infrastructure/
-│   └── main.py
+│   │   ├── identity/
+│   │   └── academy/
+│   └── cli/                                      # operator commands
 │
-├── migrations/
-├── tests/
-├── scripts/
-├── pyproject.toml
-└── ...
+├── prisma/
+│   ├── schema/*.prisma                           # multi-file schema, one Postgres schema per domain
+│   └── migrations/                               # reviewed, forward-only SQL
+├── test/                                         # unit and e2e (Vitest)
+├── prisma.config.ts
+├── nest-cli.json
+└── package.json
 ```
 
-This is a conceptual structure.
-
-The exact implementation may evolve as the backend grows, but the architectural boundaries must remain intact.
+The exact implementation may grow, but the architectural boundaries must remain intact.
 
 ---
 
@@ -256,16 +244,16 @@ Conceptually:
 
 ```text
 modules/
-├── identity/
-├── academy/
-├── consulting/
-├── projects/
-├── content/
-├── communications/
-└── analytics/
+├── identity/        # implemented
+├── academy/         # implemented
+├── consulting/      # planned
+├── projects/        # planned
+├── content/         # planned
+├── communications/  # planned
+└── analytics/       # planned
 ```
 
-Each module owns its business logic and data access boundaries.
+Each module owns its business logic and data access boundaries. Other modules may import only what a module exports from its `index.ts`; an ESLint rule enforces this.
 
 ---
 
@@ -276,33 +264,27 @@ A module should conceptually follow:
 ```text
 module/
 │
-├── interface/
-├── application/
-├── domain/
-└── infrastructure/
+├── <name>.module.ts   # Nest module: wires providers, declares exports
+├── index.ts           # the module's public interface for other modules
+├── controllers/       # interface layer (transport)
+├── dto/               # request/response DTOs (class-validator)
+├── services/          # application layer (use cases, transactions)
+├── domain/            # plain TypeScript rules, no Nest or Prisma imports
+└── repositories/      # infrastructure: Prisma queries
 ```
 
-For example:
+For example, the Academy module today:
 
 ```text
 academy/
-├── interface/
-│   └── http/
-│
-├── application/
-│   ├── commands/
-│   ├── queries/
-│   └── services/
-│
-├── domain/
-│   ├── entities/
-│   ├── value_objects/
-│   ├── services/
-│   └── events/
-│
-└── infrastructure/
-    ├── repositories/
-    └── providers/
+├── academy.module.ts
+├── index.ts
+├── controllers/   catalogue, learn, study, capstone, portfolio, public
+├── dto/           access-request, learn, study, capstone-v2, page-query
+├── services/      catalogue, learner, assessment, capstone, publish, study/*
+├── domain/        scoring, progress-rules, access-request, capstone, study
+├── repositories/  catalogue, learner, publish
+└── content/       content loader and Markdown renderer
 ```
 
 The exact depth should be proportional to the module's complexity.
@@ -317,7 +299,7 @@ The interface layer handles transport concerns.
 
 Responsibilities:
 
-* FastAPI routers
+* NestJS controllers
 * HTTP request handling
 * request schemas
 * response schemas
@@ -329,18 +311,18 @@ It should not contain business workflows.
 
 ---
 
-# 12. Router Responsibilities
+# 12. Controller Responsibilities
 
-Routers should be thin.
+Controllers should be thin.
 
-A router should primarily:
+A controller should primarily:
 
 ```text
 Receive Request
       ↓
-Validate Input
+Validate Input (DTO + ValidationPipe)
       ↓
-Resolve Dependencies
+Receive injected services
       ↓
 Call Use Case
       ↓
@@ -349,12 +331,12 @@ Serialize Result
 Return Response
 ```
 
-A router should not become a service layer.
+A controller should not become a service layer.
 
 Avoid:
 
 ```text
-router.py
+learn.controller.ts
     ├── database queries
     ├── business rules
     ├── email sending
@@ -364,9 +346,9 @@ router.py
 
 ---
 
-# 13. Request Schemas
+# 13. Request DTOs
 
-Request schemas define the external API contract.
+Request DTOs (classes decorated with `class-validator`, checked by the global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted`) define the external API contract.
 
 They are responsible for:
 
@@ -380,7 +362,7 @@ They should not become the location for complex business rules.
 For example:
 
 ```text
-Pydantic Schema
+Request DTO
      ↓
 "email must have valid format"
 ```
@@ -390,7 +372,7 @@ is appropriate.
 But:
 
 ```text
-Pydantic Schema
+Request DTO
      ↓
 "organization may enroll in this course only when..."
 ```
@@ -399,9 +381,9 @@ belongs to application/domain logic.
 
 ---
 
-# 14. Response Schemas
+# 14. Response DTOs
 
-Response schemas explicitly define what clients receive.
+Response DTOs explicitly define what clients receive. Services map Prisma records to these shapes; Prisma model types never cross the HTTP boundary.
 
 They protect internal models from being exposed accidentally.
 
@@ -412,12 +394,12 @@ Database Model
       ↓
 Domain/Application Result
       ↓
-Response Schema
+Response DTO
       ↓
 API Response
 ```
 
-Avoid returning database records directly from routes.
+Avoid returning Prisma records directly from controllers.
 
 ---
 
@@ -503,7 +485,7 @@ It defines:
 * domain services
 * domain events
 
-The domain should remain independent of FastAPI and PostgreSQL.
+The domain should remain independent of NestJS, Prisma, and PostgreSQL: plain TypeScript classes and functions with no Nest decorators and no Prisma imports, unit-testable without a container.
 
 ---
 
@@ -614,26 +596,31 @@ The backend must therefore treat database correctness as a first-class requireme
 
 ---
 
-# 25. asyncpg
+# 25. Prisma
 
-The initial backend database access strategy uses `asyncpg`.
+The backend accesses PostgreSQL through **Prisma ORM** (version 7, `prisma-client` generator) using the `@prisma/adapter-pg` driver adapter. See [ADR-0012](../02-adr/0012-data-access-prisma.md).
 
 The rationale is:
 
-* direct PostgreSQL access
-* strong async performance
-* explicit SQL
-* predictable query behavior
-* low abstraction overhead
-* close control over database operations
+* TypeScript types generated from the schema, shared by repositories and services
+* one language across the web application and the API
+* a multi-file schema that maps each domain to its own Postgres schema (`identity`, `academy`)
+* migrations generated as reviewable SQL
+* the maintainer's decision to learn and build with Prisma
 
-The website strategy explicitly identifies asyncpg alongside FastAPI and PostgreSQL.
+Prisma does not replace knowing PostgreSQL. It cannot express CHECK constraints, partial unique indexes, `citext` or row locks, so those are written as hand-edited SQL in migrations or as parameterised raw queries.
+
+Raw SQL rules:
+
+* only `$queryRaw` / `$executeRaw` tagged templates or TypedSQL, which parameterise every value
+* never `$queryRawUnsafe` / `$executeRawUnsafe`
+* raw SQL lives in repositories, next to the Prisma queries for the same data
 
 ---
 
 # 26. SQL Strategy
 
-Frixel should favor explicit SQL for important data operations.
+Frixel still treats SQL as something every backend engineer must understand, and drops to explicit SQL where correctness or performance depends on it.
 
 Engineers should understand:
 
@@ -648,7 +635,7 @@ INDEXES
 TRANSACTIONS
 ```
 
-rather than hiding database behavior behind excessive ORM abstractions.
+and must read the SQL Prisma generates for migrations and important queries. Prisma is a convenience, not a reason to stop reasoning about the database.
 
 The database is part of the architecture, not merely a persistence implementation detail.
 
@@ -664,17 +651,19 @@ Conceptually:
 Application
      │
      ▼
-Repository Interface
+Repository (@Injectable class)
      │
      ▼
-PostgreSQL Repository
+Prisma Client (or parameterised $queryRaw)
      │
      ▼
-asyncpg
+@prisma/adapter-pg
      │
      ▼
 PostgreSQL
 ```
+
+Services never call `PrismaService` directly except to open a transaction; queries live in repositories.
 
 The application should depend on the repository abstraction where doing so provides meaningful architectural value.
 
@@ -703,10 +692,10 @@ It should not:
 Avoid creating abstractions such as:
 
 ```text
-GenericRepository[T]
+GenericRepository<T>
 ```
 
-simply to avoid writing SQL.
+simply to wrap every Prisma model behind the same CRUD methods.
 
 Repositories should represent meaningful persistence operations.
 
@@ -742,7 +731,15 @@ If any critical operation fails:
 Rollback
 ```
 
-The application layer should define transaction boundaries.
+The application layer should define transaction boundaries. In practice that is an interactive transaction opened by the service, with the transaction client passed to each repository call:
+
+```ts
+await this.prisma.$transaction(async (tx) => {
+  const row = await this.requests.lockById(tx, id); // SELECT ... FOR UPDATE via $queryRaw
+  // validate and apply domain rules
+  await this.requests.markDecided(tx, id, actorId);
+});
+```
 
 ---
 
@@ -797,6 +794,15 @@ The migration system should support:
 * CI validation
 
 Schema changes must not be applied manually in production as an undocumented process.
+
+Frixel uses **Prisma Migrate** in SQL-first mode:
+
+1. Change the schema in `prisma/schema/*.prisma`.
+2. Generate the migration without applying it: `npm run db:migrate:create -- --name <change>`.
+3. Review the generated SQL and hand-add what Prisma cannot express (CHECK constraints, partial indexes, grants).
+4. Apply locally with `prisma migrate dev`; everywhere else only `npm run db:migrate:deploy`.
+
+Migrations are forward-only once shared or applied. Never run `prisma migrate reset` against a shared database.
 
 ---
 
@@ -1384,6 +1390,8 @@ The backend testing strategy follows:
 
 Tests should be concentrated at the cheapest level capable of proving the behavior.
 
+The test runner is **Vitest**: `npm test` for unit tests and `npm run test:e2e` for HTTP-level tests against a real PostgreSQL test database.
+
 ---
 
 # 62. Unit Tests
@@ -1454,6 +1462,8 @@ The number of E2E tests should remain controlled because they are slower and mor
 
 Integration tests should use isolated database environments.
 
+Today the e2e suite runs against a dedicated local database whose name must end in `_test` (the suite refuses to run otherwise), applies migrations first and truncates tables between tests.
+
 The preferred model is:
 
 ```text
@@ -1474,17 +1484,18 @@ The test environment should resemble production behavior sufficiently to expose 
 
 # 67. Dependency Injection
 
-FastAPI dependency injection should be used for:
+The NestJS dependency-injection container is used for:
 
-* authentication context
-* request-scoped resources
-* database connections
 * application services
+* repositories and the shared `PrismaService`
 * infrastructure adapters
+* guards, pipes, filters and interceptors
 
-Dependency injection should remain explicit.
+Authentication context reaches handlers through guards and a `@CurrentUser()` parameter decorator, not through ambient globals.
 
-Avoid hiding the entire application behind a global service locator.
+Dependency injection should remain explicit: each Nest module declares its providers and exports only what other modules may use. Avoid request-scoped providers unless they are needed; they are re-created per request and spread through the dependency graph.
+
+Avoid hiding the entire application behind a global service locator, and avoid `@Global()` modules beyond core infrastructure.
 
 ---
 
@@ -1495,14 +1506,16 @@ The application should use PostgreSQL connection pooling.
 Conceptually:
 
 ```text
-FastAPI Workers
+NestJS process(es)
        │
        ▼
-asyncpg Pool
+node-postgres Pool (inside @prisma/adapter-pg; max 10, idle timeout 60 s)
        │
        ▼
-PostgreSQL
+PostgreSQL (Neon in production)
 ```
+
+The 60-second idle timeout closes connections well before Neon suspends an idle compute.
 
 Pool sizing must account for:
 
@@ -1518,7 +1531,7 @@ Connection pooling is an operational capacity decision, not merely a code config
 
 # 69. Connection Lifecycle
 
-The database pool should be initialized as part of application startup and closed cleanly during shutdown.
+The database pool should be initialized as part of application startup and closed cleanly during shutdown (`PrismaService` connects in `onModuleInit` and disconnects in `onModuleDestroy`, with Nest shutdown hooks enabled).
 
 Requests should borrow connections from the pool and release them reliably.
 
@@ -1623,7 +1636,7 @@ Secrets must never be committed to Git.
 
 # 75. API Documentation
 
-FastAPI's OpenAPI generation should be treated as a first-class API contract.
+The OpenAPI document generated by `@nestjs/swagger` (served at `/api/v1/docs` outside production) should be treated as a first-class API contract. Decorate DTOs and controllers so the generated document stays accurate.
 
 Documentation should provide:
 
@@ -1673,11 +1686,12 @@ A dependency should therefore have a clear reason to exist.
 
 # 78. Framework Usage
 
-FastAPI should provide:
+NestJS should provide:
 
-* routing
-* dependency injection
-* request/response integration
+* routing (controllers)
+* dependency injection and module wiring
+* request validation and transformation (pipes)
+* cross-cutting concerns (guards, filters, interceptors)
 * OpenAPI generation
 * middleware support
 
@@ -1689,14 +1703,14 @@ Business logic must remain framework-independent where practical.
 
 # 79. Business Logic Rule
 
-If removing FastAPI would require rewriting the majority of a business rule, that business rule is probably in the wrong layer.
+If removing NestJS would require rewriting the majority of a business rule, that business rule is probably in the wrong layer.
 
 Preferred:
 
 ```text
-FastAPI
+NestJS controller
    ↓
-Application
+Service (application)
    ↓
 Domain
 ```
@@ -1704,7 +1718,7 @@ Domain
 Not:
 
 ```text
-FastAPI
+NestJS controller
    ↓
 All Business Logic
 ```
@@ -1742,7 +1756,7 @@ The website strategy proposes a dual content architecture:
 * Payload CMS for structured data requiring GUI management
 * Velite for file-based MDX content
 
-This means the FastAPI backend should not automatically become the owner of every piece of website content.
+This means the NestJS backend should not automatically become the owner of every piece of website content. Academy course content is the first decided case: it is authored as files in `content/academy` and published into PostgreSQL by an operator command ([ADR-0013](../02-adr/0013-academy-content-workflow.md)).
 
 Content ownership must be explicitly determined per content type.
 
@@ -1959,7 +1973,7 @@ Each boundary should have independent health, logging, and failure semantics whe
 The expected progression is:
 
 ```text
-FastAPI Modular Monolith
+NestJS Modular Monolith
           │
           ▼
 Strong Domain Boundaries
@@ -2005,9 +2019,9 @@ If these conditions are not present, extraction is probably premature.
 
 The following are prohibited by default:
 
-### God Router
+### God Controller
 
-One router contains most application behavior.
+One controller contains most application behavior.
 
 ### God Service
 
@@ -2027,7 +2041,7 @@ Business logic hidden inside miscellaneous helpers.
 
 ### Infrastructure Leakage
 
-Domain code importing FastAPI, Redis, or provider SDKs.
+Domain code importing NestJS, Prisma, Redis, or provider SDKs.
 
 ### Hidden Coupling
 
@@ -2105,19 +2119,19 @@ The following decisions are considered foundational:
 
 | Area                | Decision                      |
 | ------------------- | ----------------------------- |
-| Backend             | FastAPI                       |
-| Language            | Python                        |
+| Backend             | NestJS (ADR-0011)             |
+| Language            | TypeScript (strict, ESM)      |
 | Architecture        | Modular monolith              |
 | Domain organization | Feature/domain-oriented       |
 | Architectural style | Clean Architecture principles |
 | Database            | PostgreSQL                    |
-| Driver              | asyncpg                       |
-| Validation          | Pydantic                      |
-| Migrations          | Alembic                       |
+| Data access         | Prisma ORM (ADR-0012)         |
+| Validation          | class-validator DTOs; Zod for config and content |
+| Migrations          | Prisma Migrate, reviewed SQL, forward-only |
 | API                 | REST                          |
-| API contract        | OpenAPI                       |
+| API contract        | OpenAPI (`@nestjs/swagger`)   |
 | Cache               | Redis where justified         |
-| Testing             | pytest                        |
+| Testing             | Vitest                        |
 | Runtime             | Docker                        |
 | CI/CD               | GitHub Actions                |
 | Service extraction  | Evidence-driven               |

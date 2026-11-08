@@ -84,7 +84,7 @@ flowchart TB
     end
 
     subgraph Governance["Data Governance & Migrations"]
-        Alembic["Alembic Migrations<br/>(Version-Controlled Schema DDL)"]
+        Migrations["Prisma Migrate<br/>(Reviewed, Forward-Only SQL)"]
     end
 
     %% Referential Relationships across Domains
@@ -114,8 +114,8 @@ flowchart TB
     Sessions -.->|Fast Session Verification| RedisStore
 
     %% Governance Flow (Concrete Domain Entities)
-    Alembic -->|Applies DDL Schema Migrations| Users
-    Alembic -->|Applies DDL Schema Migrations| Orgs
+    Migrations -->|Applies DDL Schema Migrations| Users
+    Migrations -->|Applies DDL Schema Migrations| Orgs
 ```
 
 > [!TIP]
@@ -138,7 +138,7 @@ flowchart TB
 
 * **Single Database Deployment:** The modular monolith initially shares a single PostgreSQL database instance to simplify deployments, backups, and local development. Logical schemas and domain ownership enforce strict boundaries.
 * **Relational Integrity and Constraints:** Referential integrity is preserved using foreign keys and unique constraints (e.g., uniqueness of active organization memberships), preventing data corruption.
-* **Deterministic Migrations:** All schema modifications are version-controlled, reviewed, and deployed using Alembic migrations following an expand-and-contract strategy to prevent application downtime.
+* **Deterministic Migrations:** All schema modifications are version-controlled, reviewed, and deployed using Prisma Migrate (SQL generated with `--create-only`, reviewed and hand-edited, applied with `migrate deploy`) following an expand-and-contract strategy to prevent application downtime.
 * **Defense-in-Depth Multi-Tenancy:** Multi-tenancy is enforced primarily at the application query layer via explicit `organization_id` scoping, with PostgreSQL Row-Level Security (RLS) available as a defense-in-depth control.
 
 ## Related Architecture

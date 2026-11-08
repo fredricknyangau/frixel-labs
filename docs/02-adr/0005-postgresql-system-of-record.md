@@ -1,6 +1,6 @@
 # ADR-0005: PostgreSQL as System of Record
 
-**Status:** Accepted
+**Status:** Accepted; data-access guidance amended by [ADR-0012](0012-data-access-prisma.md) (2026-11-06)
 **Date:** 2026-10-05
 
 ## Context
@@ -95,9 +95,11 @@ The architecture favors:
 
 Application validation remains necessary, but database constraints must be used where they provide meaningful protection against invalid state.
 
-### SQL and asyncpg
+### Data access
 
-The backend will access PostgreSQL using explicit SQL through `asyncpg`, consistent with ADR-0004.
+> Originally: "The backend will access PostgreSQL using explicit SQL through `asyncpg`, consistent with ADR-0004." Replaced on 2026-11-06 by [ADR-0012](0012-data-access-prisma.md).
+
+The backend accesses PostgreSQL through Prisma, with SQL-first reviewed migrations and parameterised raw SQL (`$queryRaw`/`$executeRaw`/TypedSQL) where explicit SQL is needed. PostgreSQL remains the system of record; only the access technology changed.
 
 The database layer should make query behavior visible and reviewable.
 
@@ -337,7 +339,7 @@ Specialized data systems may be introduced later when demonstrated requirements 
 * Simplified backup and recovery.
 * Straightforward local development.
 * Strong PostgreSQL ecosystem.
-* Explicit SQL and predictable query behavior.
+* Predictable, reviewable query behavior (generated SQL is reviewed; raw SQL where correctness depends on it).
 * Easier cross-domain transactional operations where genuinely required.
 * Clear distinction between authoritative and derived data.
 * Simple initial operational model.
