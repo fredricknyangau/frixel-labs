@@ -1,0 +1,297 @@
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Prisma } from '../../../generated/prisma/client.js';
+import { AppConfig } from '../../../core/config/app-config.js';
+import { DbClient } from '../../../core/database/db-client.js';
+import { PrismaService } from '../../../core/database/prisma.service.js';
+import { AppError } from '../../../core/errors/app-error.js';
+import { clampLimit, decodeCursor, encodeCursor } from '../../../core/pagination/keyset.js';
+import { InviteAcceptedHooks, InviteAdminService, inviteStatus, type InviteAcceptedEvent, type InviteStatus } from '../../identity/index.js';
+import { AuditContext, AuditService } from '../../platform/index.js';
+import { LearnerRepository } from '../repositories/learner.repository.js';
+
+export type RequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface AccessRequestView {
+  id: string;
+  name: string;
+  email: string;
+  courseSlug: string | null;
+  experienceLevel: string;
+  hoursPerWeek: string;
+  device: string;
+  motivation: string;
+  createdAt: string;
+  status: RequestStatus;
+  decision: null | { decidedAt: string; decidedBy: string; reason: string; courseSlug: string | null; inviteId: string | null };
+}
+
+interface RequestRow {
+  id: string; name: string; email: string; courseSlug: string | null; experienceLevel: string; hoursPerWeek: string;
+  device: string; motivation: string; created_at_iso: string;
+  decision: string | null; decided_at_iso: string | null; decidedBy: string | null; decisionReason: string | null;
+  decisionCourse: string | null; inviteId: string | null;
+}
+
+/** What the admin sees ONCE after creating an invite. The raw token lives only in `link`. */
+export interface IssuedInvite {
+  id: string;
+  email: string;
+  expiresAt: Date;
+  link: string;
+}
+
+const TS_FORMAT = `YYYY-MM-DD"T"HH24:MI:SS.US"Z"`;
+
+/**
+ * Academy onboarding for the admin console (Admin v1 slice 2): access-request decisions and learner
+ * invites. Every mutation runs in ONE transaction together with its audit rows, so a change can never
+ * commit without its audit trail (ADR-0020). Academy never reads Identity's tables: invites are
+ * created and listed through InviteAdminService (Identity's public interface).
+ */
+@Injectable()
+export class OnboardingService implements OnModuleInit {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: AppConfig,
+    private readonly learners: LearnerRepository,
+    private readonly invites: InviteAdminService,
+    private readonly hooks: InviteAcceptedHooks,
+    private readonly audit: AuditService,
+  ) {}
+
+  onModuleInit(): void {
+    this.hooks.register((tx, event) => this.applyInviteGrant(tx, event));
+  }
+
+  // ---- access requests ----------------------------------------------------
+
+  async listRequests(query: { status?: RequestStatus | 'all'; limit?: number; cursor?: string }) {
+    const limit = clampLimit(query.limit, 50, 100);
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    const conditions: Prisma.Sql[] = [];
+    if (query.status === 'pending') conditions.push(Prisma.sql`d.id IS NULL`);
+    else if (query.status === 'approved') conditions.push(Prisma.sql`d.decision = 'approved'`);
+    else if (query.status === 'rejected') conditions.push(Prisma.sql`d.decision = 'rejected'`);
+    if (cursor) conditions.push(Prisma.sql`(r.created_at, r.id) < (${cursor.t}::timestamptz, ${cursor.id}::uuid)`);
+    const where = conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
+
+    // Never selects ip_hash (ADR-0017 minimal data).
+    const rows = await this.prisma.$queryRaw<RequestRow[]>`
+      SELECT r.id::text AS id, r.name, r.email::text AS email, r.course_slug AS "courseSlug",
+             r.experience_level AS "experienceLevel", r.hours_per_week AS "hoursPerWeek", r.device, r.motivation,
+             to_char(r.created_at AT TIME ZONE 'UTC', ${TS_FORMAT}) AS created_at_iso,
+             d.decision, to_char(d.decided_at AT TIME ZONE 'UTC', ${TS_FORMAT}) AS decided_at_iso,
+             d.decided_by::text AS "decidedBy", d.reason AS "decisionReason", d.course_slug AS "decisionCourse",
+             d.invite_id::text AS "inviteId"
+      FROM academy.access_requests r
+      LEFT JOIN academy.access_request_decisions d ON d.request_id = r.id
+      ${where}
+      ORDER BY r.created_at DESC, r.id DESC
+      LIMIT ${limit + 1}`;
+
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      items: page.map(toRequestView),
+      nextCursor: rows.length > limit && last ? encodeCursor(last.created_at_iso, last.id) : null,
+    };
+  }
+
+  /**
+   * Approve or reject. The request row is locked FOR UPDATE, so of two simultaneous approvers exactly
+   * one proceeds; the other waits, then finds the decision and gets 409 already_decided. The UNIQUE
+   * constraint on request_id is the backstop. Approval creates the invite (carrying the course) in the
+   * same transaction; the raw invite link is returned once.
+   */
+  async decide(
+    ctx: AuditContext,
+    requestId: string,
+    input: { decision: 'approve' | 'reject'; reason: string; courseSlug?: string },
+  ): Promise<{ decision: 'approved' | 'rejected'; invite: IssuedInvite | null }> {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ id: string; email: string; courseSlug: string | null }[]>`
+        SELECT id::text AS id, email::text AS email, course_slug AS "courseSlug"
+        FROM academy.access_requests WHERE id = ${requestId}::uuid FOR UPDATE`;
+      const request = locked[0];
+      if (!request) throw AppError.notFound('Access request not found');
+
+      const existing = await tx.accessRequestDecision.findUnique({ where: { requestId } });
+      if (existing) {
+        throw new AppError(409, 'already_decided', 'This request has already been decided', {
+          decision: existing.decision,
+          decided_at: existing.decidedAt,
+        });
+      }
+
+      if (input.decision === 'reject') {
+        await tx.accessRequestDecision.create({ data: { requestId, decision: 'rejected', decidedBy: ctx.actor.userId, reason: input.reason } });
+        await this.audit.record(tx, {
+          ...ctx,
+          action: 'academy.request.rejected',
+          targetType: 'access_request',
+          targetId: requestId,
+          before: { status: 'pending' },
+          after: { status: 'rejected' },
+          reason: input.reason,
+          reasonRequired: true,
+        });
+        return { decision: 'rejected' as const, invite: null };
+      }
+
+      const courseSlug = input.courseSlug ?? request.courseSlug ?? null;
+      const course = courseSlug ? await this.requireCourse(courseSlug, tx) : null;
+      const created = await this.invites.create(
+        tx,
+        { email: request.email, reason: input.reason, extra: { request_id: requestId, course_slug: courseSlug } },
+        ctx,
+      );
+      if (course) await tx.inviteCourseGrant.create({ data: { inviteId: created.id, courseId: course.id, requestId } });
+      await tx.accessRequestDecision.create({
+        data: { requestId, decision: 'approved', decidedBy: ctx.actor.userId, reason: input.reason, courseSlug, inviteId: created.id },
+      });
+      await this.audit.record(tx, {
+        ...ctx,
+        action: 'academy.request.approved',
+        targetType: 'access_request',
+        targetId: requestId,
+        before: { status: 'pending' },
+        after: { status: 'approved', course_slug: courseSlug, invite_id: created.id },
+        reason: input.reason,
+        reasonRequired: true,
+      });
+      return { decision: 'approved' as const, invite: this.issued(created) };
+    });
+  }
+
+  // ---- invites --------------------------------------------------------------
+
+  async createInvite(ctx: AuditContext, input: { email: string; courseSlug?: string; reason: string }): Promise<IssuedInvite> {
+    return this.prisma.$transaction(async (tx) => {
+      const course = input.courseSlug ? await this.requireCourse(input.courseSlug, tx) : null;
+      const created = await this.invites.create(
+        tx,
+        { email: input.email, reason: input.reason, extra: { course_slug: input.courseSlug ?? null } },
+        ctx,
+      );
+      if (course) await tx.inviteCourseGrant.create({ data: { inviteId: created.id, courseId: course.id } });
+      return this.issued(created);
+    });
+  }
+
+  async revokeInvite(ctx: AuditContext, inviteId: string, reason: string): Promise<void> {
+    await this.prisma.$transaction((tx) => this.invites.revoke(tx, inviteId, reason, ctx));
+  }
+
+  /** New link for the same person and course. The old invite is revoked if it is still open. */
+  async reissueInvite(ctx: AuditContext, inviteId: string, reason: string, now = new Date()): Promise<IssuedInvite> {
+    return this.prisma.$transaction(async (tx) => {
+      const old = await this.invites.get(inviteId, tx);
+      if (!old) throw AppError.notFound('Invite not found');
+      const status = inviteStatus(old, now);
+      if (status === 'used') throw AppError.conflict('This invite was already accepted; there is nothing to reissue.');
+      if (old.role !== 'learner') throw AppError.conflict('Only learner invites can be reissued here.');
+
+      if (status === 'open') await this.invites.revoke(tx, inviteId, reason, ctx, now);
+      const grant = await tx.inviteCourseGrant.findUnique({ where: { inviteId }, include: { course: { select: { slug: true } } } });
+      const created = await this.invites.create(
+        tx,
+        { email: old.email, reason, extra: { reissued_from: inviteId, course_slug: grant?.course.slug ?? null } },
+        ctx,
+        now,
+      );
+      if (grant) await tx.inviteCourseGrant.create({ data: { inviteId: created.id, courseId: grant.courseId, requestId: grant.requestId } });
+      await this.audit.record(tx, {
+        ...ctx,
+        action: 'identity.invite.reissued',
+        targetType: 'invite',
+        targetId: created.id,
+        before: { invite_id: inviteId, status },
+        after: { invite_id: created.id, email: old.email, expires_at: created.expiresAt },
+        reason,
+        reasonRequired: true,
+      });
+      return this.issued(created);
+    });
+  }
+
+  async listInvites(filter: InviteStatus | 'all' = 'all', now = new Date()) {
+    const all = await this.invites.list(now);
+    const items = filter === 'all' ? all : all.filter((i) => i.status === filter);
+    const grants = await this.prisma.inviteCourseGrant.findMany({
+      where: { inviteId: { in: items.map((i) => i.id) } },
+      include: { course: { select: { slug: true } } },
+    });
+    const courseOf = new Map(grants.map((g) => [g.inviteId, g.course.slug]));
+    // The raw token and its hash are never part of this view.
+    return items.map((i) => ({ ...i, courseSlug: courseOf.get(i.id) ?? null }));
+  }
+
+  /** Courses an invite can carry (slug and status only). */
+  listCourses() {
+    return this.prisma.course.findMany({ orderBy: { slug: 'asc' }, select: { slug: true, status: true } });
+  }
+
+  // ---- overview -------------------------------------------------------------
+
+  async pendingRequestsSummary(limit = 5) {
+    const [count, latest] = await Promise.all([
+      this.prisma.accessRequest.count({ where: { decision: null } }),
+      this.listRequests({ status: 'pending', limit }),
+    ]);
+    return { count, latest: latest.items };
+  }
+
+  async expiringInvitesCount(hours = 24): Promise<number> {
+    return this.invites.countExpiringWithin(hours);
+  }
+
+  // ---- Identity hook: runs inside the transaction that accepts an invite ----------
+
+  private async applyInviteGrant(tx: DbClient, event: InviteAcceptedEvent): Promise<void> {
+    const grant = await tx.inviteCourseGrant.findUnique({ where: { inviteId: event.inviteId }, include: { course: { select: { slug: true } } } });
+    if (!grant) return;
+    // Claim atomically so a retry can never grant twice.
+    if ((await tx.inviteCourseGrant.updateMany({ where: { inviteId: event.inviteId, appliedAt: null }, data: { appliedAt: new Date() } })).count !== 1) return;
+    // NOTE: enrolments.source keeps its existing allowed value ('cli_grant'): widening that CHECK needs Fred's
+    // approval (UNATTENDED-LOG D20). Provenance is carried by granted_by and by the audit row below.
+    await this.learners.grant(grant.courseId, event.userId, `invite:${event.inviteId}`, tx);
+    await this.audit.record(tx, {
+      actor: null,
+      action: 'academy.access.granted',
+      targetType: 'user',
+      targetId: event.userId,
+      after: { course_slug: grant.course.slug, via: 'invite', invite_id: event.inviteId },
+      reason: 'System: invite accepted',
+    });
+  }
+
+  // ---- helpers ----------------------------------------------------------------
+
+  private async requireCourse(slug: string, db: DbClient) {
+    const course = await this.learners.findCourseBySlug(slug, db);
+    if (!course) throw AppError.notFound(`No course "${slug}"`);
+    return course;
+  }
+
+  private issued(created: { id: string; token: string; email: string; expiresAt: Date }): IssuedInvite {
+    return { id: created.id, email: created.email, expiresAt: created.expiresAt, link: `${this.config.inviteBaseUrl}/invite/${created.token}` };
+  }
+}
+
+function toRequestView(r: RequestRow): AccessRequestView {
+  return {
+    id: r.id,
+    name: r.name,
+    email: r.email,
+    courseSlug: r.courseSlug,
+    experienceLevel: r.experienceLevel,
+    hoursPerWeek: r.hoursPerWeek,
+    device: r.device,
+    motivation: r.motivation,
+    createdAt: r.created_at_iso,
+    status: r.decision === 'approved' ? 'approved' : r.decision === 'rejected' ? 'rejected' : 'pending',
+    decision: r.decision
+      ? { decidedAt: r.decided_at_iso!, decidedBy: r.decidedBy!, reason: r.decisionReason!, courseSlug: r.decisionCourse, inviteId: r.inviteId }
+      : null,
+  };
+}

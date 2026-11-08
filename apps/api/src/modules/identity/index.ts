@@ -17,3 +17,7 @@ export { PermissionsGuard } from './guards/permissions.guard.js';
 export { RequirePermissions, StaffOnly, RequireStepUp } from './decorators/permissions.decorator.js';
 export { permissionsFor, isStaff, PERMISSIONS } from './domain/permissions.js';
 export type { Permission } from './domain/permissions.js';
+export { InviteAdminService, inviteStatus } from './services/invite-admin.service.js';
+export type { InviteView, InviteStatus } from './services/invite-admin.service.js';
+export { InviteAcceptedHooks } from './services/invite-hooks.js';
+export type { InviteAcceptedEvent, InviteAcceptedHandler } from './services/invite-hooks.js';

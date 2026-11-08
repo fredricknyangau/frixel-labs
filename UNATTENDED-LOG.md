@@ -97,3 +97,75 @@ Required e2e coverage for this slice, all in `apps/api/test/e2e/admin-foundation
 1. OK with how I satisfied the DB gate (see flag 2)?
 2. Keep the audit read endpoint in Slice 1, or move it to Slice 3?
 3. Is manual setup-key entry acceptable for the first staff accounts, or do you want a QR code (needs a library decision)?
+
+## Slice 2: Academy onboarding (branch `feat/admin-slice-2`, stacked on `feat/admin-slice-1`)
+
+### What shipped
+
+- **Migration** `20261108084533_admin_onboarding` (additive; no existing table or CHECK altered):
+  - `academy.access_request_decisions` (one row per decision; `UNIQUE(request_id)`; CHECKs: decision in approved/rejected, reason 1-500 chars, a rejection carries no invite or course; `BEFORE UPDATE OR DELETE` trigger makes it append-only).
+  - `academy.invite_course_grants` (invite id -> course, `applied_at`): Academy owns the link, so `identity.invites` is unchanged.
+  - Index `access_requests(created_at DESC, id DESC)` for keyset pagination (declared in the Prisma schema too; the migration drift check passes).
+- **API**: `GET /admin/access-requests`, `POST /admin/access-requests/:id/decision`, `GET/POST /admin/invites`, `POST /admin/invites/:id/revoke|reissue`, `GET /admin/courses`, `GET /admin/overview`.
+  - Approve locks the request row with `SELECT ... FOR UPDATE` (`$queryRaw` tagged template), inserts the decision, creates the 72 h invite (carrying the course), and writes the audit rows, all in one transaction. A second approver gets `409 already_decided`.
+  - Accepting the invite grants the course in the same transaction through an Identity extension hook (`InviteAcceptedHooks`); a failing grant rolls the acceptance back.
+  - Every mutation requires a reason and writes an audit row; the raw invite token is returned once and never stored, listed, logged or audited.
+- **Admin app**: Access requests (tabs, review dialog, approve/reject with reason, link shown once), Invites (create, revoke, reissue, status tabs), Overview queues, nav entries enabled.
+- **Identity**: `InviteService.create` accepts an optional transaction client (CLI behaviour unchanged); new `InviteAdminService` and `InviteAcceptedHooks` exported through `identity/index.ts`.
+
+### CLI commands the admin now replaces (none retired)
+
+| CLI command | Admin replacement | Status |
+|---|---|---|
+| `list-access-requests` | Access requests page | replaced |
+| `create-invite` (learner role) | Invites > New invite | replaced for learners; **staff-role invites remain CLI-only** |
+| `export-access-requests` | none | **not replaced**: a CSV export of personal data should itself be audited, and GET must not write state (ADR-0015). Needs a decision (POST export + audit) |
+| `list-users` | none | Slice 3 |
+| `grant-access`, `revoke-access` | none | Slice 3 |
+
+### Additional unattended decisions
+
+| # | Decision | Options considered | Why | Reversal cost |
+|---|---|---|---|---|
+| D20 | **Auto-granted enrolments keep `source = 'cli_grant'`**; provenance lives in `granted_by` (`invite:<id>`) and the audit row | Widen the `enrolments.source` CHECK to add `invite_accept` / `admin_grant` | Changing an existing CHECK is a stop-and-ask item; the conservative option leaves it untouched. **Fred: approve a follow-up migration that widens the CHECK and backfills from `granted_by`?** | Low (one migration + backfill) |
+| D21 | One decision per request, forever (no re-decide) | Allow reject -> approve later | Append-only decisions; a corrective flow needs its own audited design | Medium |
+| D22 | Console refuses to create a second open invite for an email (409 with a clear message), unlike the CLI which silently replaces | Replace like the CLI | Matches the prototype ("duplicate pending invite is refused"); reissue is the explicit replace path | Low |
+| D23 | Console reissue/revoke handle learner invites; a CLI-created staff invite cannot be reissued from the console | Allow all roles | Staff roles are granted through role management with step-up (Slice 3) | Low |
+| D24 | Approving a request that has no course creates an invite only (no grant); the admin can pick a course | Require a course | Matches the default answer (invite carries the *requested* course) without blocking applicants who chose none | Low |
+| D25 | Added `GET /admin/courses` (slug, status) for the course pickers | Free-text slug | Avoids typos; read-only, permission `academy.invites:read` | Low |
+| D26 | Invite list is capped at the newest 500 rows and not paginated | Keyset pagination now | Pilot scale; flagged below | Low |
+| D27 | Overview shows pending requests and invites expiring within 24 h; "failed emails" (needs Resend) and "submissions awaiting review" (Slice 3) are absent rather than faked | Placeholder cards | No fabricated data | Low |
+| D28 | Browser tests need the LOCAL API started with `AUTH_THROTTLE_LIMIT=1000` | Weaken or bypass the limiter | The real per-IP auth limit (20/min) correctly 429s a fast test suite; test config raised, production code untouched | Low |
+
+### Checks run (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | 110 passed |
+| `npm -w @frixel/api run test:e2e` | 193 passed (was 173), incl. migration drift check |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe WCAG 2 A/AA) | 9 passed; 3 consecutive full runs, no flakes (after raising the local test API's throttle, D28) |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+Required e2e coverage for this slice, in `apps/api/test/e2e/admin-onboarding.e2e-spec.ts`: 401 / learner 403 / instructor-without-permission 403 on every new route; **concurrent approval -> exactly one decision and exactly one invite** (and one 409 `already_decided`); sequential second approver 409; reject path; reason required; **audit written in the same transaction (forced failure after the change rolls back decision, invite, course link and the invite's own audit row)**; failing course grant rolls back invite acceptance; decisions append-only; 72 h expiry; token stored only as a hash and absent from listings, audit rows and the decision table; duplicate / revoke / reissue (including expired) rules; course granted on acceptance with a system audit row; ADR-0017 key scan plus a *really seeded* journal entry on every new GET route.
+
+### Could not verify
+
+- Behaviour on Neon, https `Secure` cookies and the real hosts.
+- `INVITE_BASE_URL` in production must point at the Academy host (the link is built from it); not testable here.
+- The clipboard "Copy link" button was not exercised in a real browser permission context (the link field is selectable as the fallback).
+- Cross-browser and real screen readers.
+
+### Risks / follow-ups
+
+- The invite link is visible in browser memory and the clipboard until the admin closes the dialog; it is never persisted by the app.
+- No email yet (separate slice): admins must send links out of band.
+- The enrolment `source` wart (D20).
+- Invite list cap (D26).
+
+### Questions for Fred before merging Slice 2
+
+1. D20: widen `enrolments.source` CHECK in a follow-up migration?
+2. `export-access-requests`: want a POST-based, audited CSV export in the console, or keep it CLI-only?
+3. D22: keep the console stricter than the CLI about duplicate open invites?

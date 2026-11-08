@@ -35,6 +35,28 @@ export class InviteRepository {
     });
   }
 
+  findById(id: string, db: DbClient = this.prisma) {
+    return db.invite.findUnique({ where: { id } });
+  }
+
+  /** Newest first. The raw token is never stored; the hash is never returned to callers (see InviteAdminService). */
+  list(db: DbClient = this.prisma) {
+    return db.invite.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 500 });
+  }
+
+  /** Revoke ONE open invite. Callers MUST check `count === 1` (already used / revoked => 0). */
+  revokeById(id: string, now: Date, db: DbClient = this.prisma) {
+    return db.invite.updateMany({ where: { id, usedAt: null, revokedAt: null }, data: { revokedAt: now } });
+  }
+
+  countOpenExpiringBetween(from: Date, to: Date, db: DbClient = this.prisma) {
+    return db.invite.count({ where: { usedAt: null, revokedAt: null, expiresAt: { gt: from, lte: to } } });
+  }
+
+  findOpenByEmail(email: string, now: Date, db: DbClient = this.prisma) {
+    return db.invite.findFirst({ where: { email, usedAt: null, revokedAt: null, expiresAt: { gt: now } } });
+  }
+
   create(
     data: { tokenHash: string; email: string; role: string; createdBy: string; expiresAt: Date },
     db: DbClient = this.prisma,

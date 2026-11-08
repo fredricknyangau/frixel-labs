@@ -1,0 +1,88 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { OnboardingService } from '../../academy/index.js';
+import {
+  CurrentUser,
+  PermissionsGuard,
+  RequirePermissions,
+  SessionGuard,
+  type AuthenticatedRequest,
+  type AuthenticatedUser,
+} from '../../identity/index.js';
+import { auditContextFor } from '../audit-context.js';
+import { CreateInviteDto, DecideRequestDto, InvitesQueryDto, ReasonDto, RequestsQueryDto } from '../dto/onboarding.dto.js';
+
+/**
+ * Access requests and learner invites (Admin v1 slice 2). Transport only: authorise, validate,
+ * call ONE service method that does the work, the audit row and the commit in one transaction.
+ * Responses that carry an invite link show it ONCE; the link is never stored or logged.
+ */
+@Controller({ path: 'admin', version: '1' })
+@UseGuards(SessionGuard, PermissionsGuard)
+export class AdminOnboardingController {
+  constructor(private readonly onboarding: OnboardingService) {}
+
+  @Get('access-requests')
+  @RequirePermissions('academy.requests:read')
+  async listRequests(@Query() q: RequestsQueryDto) {
+    const page = await this.onboarding.listRequests({ status: q.status ?? 'pending', limit: q.limit ? Number(q.limit) : undefined, cursor: q.cursor });
+    return { items: page.items, next_cursor: page.nextCursor };
+  }
+
+  @Post('access-requests/:id/decision')
+  @RequirePermissions('academy.requests:decide')
+  @HttpCode(200)
+  async decide(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: DecideRequestDto,
+    @CurrentUser() auth: AuthenticatedUser,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const result = await this.onboarding.decide(auditContextFor(req, auth), id, body);
+    return { decision: result.decision, invite: result.invite && inviteBody(result.invite) };
+  }
+
+  @Get('courses')
+  @RequirePermissions('academy.invites:read')
+  async courses() {
+    return { items: await this.onboarding.listCourses() };
+  }
+
+  @Get('invites')
+  @RequirePermissions('academy.invites:read')
+  async listInvites(@Query() q: InvitesQueryDto) {
+    return { items: await this.onboarding.listInvites(q.status ?? 'all') };
+  }
+
+  @Post('invites')
+  @RequirePermissions('academy.invites:write')
+  async createInvite(@Body() body: CreateInviteDto, @CurrentUser() auth: AuthenticatedUser, @Req() req: AuthenticatedRequest) {
+    return { invite: inviteBody(await this.onboarding.createInvite(auditContextFor(req, auth), body)) };
+  }
+
+  @Post('invites/:id/revoke')
+  @RequirePermissions('academy.invites:write')
+  @HttpCode(204)
+  async revoke(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ReasonDto,
+    @CurrentUser() auth: AuthenticatedUser,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.onboarding.revokeInvite(auditContextFor(req, auth), id, body.reason);
+  }
+
+  @Post('invites/:id/reissue')
+  @RequirePermissions('academy.invites:write')
+  async reissue(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ReasonDto,
+    @CurrentUser() auth: AuthenticatedUser,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return { invite: inviteBody(await this.onboarding.reissueInvite(auditContextFor(req, auth), id, body.reason)) };
+  }
+}
+
+function inviteBody(invite: { id: string; email: string; expiresAt: Date; link: string }) {
+  return { id: invite.id, email: invite.email, expires_at: invite.expiresAt, link: invite.link };
+}

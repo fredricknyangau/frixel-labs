@@ -20,7 +20,8 @@ npm -w @frixel/admin run typecheck
 npm -w @frixel/admin run lint
 npm -w @frixel/admin run build
 # Browser + axe: needs the API and `npm -w @frixel/admin run start` running against a LOCAL database
-# (it creates test accounts through the operator CLI, so build the API first: npm -w @frixel/api run build)
+# (it creates test accounts through the operator CLI, so build the API first: npm -w @frixel/api run build;
+#  start that LOCAL API with AUTH_THROTTLE_LIMIT=1000, or the suite trips the real per-IP auth rate limit)
 PLAYWRIGHT_CHROMIUM_PATH=/path/to/chromium npm -w @frixel/admin run e2e
 ```
 

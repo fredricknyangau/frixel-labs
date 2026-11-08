@@ -29,3 +29,34 @@ export async function createAccount(role: "admin" | "learner"): Promise<{ email:
   await api.dispose();
   return { email, password: PASSWORD };
 }
+
+/** Submits a public access request like the website form does. A random X-Forwarded-For keeps the per-IP rate limit (5/hour) out of the way: local API only. */
+export async function submitAccessRequest(email: string, courseSlug?: string): Promise<void> {
+  assertLocal();
+  const api = await request.newContext();
+  const res = await api.post(`${apiUrl}/api/v1/academy/access-requests`, {
+    headers: { Origin: origin, "X-Frixel-Request": "1", "X-Forwarded-For": `10.${rand()}.${rand()}.${rand()}` },
+    data: {
+      name: "E2E Applicant", email, ...(courseSlug ? { courseSlug } : {}), experienceLevel: "new_to_tech",
+      hoursPerWeek: "4-7", device: "laptop", motivation: "End-to-end test request.", consent: true,
+    },
+  });
+  expect(res.status()).toBe(202);
+  await api.dispose();
+}
+const rand = () => Math.floor(Math.random() * 250) + 1;
+
+/** Accepts an invite link over HTTP, as the learner would. */
+export async function acceptInviteLink(link: string, displayName = "E2E Learner"): Promise<number> {
+  assertLocal();
+  const token = /\/invite\/([A-Za-z0-9_-]{43})$/.exec(link)?.[1];
+  if (!token) throw new Error("not an invite link");
+  const api = await request.newContext();
+  const res = await api.post(`${apiUrl}/api/v1/auth/invites/${token}/accept`, {
+    headers: { Origin: origin, "X-Frixel-Request": "1" },
+    data: { displayName, password: PASSWORD },
+  });
+  const status = res.status();
+  await api.dispose();
+  return status;
+}

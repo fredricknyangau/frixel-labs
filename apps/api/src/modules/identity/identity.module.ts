@@ -15,6 +15,8 @@ import { UserRepository } from './repositories/user.repository.js';
 import { AuthService } from './services/auth.service.js';
 import { IdentityService } from './services/identity.service.js';
 import { MfaService } from './services/mfa.service.js';
+import { InviteAcceptedHooks } from './services/invite-hooks.js';
+import { InviteAdminService } from './services/invite-admin.service.js';
 import { InviteService } from './services/invite.service.js';
 import { PasswordService } from './services/password.service.js';
 import { SessionService } from './services/session.service.js';
@@ -49,11 +51,13 @@ import { SessionService } from './services/session.service.js';
     PermissionsGuard,
     MfaService,
     MfaRepository,
+    InviteAdminService,
+    InviteAcceptedHooks,
     UserRepository,
     SessionRepository,
     InviteRepository,
     LoginAttemptRepository,
   ],
-  exports: [IdentityService, SessionGuard, RolesGuard, PermissionsGuard],
+  exports: [IdentityService, SessionGuard, RolesGuard, PermissionsGuard, InviteAdminService, InviteAcceptedHooks],
 })
 export class IdentityModule {}

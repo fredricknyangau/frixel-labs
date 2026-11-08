@@ -5,6 +5,8 @@ import { defineConfig } from "@playwright/test";
  *   - the API (npm -w @frixel/api run start) against a LOCAL/TEST database, with MFA_ENCRYPTION_KEY set
  *     and the admin origin in ALLOWED_ORIGINS;
  *   - the admin app (npm -w @frixel/admin run start, port 3001).
+ * The API's per-IP auth rate limit (AUTH_THROTTLE_LIMIT, default 20/min) is real and applies to these tests too:
+ * start the LOCAL test API with AUTH_THROTTLE_LIMIT=1000 (never raise it in production).
  * Test accounts are created through the operator CLI + the invite API. Nothing here touches
  * a real account, and it refuses to run unless the API is on localhost.
  *

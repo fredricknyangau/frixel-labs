@@ -10,8 +10,8 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
   {
     heading: "Academy",
     items: [
-      { label: "Access requests", href: null, permission: "academy.requests:read" },
-      { label: "Invites", href: null, permission: "academy.invites:read" },
+      { label: "Access requests", href: "/access-requests", permission: "academy.requests:read" },
+      { label: "Invites", href: "/invites", permission: "academy.invites:read" },
       { label: "Learners", href: null, permission: "academy.learners:read" },
       { label: "Submissions", href: null, permission: "academy.submissions:read" },
     ],

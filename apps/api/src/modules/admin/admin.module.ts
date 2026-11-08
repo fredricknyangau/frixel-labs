@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
+import { AcademyModule } from '../academy/index.js';
 import { IdentityModule } from '../identity/index.js';
 import { PlatformModule } from '../platform/index.js';
 import { AdminAuditController } from './controllers/admin-audit.controller.js';
+import { AdminOnboardingController } from './controllers/admin-onboarding.controller.js';
+import { AdminOverviewController } from './controllers/admin-overview.controller.js';
 import { AdminSessionController } from './controllers/admin-session.controller.js';
 
 /**
@@ -10,7 +13,7 @@ import { AdminSessionController } from './controllers/admin-session.controller.j
  * It exists so Identity can depend on Platform (audit) without Platform depending on Identity.
  */
 @Module({
-  imports: [IdentityModule, PlatformModule],
-  controllers: [AdminSessionController, AdminAuditController],
+  imports: [IdentityModule, PlatformModule, AcademyModule],
+  controllers: [AdminSessionController, AdminAuditController, AdminOnboardingController, AdminOverviewController],
 })
 export class AdminModule {}

@@ -39,3 +39,26 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 export function Chip({ children }: { children: ReactNode }) {
   return <span className="rounded border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-secondary">{children}</span>;
 }
+
+export function StatusChip({ status }: { status: string }) {
+  const tone: Record<string, string> = {
+    pending: "text-warning border-warning",
+    open: "text-info border-info",
+    approved: "text-success border-success",
+    used: "text-success border-success",
+    rejected: "text-danger border-danger",
+    revoked: "text-danger border-danger",
+    expired: "text-text-secondary border-border",
+  };
+  // Text is the status; colour only reinforces it.
+  return <span className={`rounded border px-2 py-0.5 font-mono text-xs ${tone[status] ?? "border-border"}`}>{status}</span>;
+}
+
+export function Select({ label, id, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; id: string }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
+      <select id={id} className="block min-h-11 w-full rounded-md border border-border bg-surface-2 px-3 text-text-primary" {...props}>{children}</select>
+    </div>
+  );
+}

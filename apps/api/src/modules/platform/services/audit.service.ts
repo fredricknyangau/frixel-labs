@@ -3,6 +3,7 @@ import { Prisma } from '../../../generated/prisma/client.js';
 import { DbClient } from '../../../core/database/db-client.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
 import { AppError } from '../../../core/errors/app-error.js';
+import { decodeCursor, encodeCursor } from '../../../core/pagination/keyset.js';
 import { ACTION_PATTERN, redact } from '../domain/redact.js';
 
 export interface AuditEventInput {
@@ -18,6 +19,13 @@ export interface AuditEventInput {
   /** The reason the admin typed. Required when `reasonRequired` is true (destructive actions). */
   reason?: string;
   reasonRequired?: boolean;
+  requestId?: string;
+  ip?: string;
+}
+
+/** Who is acting and from where; passed down from the controller to every audited service call. */
+export interface AuditContext {
+  actor: NonNullable<AuditEventInput['actor']>;
   requestId?: string;
   ip?: string;
 }
@@ -120,25 +128,4 @@ export class AuditService {
       nextCursor: rows.length > limit && last ? encodeCursor(last.created_at_iso, last.id) : null,
     };
   }
-}
-
-function encodeCursor(t: string, id: string): string {
-  return Buffer.from(JSON.stringify({ t, id })).toString('base64url');
-}
-
-function decodeCursor(cursor: string): { t: string; id: string } {
-  try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { t?: unknown; id?: unknown };
-    if (
-      typeof parsed.t === 'string' &&
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(parsed.t) &&
-      typeof parsed.id === 'string' &&
-      /^[0-9a-f-]{36}$/.test(parsed.id)
-    ) {
-      return { t: parsed.t, id: parsed.id };
-    }
-  } catch {
-    /* fall through */
-  }
-  throw AppError.validation('Invalid cursor', { cursor: ['invalid'] });
 }

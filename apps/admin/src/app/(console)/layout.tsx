@@ -3,11 +3,9 @@ import { Alert } from "@/components/ui";
 import { ConsoleNav } from "@/components/console-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { apiGet } from "@/lib/api";
+import type { Me } from "@/lib/types";
 
-export interface Me {
-  user: { id: string; email: string; displayName: string; roles: string[] };
-  permissions: string[];
-}
+export type { Me };
 
 /**
  * The console gate. Asks the API who the caller is before rendering ANYTHING, and sends
