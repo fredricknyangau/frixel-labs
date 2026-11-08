@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frixel Admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#000000;color:#EDEFE8;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:#C6F115}a:hover{color:#DDFF5C}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{appearance:none;border:1px solid #2C3027;background:#111310;color:#EDEFE8;font:inherit;font-weight:500;height:32px;padding:0 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-sizing:border-box}
+.btn:hover{background:#181B15;border-color:#3A3F33}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-sm{height:28px;padding:0 10px;font-size:12.5px}
+.btn-primary{background:#C6F115;border-color:#C6F115;color:#0A0B09}
+.btn-primary:hover{background:#D4FA3A;border-color:#D4FA3A}
+.btn-danger{color:#FF9A90;border-color:#3D2523;background:#110A09}
+.btn-danger:hover{background:#1E1312;border-color:#5A2E2A}
+.btn-ghost{background:transparent;border-color:transparent;color:#9BA192}
+.btn-ghost:hover{background:#111310;color:#EDEFE8;border-color:transparent}
+.nav{appearance:none;border:0;background:transparent;color:#9BA192;font:inherit;text-align:left;display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:6px;cursor:pointer;width:100%;box-sizing:border-box}
+.nav:hover{background:#0F110D;color:#EDEFE8}
+.nav-on{background:#151812;color:#EDEFE8;box-shadow:inset 0 0 0 1px #262A21}
+.count{margin-left:auto;font-size:11px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C6F115;color:#0A0B09;display:inline-flex;align-items:center;justify-content:center;font-weight:600;box-sizing:border-box}
+.tab{appearance:none;border:0;background:transparent;color:#9BA192;font:inherit;font-weight:500;height:30px;padding:0 10px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tab:hover{color:#EDEFE8;background:#0F110D}
+.tab-on{color:#EDEFE8;background:#151812;box-shadow:inset 0 0 0 1px #262A21}
+.qcard{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;background:#070806;border:1px solid #1F221C;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.qcard:hover{border-color:#3A3F33;background:#0A0B09}
+.input{background:#0A0B09;border:1px solid #2C3027;color:#EDEFE8;font:inherit;height:36px;padding:0 10px;border-radius:6px;width:100%;box-sizing:border-box}
+.input::placeholder{color:#6E7466}
+.input:hover{border-color:#3A3F33}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #C6F115;outline-offset:2px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7F8577;font-weight:500;padding:0 14px;height:34px;border-bottom:1px solid #1F221C;white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid #14170F;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#0A0B09}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid;white-space:nowrap;box-sizing:border-box}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-warn{color:#F5C451;border-color:#3D3317;background:#15110A}
+.p-good{color:#7EE2A0;border-color:#1E3A28;background:#0A150E}
+.p-bad{color:#FF9A90;border-color:#3D2220;background:#160C0B}
+.p-mute{color:#9BA192;border-color:#262A21;background:#0C0E0B}
+.p-info{color:#8EC5FF;border-color:#1F3247;background:#0A111B}
+.chk{color:#C6F115;font-weight:600}
+.dash{color:#4A4F43}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.rise{animation:rise .18s ease-out}}
+</style>
+</helmet>
+
+<div style="min-height: 100vh; background: #000000; color: #EDEFE8">
+
+<sc-if value="{{isSignin}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box">
+<form style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 20px" onSubmit="{{ submitSignin }}">
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 18px; font-weight: 600; letter-spacing: -0.01em">Frixel Labs</span>
+<span class="mono" style="font-size: 12px; color: #C6F115">admin</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Sign in</h1>
+<p style="margin: 0; color: #9BA192">Staff accounts only. Every sign-in is recorded in the audit log.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="si-email" style="font-size: 12px; color: #9BA192">Work email</label>
+<input id="si-email" class="input" type="email" placeholder="you@frixellabs.com" autoComplete="username">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="si-pass" style="font-size: 12px; color: #9BA192">Password</label>
+<input id="si-pass" class="input" type="password" placeholder="••••••••••••" autoComplete="current-password">
+</div>
+<button class="btn btn-primary" type="submit" style="height: 38px">Continue</button>
+<p class="mono" style="margin: 0; font-size: 11.5px; color: #6E7466">Prototype: any input continues. 5 failed attempts lock the account for 15 min.</p>
+</form>
+</div>
+</sc-if>
+
+<sc-if value="{{isMfa}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box">
+<form style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 20px" onSubmit="{{ submitMfa }}">
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 18px; font-weight: 600; letter-spacing: -0.01em">Frixel Labs</span>
+<span class="mono" style="font-size: 12px; color: #C6F115">admin</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Two-factor code</h1>
+<p style="margin: 0; color: #9BA192">Enter the 6-digit code from your authenticator app. Required for every staff account.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="mfa-code" style="font-size: 12px; color: #9BA192">Authentication code</label>
+<input id="mfa-code" class="input mono" inputMode="numeric" maxLength="6" placeholder="000000" value="{{ code }}" onChange="{{ setCode }}" style="height: 44px; font-size: 20px; letter-spacing: 0.4em; text-align: center">
+</div>
+<button class="btn btn-primary" type="submit" style="height: 38px" disabled="{{ codeIncomplete }}">Verify and sign in</button>
+<div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<button class="btn btn-ghost btn-sm" type="button" onClick="{{ fillDemoCode }}">Fill a sample code</button>
+<button class="btn btn-ghost btn-sm" type="button" onClick="{{ backToSignin }}">Use a different account</button>
+</div>
+</form>
+</div>
+</sc-if>
+
+<sc-if value="{{isConsole}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+
+<aside style="flex: 1 1 220px; background: #040503; border-right: 1px solid #1A1D17; padding: 16px 12px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: baseline; gap: 8px; padding: 4px 10px 0">
+<span style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em">Frixel Labs</span>
+<span class="mono" style="font-size: 11.5px; color: #C6F115">admin</span>
+</div>
+
+<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px">
+<button class="nav {{ nc.overview }}" type="button" onClick="{{ go.overview }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</button>
+</nav>
+
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6E7466; padding: 0 10px 6px">Academy</span>
+<button class="nav {{ nc.requests }}" type="button" onClick="{{ go.requests }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h5l1.5 3h5L16 13h5"></path><path d="M5 5h14l2 8v6H3v-6z"></path></svg>Access requests<sc-if value="{{ hasPending }}" hint-placeholder-val="{{ true }}"><span class="count">{{ pendingCount }}</span></sc-if></button>
+<button class="nav {{ nc.invites }}" type="button" onClick="{{ go.invites }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>Invites</button>
+<button class="nav {{ nc.learners }}" type="button" onClick="{{ go.learners }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 15c1.8.6 3 2.2 3.5 5"></path></svg>Learners</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6E7466; padding: 0 10px 6px">Company</span>
+<button class="nav {{ nc.leads }}" type="button" onClick="{{ go.leads }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M3 13h18"></path></svg>Leads</button>
+<button class="nav {{ nc.products }}" type="button" onClick="{{ go.products }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"></path><path d="M3 7.5 12 12l9-4.5"></path><path d="M12 12v9"></path></svg>Products</button>
+<button class="nav {{ nc.brand }}" type="button" onClick="{{ go.brand }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"></path><path d="M6 16 13.5 4.5l4 2.5L10 18.5 6 19z"></path></svg>Brand</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6E7466; padding: 0 10px 6px">Platform</span>
+<button class="nav {{ nc.team }}" type="button" onClick="{{ go.team }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 7.8 8 9 4.6-1.2 8-4.5 8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>Team &amp; access</button>
+<button class="nav {{ nc.audit }}" type="button" onClick="{{ go.audit }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"></path><circle cx="4" cy="6" r="1"></circle><circle cx="4" cy="12" r="1"></circle><circle cx="4" cy="18" r="1"></circle></svg>Audit log</button>
+</div>
+
+<div style="margin-top: auto; border-top: 1px solid #1A1D17; padding: 14px 10px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #151812; border: 1px solid #2C3027; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #C6F115">FN</span>
+<div style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-weight: 500">Fredrick Nyang'au</span>
+<span class="mono" style="font-size: 11px; color: #7F8577">owner · MFA verified</span>
+</div>
+</div>
+<button class="btn btn-ghost btn-sm" type="button" onClick="{{ signOut }}" style="justify-content: flex-start; padding: 0">Sign out</button>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 28px; border-bottom: 1px solid #1A1D17; background: #000000">
+<div class="mono" style="font-size: 12px; color: #7F8577; display: flex; gap: 6px; align-items: center"><span>admin</span><span class="dash">/</span><span style="color: #EDEFE8">{{ crumb }}</span></div>
+<div style="margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+<span class="pill p-info" title="Every row on these screens is example data">Prototype · sample data</span>
+<button class="btn btn-sm" type="button" onClick="{{ openPalette }}" style="color: #9BA192; min-width: 200px; justify-content: flex-start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Jump to…<span class="mono" style="margin-left: auto; font-size: 11px; color: #6E7466">⌘K</span></button>
+</div>
+</header>
+
+<div style="padding: 28px 28px 64px; display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 1240px; box-sizing: border-box">
+
+<!-- OVERVIEW -->
+<sc-if value="{{ v.overview }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Overview</h1>
+<p style="margin: 0; color: #9BA192">What needs a decision today. Queues, not vanity charts.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<button class="qcard" type="button" onClick="{{ go.requests }}">
+<span style="font-size: 12px; color: #9BA192">Access requests awaiting decision</span>
+<span class="mono" style="font-size: 30px; font-weight: 500; color: {{ pendingTone }}">{{ pendingCount }}</span>
+<span style="font-size: 12px; color: #7F8577">Oldest: {{ oldestPending }}</span>
+</button>
+<button class="qcard" type="button" onClick="{{ go.invites }}">
+<span style="font-size: 12px; color: #9BA192">Invites expiring within 24 h</span>
+<span class="mono" style="font-size: 30px; font-weight: 500">{{ expiringCount }}</span>
+<span style="font-size: 12px; color: #7F8577">Resend or let them lapse</span>
+</button>
+<button class="qcard" type="button" onClick="{{ go.invites }}">
+<span style="font-size: 12px; color: #9BA192">Failed invite emails</span>
+<span class="mono" style="font-size: 30px; font-weight: 500; color: {{ failedTone }}">{{ failedCount }}</span>
+<span style="font-size: 12px; color: #7F8577">Resend returned an error</span>
+</button>
+<button class="qcard" type="button" onClick="{{ go.leads }}">
+<span style="font-size: 12px; color: #9BA192">New consultation requests</span>
+<span class="mono" style="font-size: 30px; font-weight: 500; color: #4A4F43">—</span>
+<span style="font-size: 12px; color: #7F8577">Not connected yet</span>
+</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section style="flex: 3 1 420px; min-width: 0; border: 1px solid #1F221C; border-radius: 10px; background: #050604">
+<div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #1A1D17">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Pending access requests</h2>
+<button class="btn btn-ghost btn-sm" type="button" onClick="{{ go.requests }}" style="margin-left: auto">View all</button>
+</div>
+<sc-if value="{{ hasPending }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ pendingTop }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #14170F">
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 500">{{ r.name }}</span>
+<span style="font-size: 12px; color: #9BA192">{{ r.motivation }}</span>
+</div>
+<span class="mono" style="font-size: 11.5px; color: #7F8577">{{ r.submitted }}</span>
+<div style="display: flex; gap: 6px">
+<button class="btn btn-sm btn-primary" type="button" onClick="{{ r.approve }}">Approve</button>
+<button class="btn btn-sm btn-danger" type="button" onClick="{{ r.reject }}">Reject</button>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ noPending }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 20px 16px; color: #9BA192">Queue is clear. New requests from the Academy landing page show up here.</p>
+</sc-if>
+</section>
+
+<section style="flex: 2 1 320px; min-width: 0; border: 1px solid #1F221C; border-radius: 10px; background: #050604">
+<div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #1A1D17">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Recent activity</h2>
+<button class="btn btn-ghost btn-sm" type="button" onClick="{{ go.audit }}" style="margin-left: auto">Audit log</button>
+</div>
+<ol style="list-style: none; margin: 0; padding: 6px 0">
+<sc-for list="{{ recentAudit }}" as="a" hint-placeholder-count="5">
+<li style="display: flex; flex-direction: column; gap: 2px; padding: 8px 16px">
+<span class="mono" style="font-size: 12px; color: #EDEFE8">{{ a.action }}</span>
+<span style="font-size: 12px; color: #9BA192">{{ a.actor }} · {{ a.target }}</span>
+<span class="mono" style="font-size: 11px; color: #6E7466">{{ a.time }}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+</div>
+
+<section style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Products</h2>
+<sc-for list="{{ products }}" as="p" hint-placeholder-count="4">
+<span style="display: inline-flex; gap: 8px; align-items: center"><span>{{ p.name }}</span><span class="pill {{ p.pill }}">{{ p.status }}</span></span>
+</sc-for>
+<button class="btn btn-ghost btn-sm" type="button" onClick="{{ go.products }}" style="margin-left: auto">Registry</button>
+</section>
+</sc-if>
+
+<!-- ACCESS REQUESTS -->
+<sc-if value="{{ v.requests }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Access requests</h1>
+<p style="margin: 0; color: #9BA192">Prompt Engineering pilot. Approving creates a 72-hour invite; rejecting requires a reason.</p>
+</div>
+</div>
+<div role="tablist" aria-label="Filter by status" style="display: flex; gap: 4px; flex-wrap: wrap">
+<sc-for list="{{ reqTabs }}" as="t" hint-placeholder-count="4">
+<button class="tab {{ t.cls }}" type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}<span class="mono" style="font-size: 11px; color: #7F8577">{{ t.count }}</span></button>
+</sc-for>
+</div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; overflow-x: auto">
+<table>
+<thead><tr><th>Applicant</th><th>Why they want in</th><th>Submitted</th><th>Status</th><th style="text-align: right">Decision</th></tr></thead>
+<tbody>
+<sc-for list="{{ reqRows }}" as="r" hint-placeholder-count="4">
+<tr>
+<td><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{ r.name }}</span><span class="mono" style="font-size: 11.5px; color: #7F8577">{{ r.email }}</span></div></td>
+<td style="color: #C4C9BB; max-width: 340px">{{ r.motivation }}</td>
+<td class="mono" style="font-size: 12px; color: #9BA192; white-space: nowrap">{{ r.submitted }}</td>
+<td><span class="pill {{ r.pill }}">{{ r.statusLabel }}</span></td>
+<td style="text-align: right">
+<sc-if value="{{ r.isPending }}" hint-placeholder-val="{{ true }}">
+<div style="display: inline-flex; gap: 6px"><button class="btn btn-sm btn-primary" type="button" onClick="{{ r.approve }}">Approve</button><button class="btn btn-sm btn-danger" type="button" onClick="{{ r.reject }}">Reject</button></div>
+</sc-if>
+<sc-if value="{{ r.isDecided }}" hint-placeholder-val="{{ false }}">
+<div style="display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 12px; color: #9BA192">{{ r.decidedBy }}</span><span class="mono" style="font-size: 11px; color: #6E7466">{{ r.decidedAt }}</span><span style="font-size: 11.5px; color: #7F8577; max-width: 220px">{{ r.reason }}</span></div>
+</sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{ reqEmpty }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 24px 16px; color: #9BA192">No requests with this status.</p>
+</sc-if>
+</div>
+<p class="mono" style="margin: 0; font-size: 11.5px; color: #6E7466">If two admins approve the same request at once, the second gets "already decided" (row lock + pending-only update). Nobody gets two invites.</p>
+</sc-if>
+
+<!-- INVITES -->
+<sc-if value="{{ v.invites }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Invites</h1>
+<p style="margin: 0; color: #9BA192">Single-use links, valid 72 hours (ADR-0014). One open invite per email.</p>
+</div>
+<button class="btn btn-primary" type="button" onClick="{{ openInvite }}">New invite</button>
+</div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; overflow-x: auto">
+<table>
+<thead><tr><th>Email</th><th>Course</th><th>Invite</th><th>Email delivery</th><th>Expires</th><th>Invited by</th><th style="text-align: right">Actions</th></tr></thead>
+<tbody>
+<sc-for list="{{ inviteRows }}" as="i" hint-placeholder-count="4">
+<tr>
+<td class="mono" style="font-size: 12.5px">{{ i.email }}</td>
+<td style="color: #C4C9BB">Prompt Engineering</td>
+<td><span class="pill {{ i.pill }}">{{ i.statusLabel }}</span></td>
+<td><span class="pill {{ i.emailPill }}">{{ i.emailLabel }}</span></td>
+<td class="mono" style="font-size: 12px; white-space: nowrap; color: {{ i.expiresTone }}">{{ i.expires }}{{ i.soonNote }}</td>
+<td style="color: #9BA192">{{ i.invitedBy }}</td>
+<td style="text-align: right">
+<sc-if value="{{ i.canAct }}" hint-placeholder-val="{{ true }}">
+<div style="display: inline-flex; gap: 6px"><button class="btn btn-sm" type="button" onClick="{{ i.resend }}">Resend</button><button class="btn btn-sm btn-danger" type="button" onClick="{{ i.revoke }}">Revoke</button></div>
+</sc-if>
+<sc-if value="{{ i.noAct }}" hint-placeholder-val="{{ false }}"><span class="dash">—</span></sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<!-- LEARNERS -->
+<sc-if value="{{ v.learners }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Learners</h1>
+<p style="margin: 0; color: #9BA192">Accepted invites become learners. Suspending needs a reason and a fresh two-factor code.</p>
+</div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; overflow-x: auto">
+<table>
+<thead><tr><th>Learner</th><th>Course</th><th>Progress</th><th>Last active</th><th>Status</th><th style="text-align: right">Actions</th></tr></thead>
+<tbody>
+<sc-for list="{{ learnerRows }}" as="l" hint-placeholder-count="3">
+<tr>
+<td><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{ l.name }}</span><span class="mono" style="font-size: 11.5px; color: #7F8577">{{ l.email }}</span></div></td>
+<td style="color: #C4C9BB">Prompt Engineering</td>
+<td style="min-width: 160px"><div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 4px; border-radius: 2px; background: #1A1D17; overflow: hidden"><div style="height: 4px; background: #C6F115; width: {{ l.pctCss }}"></div></div><span class="mono" style="font-size: 11.5px; color: #9BA192; width: 34px; text-align: right">{{ l.pctCss }}</span></div></td>
+<td class="mono" style="font-size: 12px; color: #9BA192; white-space: nowrap">{{ l.lastActive }}</td>
+<td><span class="pill {{ l.pill }}">{{ l.statusLabel }}</span></td>
+<td style="text-align: right">
+<sc-if value="{{ l.isActive }}" hint-placeholder-val="{{ true }}"><button class="btn btn-sm btn-danger" type="button" onClick="{{ l.suspend }}">Suspend</button></sc-if>
+<sc-if value="{{ l.isSuspended }}" hint-placeholder-val="{{ false }}"><button class="btn btn-sm" type="button" onClick="{{ l.reinstate }}">Reinstate</button></sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<!-- LEADS -->
+<sc-if value="{{ v.leads }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Leads</h1>
+<p style="margin: 0; color: #9BA192">Consultation requests from frixellabs.com.</p>
+</div>
+<div style="border: 1px dashed #2C3027; border-radius: 10px; padding: 40px 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; max-width: 640px">
+<span class="pill p-mute">Not connected</span>
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Leads appear here once the contact form writes to the API</h2>
+<p style="margin: 0; color: #9BA192">Each request will land with status new, then move through contacted, qualified and closed. Until the form persists requests to PostgreSQL, there is nothing honest to show.</p>
+<p class="mono" style="margin: 0; font-size: 11.5px; color: #6E7466">Planned owner: consulting module · table consulting.consultation_requests</p>
+</div>
+</sc-if>
+
+<!-- PRODUCTS -->
+<sc-if value="{{ v.products }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Products</h1>
+<p style="margin: 0; color: #9BA192">What Frixel runs and where. Only live things get operational controls.</p>
+</div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; overflow-x: auto">
+<table>
+<thead><tr><th>Product</th><th>Stage</th><th>Address</th><th>Runs on</th><th>Health check</th></tr></thead>
+<tbody>
+<sc-for list="{{ products }}" as="p" hint-placeholder-count="4">
+<tr>
+<td><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{ p.name }}</span><span style="font-size: 12px; color: #7F8577">{{ p.note }}</span></div></td>
+<td><span class="pill {{ p.pill }}">{{ p.status }}</span></td>
+<td class="mono" style="font-size: 12px; color: #C4C9BB">{{ p.url }}</td>
+<td style="color: #9BA192">{{ p.host }}</td>
+<td class="mono" style="font-size: 12px; color: {{ p.healthTone }}">{{ p.health }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p class="mono" style="margin: 0; font-size: 11.5px; color: #6E7466">Registry source: apps/admin/lib/products.ts. Health values here are samples; v1 pings each GET /health on page load.</p>
+</sc-if>
+
+<!-- BRAND -->
+<sc-if value="{{ v.brand }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Brand</h1>
+<p style="margin: 0; color: #9BA192">Read-only reference. The Brand Identity Guidelines v2 in the repo are the source of truth.</p>
+</div>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Colour tokens</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px">
+<div style="border: 1px solid #1F221C; border-radius: 10px; overflow: hidden"><div style="height: 64px; background: #000000; border-bottom: 1px solid #1F221C"></div><div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Canvas</span><span class="mono" style="font-size: 11.5px; color: #9BA192">#000000</span></div></div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; overflow: hidden"><div style="height: 64px; background: #C6F115"></div><div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Accent</span><span class="mono" style="font-size: 11.5px; color: #9BA192">#C6F115</span></div></div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; overflow: hidden"><div style="height: 64px; background: #2C3027"></div><div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Charcoal border</span><span class="mono" style="font-size: 11.5px; color: #9BA192">#2C3027</span></div></div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; overflow: hidden"><div style="height: 64px; background: #EDEFE8"></div><div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Ink</span><span class="mono" style="font-size: 11.5px; color: #9BA192">#EDEFE8</span></div></div>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Typography</h2>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; padding: 16px; border-bottom: 1px solid #14170F"><span class="mono" style="font-size: 11.5px; color: #7F8577; width: 150px">Inter · UI and body</span><span style="font-size: 20px; font-weight: 600">We build production-ready backend systems.</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; padding: 16px; border-bottom: 1px solid #14170F"><span class="mono" style="font-size: 11.5px; color: #7F8577; width: 150px">JetBrains Mono · data</span><span class="mono" style="font-size: 15px">req_8c21f0 · 2026-11-08 09:41</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; padding: 16px"><span class="mono" style="font-size: 11.5px; color: #7F8577; width: 150px">Instrument Serif</span><span style="font-size: 15px; color: #9BA192">Display accent on the marketing site only, not in the admin.</span></div>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Voice</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+<div style="border: 1px solid #1E3A28; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px"><span class="pill p-good">Write</span><span>We build…</span><span>Production-ready backend systems</span><span>Pilot, planned, live: say which</span></div>
+<div style="border: 1px solid #3D2220; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px"><span class="pill p-bad">Avoid</span><span>We are revolutionizing…</span><span>Next-generation transformative ecosystems</span><span>Customers, numbers or partners we don't have</span></div>
+</div>
+</section>
+</sc-if>
+
+<!-- TEAM -->
+<sc-if value="{{ v.team }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Team &amp; access</h1>
+<p style="margin: 0; color: #9BA192">Staff accounts, roles and live sessions. Role changes need a fresh two-factor code.</p>
+</div>
+<button class="btn" type="button" disabled="{{ true }}" title="Staff invites ship in slice 3">Invite staff</button>
+</div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; overflow-x: auto">
+<table>
+<thead><tr><th>Person</th><th>Role</th><th>Two-factor</th><th>Sessions</th><th>Last active</th></tr></thead>
+<tbody>
+<tr>
+<td><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Fredrick Nyang'au</span><span style="font-size: 12px; color: #7F8577">Founder</span></div></td>
+<td class="mono" style="font-size: 12.5px">owner</td>
+<td><span class="pill p-good">Enrolled</span></td>
+<td class="mono" style="font-size: 12.5px">1</td>
+<td class="mono" style="font-size: 12px; color: #9BA192">now</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Roles and permissions</h2>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; overflow-x: auto">
+<table>
+<thead><tr><th>Permission</th><th style="text-align: center">owner</th><th style="text-align: center">admin</th><th style="text-align: center">academy_manager</th><th style="text-align: center">viewer</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="font-size: 12px">academy.*:read</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td></tr>
+<tr><td class="mono" style="font-size: 12px">academy.requests:write</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="dash">—</td></tr>
+<tr><td class="mono" style="font-size: 12px">academy.invites:write</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="dash">—</td></tr>
+<tr><td class="mono" style="font-size: 12px">academy.learners:write</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="dash">—</td></tr>
+<tr><td class="mono" style="font-size: 12px">platform.audit:read</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="dash">—</td><td style="text-align: center" class="chk">✓</td></tr>
+<tr><td class="mono" style="font-size: 12px">identity.sessions:revoke</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="dash">—</td><td style="text-align: center" class="dash">—</td></tr>
+<tr><td class="mono" style="font-size: 12px">identity.roles:write</td><td style="text-align: center" class="chk">✓</td><td style="text-align: center" class="dash">—</td><td style="text-align: center" class="dash">—</td><td style="text-align: center" class="dash">—</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Your active sessions</h2>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 260px">
+<span style="font-weight: 500">This browser <span class="pill p-good" style="margin-left: 6px">Current</span></span>
+<span class="mono" style="font-size: 11.5px; color: #7F8577">MFA verified {{ sessionStart }} · idle timeout 30 min · hard limit 12 h</span>
+</div>
+<button class="btn btn-sm" type="button" disabled="{{ true }}" title="Sign out to end the current session">Revoke</button>
+</div>
+</section>
+</sc-if>
+
+<!-- AUDIT -->
+<sc-if value="{{ v.audit }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Audit log</h1>
+<p style="margin: 0; color: #9BA192">Append-only. Every admin change writes a row in the same transaction as the change.</p>
+</div>
+<div style="flex: 0 1 280px; display: flex; flex-direction: column; gap: 4px">
+<label for="audit-filter" style="font-size: 12px; color: #9BA192">Filter by action, actor or target</label>
+<input id="audit-filter" class="input mono" placeholder="academy.invite" value="{{ auditQuery }}" onChange="{{ setAuditQuery }}">
+</div>
+</div>
+<div style="border: 1px solid #1F221C; border-radius: 10px; background: #050604; overflow-x: auto">
+<table>
+<thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Reason</th><th>Request ID</th></tr></thead>
+<tbody>
+<sc-for list="{{ auditRows }}" as="a" hint-placeholder-count="5">
+<tr>
+<td class="mono" style="font-size: 12px; color: #9BA192; white-space: nowrap">{{ a.time }}</td>
+<td>{{ a.actor }}</td>
+<td class="mono" style="font-size: 12px; color: #EDEFE8; white-space: nowrap">{{ a.action }}</td>
+<td class="mono" style="font-size: 12px; color: #C4C9BB">{{ a.target }}</td>
+<td style="color: #9BA192; max-width: 260px">{{ a.reason }}</td>
+<td class="mono" style="font-size: 11.5px; color: #7F8577">{{ a.req }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{ auditEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 24px 16px; color: #9BA192">No events match that filter.</p></sc-if>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+<span class="mono" style="font-size: 11.5px; color: #6E7466">Newest first · keyset paging on (created_at, id) · 50 per page</span>
+<button class="btn btn-sm" type="button" disabled="{{ true }}" style="margin-left: auto">Older events</button>
+</div>
+</sc-if>
+
+</div>
+</main>
+</div>
+
+<!-- DIALOG -->
+<sc-if value="{{ dlg.open }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 40">
+<form class="rise" role="dialog" aria-modal="true" aria-labelledby="dlg-title" onSubmit="{{ confirmDialog }}" style="width: 100%; max-width: 460px; background: #0A0B09; border: 1px solid #2C3027; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="dlg-title" style="margin: 0; font-size: 16px; font-weight: 600">{{ dlg.title }}</h2>
+<p style="margin: 0; color: #9BA192">{{ dlg.body }}</p>
+</div>
+<sc-if value="{{ dlg.isInvite }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="inv-email" style="font-size: 12px; color: #9BA192">Learner email</label>
+<input id="inv-email" class="input mono" type="email" placeholder="name@example.com" value="{{ inviteEmail }}" onChange="{{ setInviteEmail }}">
+<span style="font-size: 12px; color: #9BA192">Course: Prompt Engineering (pilot) · expires in 72 hours</span>
+</div>
+</sc-if>
+<sc-if value="{{ dlg.needsReason }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dlg-reason" style="font-size: 12px; color: #9BA192">Reason (saved to the audit log)</label>
+<textarea id="dlg-reason" class="input" style="height: 84px; padding: 8px 10px; resize: vertical" value="{{ reason }}" onChange="{{ setReason }}"></textarea>
+</div>
+</sc-if>
+<sc-if value="{{ dlg.needsStepUp }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dlg-totp" style="font-size: 12px; color: #9BA192">Two-factor code (step-up for this action)</label>
+<input id="dlg-totp" class="input mono" inputMode="numeric" maxLength="6" placeholder="000000" value="{{ stepCode }}" onChange="{{ setStepCode }}" style="letter-spacing: 0.3em">
+</div>
+</sc-if>
+<sc-if value="{{ dlg.hasError }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; font-size: 12.5px; color: #FF9A90">{{ dlg.error }}</p>
+</sc-if>
+<div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap">
+<button class="btn" type="button" onClick="{{ closeDialog }}">Cancel</button>
+<button class="btn {{ dlg.confirmCls }}" type="submit" disabled="{{ dlg.disabled }}">{{ dlg.confirm }}</button>
+</div>
+</form>
+</div>
+</sc-if>
+
+<!-- COMMAND PALETTE -->
+<sc-if value="{{ palette }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: flex; align-items: flex-start; justify-content: center; padding: 96px 16px 16px; z-index: 40" onClick="{{ closePaletteBackdrop }}">
+<div class="rise" role="dialog" aria-modal="true" aria-label="Jump to" style="width: 100%; max-width: 520px; background: #0A0B09; border: 1px solid #2C3027; border-radius: 12px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #1F221C">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #7F8577"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<label for="pal-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search screens</label>
+<input id="pal-q" autoFocus="{{ true }}" placeholder="Go to a screen…" value="{{ palQuery }}" onChange="{{ setPalQuery }}" style="flex: 1; height: 46px; background: transparent; border: 0; color: #EDEFE8; font: inherit; font-size: 14px; outline: none">
+<button class="btn btn-ghost btn-sm" type="button" onClick="{{ closePalette }}">Esc</button>
+</div>
+<div style="display: flex; flex-direction: column; padding: 6px">
+<sc-for list="{{ palItems }}" as="p" hint-placeholder-count="6">
+<button class="nav" type="button" onClick="{{ p.pick }}" style="height: 36px"><span>{{ p.label }}</span><span class="mono" style="margin-left: auto; font-size: 11px; color: #6E7466">{{ p.group }}</span></button>
+</sc-for>
+<sc-if value="{{ palEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 10px; color: #9BA192">No screen matches.</p></sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<!-- TOAST -->
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div class="rise" role="status" style="position: fixed; right: 20px; bottom: 20px; z-index: 50; max-width: 360px; background: #111310; border: 1px solid #2C3027; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 500">{{ toast.text }}</span>
+<span class="mono" style="font-size: 11px; color: #7F8577">{{ toast.req }}</span>
+</div>
+</sc-if>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startScreen":{"editor":"enum","options":["console","signin","mfa"],"default":"console"},"startView":{"editor":"enum","options":["overview","requests","invites","learners","leads","products","brand","team","audit"],"default":"overview"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  state = {
+    screen: null,
+    view: null,
+    code: '',
+    reqFilter: 'pending',
+    auditQuery: '',
+    palette: false,
+    palQuery: '',
+    dialog: null,
+    reason: '',
+    stepCode: '',
+    inviteEmail: '',
+    dlgError: '',
+    toast: null,
+    sessionStart: '',
+    seq: 41,
+    requests: [
+      { id: 'r1', name: 'Achieng Otieno', email: 'achieng.otieno@example.com', motivation: 'Backend developer at a SACCO; wants to draft member-support replies with LLMs', submitted: '2026-11-07 18:42', status: 'pending' },
+      { id: 'r2', name: 'Brian Kiprotich', email: 'brian.kiprotich@example.com', motivation: 'Final-year IT student building a farm-records assistant', submitted: '2026-11-07 09:15', status: 'pending' },
+      { id: 'r3', name: 'Wanjiru Mwangi', email: 'wanjiru.mwangi@example.com', motivation: 'Product manager at an agritech startup; writes specs with AI tools', submitted: '2026-11-06 21:03', status: 'pending' },
+      { id: 'r4', name: 'Hassan Omar', email: 'hassan.omar@example.com', motivation: 'QA engineer moving into AI tooling', submitted: '2026-11-05 11:20', status: 'approved', decidedBy: 'Fredrick N.', decidedAt: '2026-11-06 08:10', reason: '' },
+      { id: 'r5', name: 'Test User', email: 'test@example.com', motivation: 'asdf', submitted: '2026-11-05 10:02', status: 'rejected', decidedBy: 'Fredrick N.', decidedAt: '2026-11-05 10:30', reason: 'Test submission, not a real applicant' }
+    ],
+    invites: [
+      { id: 'i2', email: 'grace.njeri@example.com', status: 'pending', emailStatus: 'sent', expires: '2026-11-09', invitedBy: 'Fredrick N.' },
+      { id: 'i3', email: 'kevin.mutua@example.com', status: 'pending', emailStatus: 'failed', expires: '2026-11-14', invitedBy: 'Fredrick N.' },
+      { id: 'i1', email: 'hassan.omar@example.com', status: 'accepted', emailStatus: 'sent', expires: '2026-11-13', invitedBy: 'Fredrick N.' },
+      { id: 'i4', email: 'peter.ouma@example.com', status: 'expired', emailStatus: 'sent', expires: '2026-11-01', invitedBy: 'Fredrick N.' }
+    ],
+    learners: [
+      { id: 'l1', name: 'Hassan Omar', email: 'hassan.omar@example.com', pct: 25, lastActive: '2026-11-07 20:14', status: 'active' },
+      { id: 'l2', name: 'Daniel Kamau', email: 'daniel.kamau@example.com', pct: 60, lastActive: '2026-11-08 07:52', status: 'active' },
+      { id: 'l3', name: 'Faith Chebet', email: 'faith.chebet@example.com', pct: 8, lastActive: '2026-11-03 16:30', status: 'active' }
+    ],
+    audit: [
+      { time: '2026-11-07 19:02', actor: 'Fredrick N.', action: 'academy.invite.created', target: 'grace.njeri@example.com', reason: '—', req: 'req_01hf3k' },
+      { time: '2026-11-07 18:55', actor: 'system', action: 'academy.invite.email_failed', target: 'kevin.mutua@example.com', reason: 'Resend returned an error', req: 'req_01hf2x' },
+      { time: '2026-11-06 08:10', actor: 'Fredrick N.', action: 'academy.request.approved', target: 'Hassan Omar', reason: '—', req: 'req_01he9a' },
+      { time: '2026-11-05 10:30', actor: 'Fredrick N.', action: 'academy.request.rejected', target: 'Test User', reason: 'Test submission, not a real applicant', req: 'req_01he4m' },
+      { time: '2026-11-05 09:58', actor: 'Fredrick N.', action: 'identity.session.created', target: 'Fredrick N.', reason: '—', req: 'req_01he4c' }
+    ]
+  };
+
+  pad(n) { return String(n).padStart(2, '0'); }
+  stamp() { const d = new Date(); return d.getFullYear() + '-' + this.pad(d.getMonth() + 1) + '-' + this.pad(d.getDate()) + ' ' + this.pad(d.getHours()) + ':' + this.pad(d.getMinutes()); }
+  dayPlus(n) { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + this.pad(d.getMonth() + 1) + '-' + this.pad(d.getDate()); }
+
+  nextReq(seq) { return 'req_01hg' + seq.toString(36).padStart(2, '0'); }
+
+  withAudit(s, entries) {
+    let seq = s.seq;
+    const rows = entries.map((e) => { seq += 1; return { time: this.stamp(), actor: e.actor || 'Fredrick N.', action: e.action, target: e.target, reason: e.reason || '—', req: this.nextReq(seq) }; });
+    return { audit: rows.reverse().concat(s.audit), seq: seq, lastReq: this.nextReq(seq) };
+  }
+
+  flash(text, req) {
+    this.setState({ toast: { text: text, req: 'request ' + req } });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: null }), 3200);
+  }
+
+  componentWillUnmount() { clearTimeout(this._t); }
+
+  submitSignin = (e) => { e.preventDefault(); this.setState({ screen: 'mfa', code: '' }); };
+  setCode = (e) => { this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }); };
+  fillDemoCode = () => this.setState({ code: '482913' });
+  backToSignin = () => this.setState({ screen: 'signin' });
+  submitMfa = (e) => {
+    e.preventDefault();
+    if (this.state.code.length !== 6) return;
+    this.setState((s) => {
+      const a = this.withAudit(s, [{ action: 'identity.session.created', target: 'Fredrick N.' }, { action: 'identity.mfa.verified', target: 'Fredrick N.' }]);
+      return { screen: 'console', view: 'overview', sessionStart: this.stamp(), audit: a.audit, seq: a.seq };
+    });
+  };
+  signOut = () => this.setState((s) => { const a = this.withAudit(s, [{ action: 'identity.session.revoked', target: 'Fredrick N.', reason: 'Signed out' }]); return { screen: 'signin', code: '', audit: a.audit, seq: a.seq }; });
+
+  goTo(view) { this.setState({ view: view, palette: false, palQuery: '' }); }
+
+  approve(id) {
+    const r = this.state.requests.find((x) => x.id === id);
+    if (!r || r.status !== 'pending') { this.flash('Already decided by someone else', 'HTTP 409'); return; }
+    let last = '';
+    this.setState((s) => {
+      const now = this.stamp();
+      const requests = s.requests.map((x) => x.id === id ? Object.assign({}, x, { status: 'approved', decidedBy: 'Fredrick N.', decidedAt: now, reason: '' }) : x);
+      const invites = [{ id: 'i' + Date.now(), email: r.email, status: 'pending', emailStatus: 'sent', expires: this.dayPlus(3), invitedBy: 'Fredrick N.' }].concat(s.invites);
+      const a = this.withAudit(s, [{ action: 'academy.request.approved', target: r.name }, { action: 'academy.invite.created', target: r.email }]);
+      last = a.lastReq;
+      return { requests: requests, invites: invites, audit: a.audit, seq: a.seq };
+    }, () => this.flash('Approved ' + r.name + '. Invite sent.', last));
+  }
+
+  openDialog(kind, id) { this.setState({ dialog: { kind: kind, id: id }, reason: '', stepCode: '', inviteEmail: '', dlgError: '' }); }
+  openInvite = () => this.openDialog('invite', null);
+  closeDialog = () => this.setState({ dialog: null });
+  setReason = (e) => this.setState({ reason: e.target.value });
+  setStepCode = (e) => this.setState({ stepCode: e.target.value.replace(/\D/g, '').slice(0, 6) });
+  setInviteEmail = (e) => this.setState({ inviteEmail: e.target.value, dlgError: '' });
+
+  confirmDialog = (e) => {
+    e.preventDefault();
+    const d = this.state.dialog;
+    if (!d) return;
+    const reason = this.state.reason.trim();
+    let msg = '';
+    let last = '';
+    if (d.kind === 'invite') {
+      const email = this.state.inviteEmail.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.setState({ dlgError: 'Enter a valid email address.' }); return; }
+      if (this.state.invites.some((x) => x.email === email && x.status === 'pending')) { this.setState({ dlgError: 'This email already has a pending invite. Resend or revoke that one instead.' }); return; }
+      this.setState((s) => {
+        const a = this.withAudit(s, [{ action: 'academy.invite.created', target: email }]);
+        last = a.lastReq;
+        return { invites: [{ id: 'i' + Date.now(), email: email, status: 'pending', emailStatus: 'sent', expires: this.dayPlus(3), invitedBy: 'Fredrick N.' }].concat(s.invites), audit: a.audit, seq: a.seq, dialog: null };
+      }, () => this.flash('Invite sent to ' + email + '.', last));
+      return;
+    }
+    if (!reason) return;
+    if (d.kind === 'reject') {
+      const r = this.state.requests.find((x) => x.id === d.id);
+      this.setState((s) => {
+        const a = this.withAudit(s, [{ action: 'academy.request.rejected', target: r.name, reason: reason }]);
+        last = a.lastReq;
+        return { requests: s.requests.map((x) => x.id === d.id ? Object.assign({}, x, { status: 'rejected', decidedBy: 'Fredrick N.', decidedAt: this.stamp(), reason: reason }) : x), audit: a.audit, seq: a.seq, dialog: null };
+      }, () => this.flash('Rejected ' + r.name + '.', last));
+    } else if (d.kind === 'revoke') {
+      const i = this.state.invites.find((x) => x.id === d.id);
+      this.setState((s) => {
+        const a = this.withAudit(s, [{ action: 'academy.invite.revoked', target: i.email, reason: reason }]);
+        last = a.lastReq;
+        return { invites: s.invites.map((x) => x.id === d.id ? Object.assign({}, x, { status: 'revoked' }) : x), audit: a.audit, seq: a.seq, dialog: null };
+      }, () => this.flash('Invite revoked. The link no longer works.', last));
+    } else if (d.kind === 'suspend') {
+      if (this.state.stepCode.length !== 6) return;
+      const l = this.state.learners.find((x) => x.id === d.id);
+      this.setState((s) => {
+        const a = this.withAudit(s, [{ action: 'identity.mfa.step_up', target: 'Fredrick N.' }, { action: 'academy.learner.suspended', target: l.email, reason: reason }]);
+        last = a.lastReq;
+        return { learners: s.learners.map((x) => x.id === d.id ? Object.assign({}, x, { status: 'suspended' }) : x), audit: a.audit, seq: a.seq, dialog: null };
+      }, () => this.flash(l.name + ' suspended. Their sessions were ended.', last));
+    }
+  };
+
+  resend(id) {
+    const i = this.state.invites.find((x) => x.id === id);
+    let last = '';
+    this.setState((s) => {
+      const a = this.withAudit(s, [{ action: 'academy.invite.resent', target: i.email }]);
+      last = a.lastReq;
+      return { invites: s.invites.map((x) => x.id === id ? Object.assign({}, x, { emailStatus: 'sent' }) : x), audit: a.audit, seq: a.seq };
+    }, () => this.flash('Invite email resent to ' + i.email + '.', last));
+  }
+
+  reinstate(id) {
+    const l = this.state.learners.find((x) => x.id === id);
+    let last = '';
+    this.setState((s) => {
+      const a = this.withAudit(s, [{ action: 'academy.learner.reinstated', target: l.email }]);
+      last = a.lastReq;
+      return { learners: s.learners.map((x) => x.id === id ? Object.assign({}, x, { status: 'active' }) : x), audit: a.audit, seq: a.seq };
+    }, () => this.flash(l.name + ' reinstated.', last));
+  }
+
+  openPalette = () => this.setState({ palette: true, palQuery: '' });
+  closePalette = () => this.setState({ palette: false });
+  closePaletteBackdrop = (e) => { if (e.target === e.currentTarget) this.setState({ palette: false }); };
+  setPalQuery = (e) => this.setState({ palQuery: e.target.value });
+  setAuditQuery = (e) => this.setState({ auditQuery: e.target.value });
+
+  renderVals() {
+    const s = this.state;
+    const p0 = this.props || {};
+    const screen = s.screen || p0.startScreen || 'console';
+    const view = s.view || p0.startView || 'overview';
+    const views =['overview', 'requests', 'invites', 'learners', 'leads', 'products', 'brand', 'team', 'audit'];
+    const labels = { overview: 'overview', requests: 'academy / access-requests', invites: 'academy / invites', learners: 'academy / learners', leads: 'leads', products: 'products', brand: 'brand', team: 'team', audit: 'audit' };
+    const v = {}, nc = {}, go = {};
+    views.forEach((k) => { v[k] = view === k; nc[k] = view === k ? 'nav-on' : ''; go[k] = () => this.goTo(k); });
+
+    const reqPill = { pending: 'p-warn', approved: 'p-good', rejected: 'p-bad' };
+    const reqLabel = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+    const mapReq = (r) => ({
+      name: r.name, email: r.email, motivation: r.motivation, submitted: r.submitted,
+      pill: reqPill[r.status], statusLabel: reqLabel[r.status],
+      isPending: r.status === 'pending', isDecided: r.status !== 'pending',
+      decidedBy: r.decidedBy || '', decidedAt: r.decidedAt || '', reason: r.reason || '',
+      approve: () => this.approve(r.id), reject: () => this.openDialog('reject', r.id)
+    });
+    const pending = s.requests.filter((r) => r.status === 'pending');
+    const filtered = s.reqFilter === 'all' ? s.requests : s.requests.filter((r) => r.status === s.reqFilter);
+    const tabDefs = [['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All']];
+    const reqTabs = tabDefs.map((t) => ({
+      label: t[1], on: s.reqFilter === t[0] ? 'true' : 'false', cls: s.reqFilter === t[0] ? 'tab-on' : '',
+      count: t[0] === 'all' ? s.requests.length : s.requests.filter((r) => r.status === t[0]).length,
+      pick: () => this.setState({ reqFilter: t[0] })
+    }));
+
+    const invPill = { pending: 'p-warn', accepted: 'p-good', revoked: 'p-bad', expired: 'p-mute' };
+    const invLabel = { pending: 'Pending', accepted: 'Accepted', revoked: 'Revoked', expired: 'Expired' };
+    const isSoon = (i) => i.status === 'pending' && i.expires <= '2026-11-10';
+    const inviteRows = s.invites.map((i) => ({
+      email: i.email, invitedBy: i.invitedBy, expires: i.expires,
+      pill: invPill[i.status], statusLabel: invLabel[i.status],
+      emailPill: i.emailStatus === 'failed' ? 'p-bad' : 'p-good', emailLabel: i.emailStatus === 'failed' ? 'Failed' : 'Delivered to Resend',
+      soonNote: isSoon(i) ? '  · within 24 h' : '', expiresTone: isSoon(i) ? '#F5C451' : '#9BA192',
+      canAct: i.status === 'pending', noAct: i.status !== 'pending',
+      resend: () => this.resend(i.id), revoke: () => this.openDialog('revoke', i.id)
+    }));
+    const expiringCount = s.invites.filter(isSoon).length;
+    const failedCount = s.invites.filter((i) => i.status === 'pending' && i.emailStatus === 'failed').length;
+
+    const learnerRows = s.learners.map((l) => ({
+      name: l.name, email: l.email, lastActive: l.lastActive, pctCss: l.pct + '%',
+      pill: l.status === 'active' ? 'p-good' : 'p-bad', statusLabel: l.status === 'active' ? 'Active' : 'Suspended',
+      isActive: l.status === 'active', isSuspended: l.status !== 'active',
+      suspend: () => this.openDialog('suspend', l.id), reinstate: () => this.reinstate(l.id)
+    }));
+
+    const products = [
+      { name: 'Frixel Labs website', note: 'Public site, Next.js', status: 'Live', pill: 'p-good', url: 'frixellabs.vercel.app', host: 'Vercel', health: 'sample · 200 OK', healthTone: '#7EE2A0' },
+      { name: 'Frixel Academy', note: 'Prompt Engineering pilot, free', status: 'Pilot', pill: 'p-info', url: 'frixellabs.vercel.app/academy', host: 'Vercel', health: 'sample · 200 OK', healthTone: '#7EE2A0' },
+      { name: 'Platform API', note: 'NestJS + Prisma, Neon PostgreSQL', status: 'Live', pill: 'p-good', url: 'frixel-api.onrender.com', host: 'Render', health: 'sample · 200 OK', healthTone: '#7EE2A0' },
+      { name: 'Frixel Connect', note: 'ISP billing; not integrated with this admin', status: 'Planned', pill: 'p-mute', url: '—', host: '—', health: 'not monitored', healthTone: '#6E7466' }
+    ];
+
+    const q = s.auditQuery.trim().toLowerCase();
+    const auditRows = q ? s.audit.filter((a) => (a.action + ' ' + a.actor + ' ' + a.target).toLowerCase().indexOf(q) !== -1) : s.audit;
+
+    const palAll = [
+      ['Overview', 'overview', 'console'], ['Access requests', 'requests', 'academy'], ['Invites', 'invites', 'academy'], ['Learners', 'learners', 'academy'],
+      ['Leads', 'leads', 'company'], ['Products', 'products', 'company'], ['Brand', 'brand', 'company'], ['Team & access', 'team', 'platform'], ['Audit log', 'audit', 'platform']
+    ];
+    const pq = s.palQuery.trim().toLowerCase();
+    const palItems = palAll.filter((p) => !pq || p[0].toLowerCase().indexOf(pq) !== -1).map((p) => ({ label: p[0], group: p[2], pick: () => this.goTo(p[1]) }));
+
+    const d = s.dialog;
+    let dlg = { open: false, title: '', body: '', confirm: '', confirmCls: '', isInvite: false, needsReason: false, needsStepUp: false, disabled: true, hasError: false, error: '' };
+    if (d) {
+      const hasReason = s.reason.trim().length > 0;
+      if (d.kind === 'reject') {
+        const r = s.requests.find((x) => x.id === d.id);
+        dlg = Object.assign(dlg, { open: true, title: 'Reject ' + r.name + '?', body: r.email + ' will get an email saying the pilot is full or not a fit. You can approve a new request later.', confirm: 'Reject request', confirmCls: 'btn-danger', needsReason: true, disabled: !hasReason });
+      } else if (d.kind === 'revoke') {
+        const i = s.invites.find((x) => x.id === d.id);
+        dlg = Object.assign(dlg, { open: true, title: 'Revoke invite?', body: 'The link sent to ' + i.email + ' stops working immediately.', confirm: 'Revoke invite', confirmCls: 'btn-danger', needsReason: true, disabled: !hasReason });
+      } else if (d.kind === 'suspend') {
+        const l = s.learners.find((x) => x.id === d.id);
+        dlg = Object.assign(dlg, { open: true, title: 'Suspend ' + l.name + '?', body: 'They are signed out everywhere and lose course access until reinstated. Progress is kept.', confirm: 'Suspend learner', confirmCls: 'btn-danger', needsReason: true, needsStepUp: true, disabled: !hasReason || s.stepCode.length !== 6 });
+      } else if (d.kind === 'invite') {
+        dlg = Object.assign(dlg, { open: true, title: 'New invite', body: 'Sends a single-use sign-up link through Resend.', confirm: 'Send invite', confirmCls: 'btn-primary', isInvite: true, disabled: s.inviteEmail.trim().length === 0 });
+      }
+      dlg.hasError = !!s.dlgError;
+      dlg.error = s.dlgError;
+    }
+
+    return {
+      isSignin: screen === 'signin', isMfa: screen === 'mfa', isConsole: screen === 'console',
+      code: s.code, codeIncomplete: s.code.length !== 6,
+      submitSignin: this.submitSignin, setCode: this.setCode, fillDemoCode: this.fillDemoCode, backToSignin: this.backToSignin, submitMfa: this.submitMfa, signOut: this.signOut,
+      v: v, nc: nc, go: go, crumb: labels[view],
+      pendingCount: pending.length, hasPending: pending.length > 0, noPending: pending.length === 0,
+      pendingTone: pending.length > 0 ? '#F5C451' : '#EDEFE8',
+      oldestPending: pending.length ? pending[pending.length - 1].submitted : 'none',
+      pendingTop: pending.slice(0, 3).map(mapReq),
+      reqTabs: reqTabs, reqRows: filtered.map(mapReq), reqEmpty: filtered.length === 0,
+      inviteRows: inviteRows, expiringCount: expiringCount, failedCount: failedCount, failedTone: failedCount > 0 ? '#FF9A90' : '#EDEFE8',
+      openInvite: this.openInvite,
+      learnerRows: learnerRows,
+      products: products,
+      recentAudit: s.audit.slice(0, 5),
+      auditRows: auditRows, auditEmpty: auditRows.length === 0, auditQuery: s.auditQuery, setAuditQuery: this.setAuditQuery,
+      sessionStart: s.sessionStart || 'this session',
+      dlg: dlg, reason: s.reason, setReason: this.setReason, stepCode: s.stepCode, setStepCode: this.setStepCode,
+      inviteEmail: s.inviteEmail, setInviteEmail: this.setInviteEmail, confirmDialog: this.confirmDialog, closeDialog: this.closeDialog,
+      palette: s.palette, palQuery: s.palQuery, setPalQuery: this.setPalQuery, palItems: palItems, palEmpty: palItems.length === 0,
+      openPalette: this.openPalette, closePalette: this.closePalette, closePaletteBackdrop: this.closePaletteBackdrop,
+      hasToast: !!s.toast, toast: s.toast || { text: '', req: '' }
+    };
+  }
+}
+</script>
+</body>
+</html>
