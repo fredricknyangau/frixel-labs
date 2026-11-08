@@ -342,6 +342,19 @@ node dist/cli/index.js issue-staff-enrolment --email you@example.com
 
 Give the printed 43-character code to that person over a channel you trust; they enter it on the "Set up your authenticator" screen with their password.
 
-### Verification status of this branch (written when pushed as work in progress)
+### Checks run for the decisions branch (local throwaway Postgres; no production access)
 
-Targeted API e2e for the enrolment code and the foundation suite passed (31 tests). **The full browser suite, the full API e2e suite and the other checks had not finished when this was pushed.** No PR is open for this branch until they do.
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | 116 passed |
+| `npm -w @frixel/api run test:e2e` | **221 passed** (was 213; +8 for the enrolment code), incl. migration drift check |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe) | **15 passed, three consecutive full runs** |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+Defect found on the way: the first browser runs failed deterministically because the browser logs the deliberate wrong-enrolment-code 403 as a console error and the test only ignored 401s. The app was right; the test filter now ignores expected 401/403 refusals (CSP violations and page errors still fail).
+
+Not verified: the interim production hosts (`frixellabs.vercel.app`, `frixel-api.onrender.com`) are unreachable from this sandbox, so the product health pings against them are untested; the migration's backfill ran only against local dev data; Neon, https cookies, other browsers, real screen readers.
+
+Operational note: the local Postgres and servers stop when the sandbox worker restarts; nothing in the repository depends on them.
