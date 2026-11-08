@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, PASSWORD } from "./support/accounts";
+import { createAccount, issueEnrolmentCode, PASSWORD } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { totp } from "./support/totp";
 
@@ -67,6 +67,7 @@ test.describe("admin shell", () => {
   test("staff: enrol an authenticator, reach the console, sign out, sign back in with a code", async ({ page }) => {
     const problems = watchConsole(page);
     const { email } = await createAccount("admin");
+    const enrolmentCode = issueEnrolmentCode(email);
 
     // 1. Password step, then forced to enrol (no authenticator yet).
     await signIn(page, email);
@@ -74,6 +75,11 @@ test.describe("admin shell", () => {
     await expect(page.getByRole("heading", { name: "Set up your authenticator" })).toBeVisible();
     await expectNoAxeViolations(page);
     await page.getByLabel("Password").fill(PASSWORD);
+    // A wrong enrolment code is refused: the password alone is not enough.
+    await page.getByLabel("Enrolment code").fill("A".repeat(43));
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(appAlert(page)).toContainText(/enrolment code is not valid/i);
+    await page.getByLabel("Enrolment code").fill(enrolmentCode);
     await page.getByRole("button", { name: "Continue" }).click();
 
     // 2. Secret shown; prove a code (previous step: the next sign-in will use the current one).

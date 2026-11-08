@@ -54,7 +54,7 @@ export function LearnerActions({
               <option value="instructor">instructor</option>
               <option value="admin">admin</option>
             </Select>
-            <p className="text-sm text-text-secondary">They will be asked to set up an authenticator app at next sign-in, and staff sessions are short (30 minutes idle).</p>
+            <p className="text-sm text-text-secondary">They must set up an authenticator app at next sign-in, which needs a one-time enrolment code from the operator CLI (issue-staff-enrolment). Staff sessions are short (30 minutes idle).</p>
           </ReasonForm>
         ) : null}
       </Modal>

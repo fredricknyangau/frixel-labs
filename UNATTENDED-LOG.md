@@ -308,3 +308,40 @@ Nothing was merged, nothing pushed to `main`, no production or Neon access, no `
 7. Staff onboarding: "grant a role to an existing account" (built) or staff invites?
 8. D35: confirm product stages, especially whether the company site is `live`.
 9. Is manual setup-key entry acceptable for the first staff accounts, or do you want a QR code (needs a library decision)?
+
+
+# DECISIONS BY FRED (2026-11-08) AND HOW THEY WERE APPLIED (branch `feat/admin-decisions`, stacked on `feat/admin-slice-4`)
+
+These replace the unattended defaults above where they differ.
+
+| # | Fred's decision | Applied |
+|---|---|---|
+| 1 | Keep `apps/admin` | ADR-0018 set to **Accepted** |
+| 2 | Record how access was given: add `admin_grant` and `invite_grant` | Migration `admin_decisions` widens the `enrolments.source` CHECK (drop and re-add; all old values stay valid) and **backfills** rows from `granted_by` (`admin:%` -> `admin_grant`, `invite:%` -> `invite_grant`; real CLI grants untouched). Console grants now write `admin_grant`, invite acceptance writes `invite_grant`. Supersedes D20. |
+| 3 | The site is live; use `frixellabs.vercel.app`, Academy at `/academy`, API `frixel-api.onrender.com` until the domain exists | Registry shows the interim public URLs; stage of the site stays `live`, Academy `pilot`. `.env.example` documents `PRODUCT_ACADEMY_HEALTH_URL=https://frixel-api.onrender.com/api/v1/health` and `PRODUCT_SITE_HEALTH_URL=https://frixellabs.vercel.app/` as production values (commented, operator-set). **Not verified:** this sandbox cannot reach either host, so the health path on the API is assumed to be the standard `/api/v1/health`. Resolves D35. |
+| 4 | Access-request export stays CLI-only for v1 | No change (nothing was built). |
+| 5a | Approve 30 min idle / 12 h staff sessions, 10 min step-up | No change. Noted: the limits follow the role, so a staff member's own learner sessions are also 30 minutes (D4). |
+| 5b | Do not accept password-only enrolment; require a CLI-issued token | **Built**: table `identity.mfa_enrolment_tokens`, CLI `issue-staff-enrolment --email`, `enrolmentToken` required by `enrol/begin` and `enrol/confirm`, single use (burned in the confirm transaction), 24 h, hash only, audited without the code, replaces any earlier unused code, also required after an MFA reset. ADR-0019 updated. |
+| 6 | Grant a role to an existing account, plus the token | No change to the flow; UI copy now says the person needs an enrolment code from the CLI. |
+| 7 | Manual setup key plus the `otpauth://` link | No change. |
+
+### Not yet decided by Fred (still open)
+
+- ADR-0020 / D10: create `frixel_migrate` / `frixel_app` and confirm the names (ADR-0020 stays *Proposed*).
+- The permission table and instructor scope in ADR-0019 section 3 (ADR-0019 is Accepted except for these).
+- D22: console refuses a second open invite for an email, unlike the CLI which silently replaces.
+- Who runs `issue-staff-enrolment` in production: it needs the CLI against the production database, which is a deliberate operator step.
+
+### Operating note for the first admin
+
+Create or promote the account, then, from `apps/api` after `npm run build`:
+
+```bash
+node dist/cli/index.js issue-staff-enrolment --email you@example.com
+```
+
+Give the printed 43-character code to that person over a channel you trust; they enter it on the "Set up your authenticator" screen with their password.
+
+### Verification status of this branch (written when pushed as work in progress)
+
+Targeted API e2e for the enrolment code and the foundation suite passed (31 tests). **The full browser suite, the full API e2e suite and the other checks had not finished when this was pushed.** No PR is open for this branch until they do.

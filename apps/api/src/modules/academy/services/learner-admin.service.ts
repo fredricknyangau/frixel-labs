@@ -126,8 +126,7 @@ export class LearnerAdminService {
       if (!course) throw AppError.notFound(`No course "${courseSlug}"`);
       const existing = await tx.enrolment.findUnique({ where: { userId_courseId: { userId, courseId: course.id } } });
       if (existing && !existing.revokedAt) throw AppError.conflict('This learner already has access to the course.');
-      // source keeps its existing allowed value; provenance is granted_by + the audit row (UNATTENDED-LOG D20).
-      await this.learners.grant(course.id, userId, `admin:${ctx.actor.userId}`, tx);
+      await this.learners.grant(course.id, userId, `admin:${ctx.actor.userId}`, tx, 'admin_grant');
       await this.audit.record(tx, {
         ...ctx,
         action: 'academy.access.granted',
