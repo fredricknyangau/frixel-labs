@@ -12,8 +12,9 @@ import {
   type AuthenticatedUser,
 } from '../../identity/index.js';
 import { auditContextFor } from '../audit-context.js';
+import { maskEmail } from '../../platform/index.js';
 import { withMaskedEmail } from '../masked.js';
-import { CreateInviteDto, DecideRequestDto, InvitesQueryDto, ReasonDto, RequestsQueryDto } from '../dto/onboarding.dto.js';
+import { BatchDecisionDto, CreateInviteDto, DecideRequestDto, InvitesQueryDto, ReasonDto, RequestsQueryDto } from '../dto/onboarding.dto.js';
 
 /**
  * Access requests and learner invites (Admin v1 slice 2). Transport only: authorise, validate,
@@ -41,6 +42,26 @@ export class AdminOnboardingController {
       reason: i.decision?.reason ?? null,
     }));
     return { items, next_cursor: page.nextCursor };
+  }
+
+  /**
+   * Decide many requests. Partial success is normal: HTTP 200 with one outcome per id. Each id runs in its
+   * own transaction through the single-decision path. Invite links are returned once, in this response only.
+   */
+  @Post('access-requests/decisions')
+  @RequirePermissions('academy.requests:decide')
+  @HttpCode(200)
+  async decideBatch(@Body() body: BatchDecisionDto, @CurrentUser() auth: AuthenticatedUser, @Req() req: AuthenticatedRequest) {
+    const items = await this.onboarding.decideBatch(auditContextFor(req, auth), body);
+    return {
+      results: items.map((r) => ({
+        id: r.id,
+        outcome: r.outcome,
+        invite: r.invite && { id: r.invite.id, email_masked: maskEmail(r.invite.email), expires_at: r.invite.expiresAt, link: r.invite.link },
+        request_id: r.requestId,
+        error: r.error,
+      })),
+    };
   }
 
   @Post('access-requests/:id/decision')

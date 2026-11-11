@@ -7,6 +7,7 @@ import { AuditService } from '../../src/modules/platform/index.js';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { createLearner, get, loginCookie, post, STRONG_PASSWORD } from '../support/http.js';
 import { learnerWithAccess, postAs, publishFixture } from '../support/learn.js';
+import { assertNoLearnerPrivateData } from '../support/learner-private.js';
 import { createStaff, type Staff } from '../support/staff.js';
 
 const ADMIN = '/api/v1/admin';
@@ -77,11 +78,12 @@ describe('masking walk: no admin GET returns a full email', () => {
     const own = `pii-admin-${run}@example.com`;
     const discovered = adminGetPaths();
     expect(discovered.length).toBeGreaterThanOrEqual(15);
-    const extra = [`/learners/${learner.userId}`, `/submissions/${submissionId}`, '/access-requests?status=all', '/access-requests?status=decided', '/audit?limit=200', '/learners?limit=100'];
+    const extra = [`/learners/${learner.userId}`, `/submissions/${submissionId}`, '/access-requests?status=all', '/access-requests?status=decided', '/audit?limit=200', '/learners?limit=100', '/search?q=walk', '/search?q=pen'];
     const ownRowAllowed = new Set(['/me', '/staff']); // the caller's own address may appear here and nowhere else
 
     for (const path of [...new Set([...discovered.map((p) => p.replace(/^\/admin/, '')), ...extra])]) {
       const res = await as(admin, path).expect(200);
+      assertNoLearnerPrivateData(res.body, path); // ADR-0017: no learner-private keys on ANY admin read, old or new
       const body = JSON.stringify(res.body).toLowerCase();
       for (const email of seeded) expect(body, `${path} leaks ${email}`).not.toContain(email);
       if (!ownRowAllowed.has(path.split('?')[0]!)) expect(body, `${path} leaks the admin's own email`).not.toContain(own);
