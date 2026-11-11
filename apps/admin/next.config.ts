@@ -14,6 +14,16 @@ const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4000";
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: "/access-requests", destination: "/academy/requests", permanent: true },
+      { source: "/invites", destination: "/academy/invites", permanent: true },
+      { source: "/learners", destination: "/academy/learners", permanent: true },
+      { source: "/learners/:id", destination: "/academy/learners/:id", permanent: true },
+      { source: "/submissions", destination: "/academy/submissions", permanent: true },
+      { source: "/sessions", destination: "/settings", permanent: true },
+    ];
+  },
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${apiInternalUrl}/api/v1/:path*` }];
   },

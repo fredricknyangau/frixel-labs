@@ -129,8 +129,33 @@ export interface AuditItem {
 export interface ProductRow {
   id: string;
   name: string;
-  stage: "live" | "pilot" | "internal";
+  stage: "live" | "pilot" | "pre_launch" | "internal";
   summary: string;
   checkedAt: string;
   healthResult: { state: "up" | "down" | "not_configured"; httpStatus: number | null; latencyMs: number | null; reason: string | null };
+}
+
+export type Stage = "platform" | "live" | "pilot" | "pre_launch";
+
+export interface RegistryNavItem {
+  key: string;
+  label: string;
+  href: string;
+  available: boolean;
+  unavailable_reason: string | null;
+  badge: "pending_requests" | "submissions_awaiting" | null;
+}
+
+export interface RegistryArea {
+  id: "platform" | "academy" | "site" | "brand" | "connect" | "kukufiti";
+  name: string;
+  mono: string;
+  stage: Stage;
+  summary: string;
+  base_path: string;
+  nav: RegistryNavItem[];
+}
+
+export interface RegistryResponse {
+  areas: RegistryArea[];
 }
