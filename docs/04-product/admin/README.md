@@ -1,5 +1,7 @@
 # Frixel Admin v1: Build Brief
 
+> **Superseded for new work by [Admin v2](v2/README.md) (2026-11-11).** v1 shipped as PRs #5 to #9; this brief stays as the record of v1 decisions.
+
 **Status:** Proposed (design approved for build planning by Fred, 2026-11-08; architecture decisions below still need ADRs)
 **Owner:** Fred
 **Related:** [ADR-0006](../../02-adr/0006-authentication-and-authorization-model.md), [ADR-0011](../../02-adr/0011-backend-framework-nestjs.md), [ADR-0012](../../02-adr/0012-data-access-prisma.md), [ADR-0014](../../02-adr/0014-authentication-implementation.md), [ADR-0015](../../02-adr/0015-web-api-integration.md), [ADR-0016](../../02-adr/0016-academy-own-host.md), [ADR-0017](../../02-adr/0017-learner-data-exposure.md)

@@ -83,9 +83,10 @@ An ADR should therefore not duplicate an entire architecture document.
 | [0015](0015-web-api-integration.md) | Same-origin rewrites of `/api/v1/*`; CSRF via SameSite + Origin check + required header. |
 | [0016](0016-academy-own-host.md) | Serve the Academy on its own host from the same Next.js app via host-based routing; host-only session cookie. |
 | [0017](0017-learner-data-exposure.md) | Learner data is private by default (journal never staff-readable); portfolios public only by revocable consent; outcomes aggregates suppress figures from fewer than 10 learners. |
-| [0018](0018-admin-ui-placement.md) | Admin UI is a separate `apps/admin` Next.js app on its own host; argued against the ADR-0016 precedent. *Proposed (decided unattended).* |
-| [0019](0019-staff-authentication-and-permissions.md) | Staff TOTP MFA, 30 min idle / 12 h absolute staff sessions, step-up, and a code-level role-to-permission map. Refines ADR-0014. *Proposed (decided unattended).* |
-| [0020](0020-platform-audit-log.md) | `platform` module with an append-only `audit_events` table written in the caller's transaction; needs a second DB role to be tamper-resistant. *Proposed (decided unattended).* |
+| [0018](0018-admin-ui-placement.md) | Admin UI is a separate `apps/admin` Next.js app on its own host; argued against the ADR-0016 precedent. *Accepted 2026-11-11.* |
+| [0019](0019-staff-authentication-and-permissions.md) | Staff TOTP MFA, 30 min idle / 12 h absolute staff sessions, step-up, and a code-level role-to-permission map. Refines ADR-0014. *Accepted 2026-11-11.* |
+| [0020](0020-platform-audit-log.md) | `platform` module with an append-only `audit_events` table written in the caller's transaction; needs a second DB role to be tamper-resistant. *Accepted 2026-11-11.* |
+| [0021](0021-admin-area-registry.md) | Admin console areas come from a typed, static product registry served by the API and filtered by permission; adds `pre_launch` stage and `academy.pii:reveal`. *Accepted 2026-11-11.* |
 
 ---
 

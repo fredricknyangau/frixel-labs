@@ -1,6 +1,6 @@
 # ADR-0020: Platform module and append-only audit log
 
-**Status:** Proposed (decided unattended, pending Fred's review)
+**Status:** Accepted (Fred, 2026-11-11; drafted unattended 2026-11-08). The append-only guarantee stays incomplete until the two database roles exist (see below).
 **Date:** 2026-11-08
 **Relates to:** [ADR-0006](0006-authentication-and-authorization-model.md) (security events vs business audit), [ADR-0011](0011-backend-framework-nestjs.md), [ADR-0012](0012-data-access-prisma.md)
 
@@ -57,7 +57,7 @@ The grant migration ships anyway, so the guarantee becomes real the day the role
 
 ### Retention
 
-Kept indefinitely in v1 (volume is a few rows per staff action). Revisit before any retention or deletion request process; Kenya DPA 2022 applies to the personal data in `actor`/`ip` fields, and learner-subject erasure requests will need a documented policy (audit rows reference learners by id only).
+Kept indefinitely in v1 (volume is a few rows per staff action). Revisit before any retention or deletion request process; Kenya's Data Protection Act, 2019 (No. 24 of 2019) and its 2021 Regulations apply to the personal data in `actor`/`ip` fields, and learner-subject erasure requests will need a documented policy (audit rows reference learners by id only).
 
 ## Alternatives Considered
 
