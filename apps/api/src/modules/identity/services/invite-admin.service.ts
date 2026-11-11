@@ -101,4 +101,13 @@ export class InviteAdminService {
     const until = new Date(now.getTime() + hours * 3_600_000);
     return this.invites.countOpenExpiringBetween(now, until);
   }
+
+  /**
+   * Learner-invite figures for the admin home tile (Nairobi-day windows are chosen by the caller):
+   * accepted and created in the current window, accepted in the prior one, and accepted per day.
+   */
+  async learnerInviteStats(priorStart: Date, split: Date, end: Date) {
+    const [totals, perDay] = await Promise.all([this.invites.windowTotals(priorStart, split, end), this.invites.acceptedPerDay(priorStart, end)]);
+    return { ...totals, perDay };
+  }
 }

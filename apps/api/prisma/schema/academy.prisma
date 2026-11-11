@@ -355,6 +355,8 @@ model ProgressEvent {
   lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@index([userId, lessonId, occurredAt])
+  /// Admin home windows (7/14 days) filter on time alone (Admin v2 B2).
+  @@index([occurredAt])
   @@map("progress_events")
   @@schema("academy")
 }

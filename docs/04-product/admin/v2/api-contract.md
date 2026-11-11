@@ -84,13 +84,14 @@ Each id is decided in **its own transaction** with the v1 locking rule (`SELECT 
 interface BatchDecisionResponse {
   results: Array<{
     id: string;
-    outcome: 'approved' | 'rejected' | 'already_decided' | 'not_found';
+    outcome: 'approved' | 'rejected' | 'already_decided' | 'not_found' | 'failed';
     invite: null | { id: string; email_masked: string; expires_at: string; link: string }; // link shown once
     request_id: string;      // audit request id for this item
+    error: null | { code: string; message: string }; // set only for 'failed' (e.g. an open invite already exists); other items in the batch still run
   }>;
 }
 ```
-HTTP 200 even when some items are `already_decided`. 400 on validation. The single-item `POST /admin/access-requests/:id/decision` stays.
+HTTP 200 even when some items are `already_decided` or `failed` (contract-change 2026-11-12: `failed` added, see HANDOFF). `reason` may be omitted on approve (the audit row then records "Approved in batch"). 400 on validation. The single-item `POST /admin/access-requests/:id/decision` stays.
 
 ### 5. `POST /admin/learners/:id/reveal` and `POST /admin/access-requests/:id/reveal` (`academy.pii:reveal`, admin only)
 
@@ -103,7 +104,7 @@ Body: `{}` (no reason required; the act itself is the record). Response: `{ emai
 interface SearchResponse {
   groups: Array<{
     kind: 'access_request' | 'learner';   // access_request needs academy.requests:read; learner needs academy.learners:read
-    items: Array<{ id: string; label: string; sublabel: string /* email_masked or status */; href: string }>;
+    items: Array<{ id: string; label: string; sublabel: string /* email_masked or status */; href: string /* learner: /academy/learners/<id>; access_request: /academy/requests?review=<id> */ }>;
   }>;
 }
 ```

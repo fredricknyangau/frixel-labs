@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuditService } from '../../src/modules/platform/index.js';
+import { AuditService, maskEmail } from '../../src/modules/platform/index.js';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { createLearner, get, loginCookie, post, STRONG_PASSWORD } from '../support/http.js';
 import { assertNoLearnerPrivateData } from '../support/learner-private.js';
@@ -229,7 +229,8 @@ describe('invites', () => {
 
     const list = await asStaff(admin, 'get', `${ADMIN}/invites`).expect(200);
     const row = list.body.items.find((i: { id: string }) => i.id === res.body.invite.id);
-    expect(row).toMatchObject({ email, role: 'learner', status: 'open', courseSlug: 'demo-course' });
+    expect(row).toMatchObject({ email_masked: maskEmail(email), role: 'learner', status: 'open', courseSlug: 'demo-course' });
+    expect(row.email).toBeUndefined();
     expect(JSON.stringify(list.body)).not.toMatch(/token/i);
     const audits = await t.prisma.auditEvent.findMany({ where: { targetId: res.body.invite.id } });
     expect(audits.map((a) => a.action)).toContain('identity.invite.created');

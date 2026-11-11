@@ -1,10 +1,12 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { AppConfig } from '../../../core/config/app-config.js';
 import { DbClient } from '../../../core/database/db-client.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import { clampLimit, decodeCursor, encodeCursor } from '../../../core/pagination/keyset.js';
+import { likePrefix } from '../../../core/search/like-prefix.js';
 import { InviteAcceptedHooks, InviteAdminService, inviteStatus, type InviteAcceptedEvent, type InviteStatus } from '../../identity/index.js';
 import { AuditContext, AuditService } from '../../platform/index.js';
 import { LearnerRepository } from '../repositories/learner.repository.js';
@@ -40,6 +42,17 @@ export interface IssuedInvite {
   link: string;
 }
 
+/** The one message `decide` uses when the request row does not exist; the batch mapper relies on it to tell it from a missing course. */
+export const REQUEST_NOT_FOUND = 'Access request not found';
+
+export interface BatchDecisionItem {
+  id: string;
+  outcome: 'approved' | 'rejected' | 'already_decided' | 'not_found' | 'failed';
+  invite: IssuedInvite | null;
+  requestId: string;
+  error: { code: string; message: string } | null;
+}
+
 const TS_FORMAT = `YYYY-MM-DD"T"HH24:MI:SS.US"Z"`;
 
 /**
@@ -50,6 +63,8 @@ const TS_FORMAT = `YYYY-MM-DD"T"HH24:MI:SS.US"Z"`;
  */
 @Injectable()
 export class OnboardingService implements OnModuleInit {
+  private readonly logger = new Logger(OnboardingService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
@@ -65,13 +80,17 @@ export class OnboardingService implements OnModuleInit {
 
   // ---- access requests ----------------------------------------------------
 
-  async listRequests(query: { status?: RequestStatus | 'all'; limit?: number; cursor?: string }) {
+  async listRequests(query: { status?: RequestStatus | 'decided' | 'all'; search?: string; limit?: number; cursor?: string }) {
     const limit = clampLimit(query.limit, 50, 100);
     const cursor = query.cursor ? decodeCursor(query.cursor) : null;
     const conditions: Prisma.Sql[] = [];
     if (query.status === 'pending') conditions.push(Prisma.sql`d.id IS NULL`);
+    else if (query.status === 'decided') conditions.push(Prisma.sql`d.id IS NOT NULL`);
     else if (query.status === 'approved') conditions.push(Prisma.sql`d.decision = 'approved'`);
     else if (query.status === 'rejected') conditions.push(Prisma.sql`d.decision = 'rejected'`);
+    const prefix = likePrefix(query.search);
+    // Prefix match on name or email, case-insensitive; the pattern is a bound parameter with LIKE wildcards escaped.
+    if (prefix) conditions.push(Prisma.sql`(lower(r.name) LIKE ${prefix} OR lower(r.email::text) LIKE ${prefix})`);
     if (cursor) conditions.push(Prisma.sql`(r.created_at, r.id) < (${cursor.t}::timestamptz, ${cursor.id}::uuid)`);
     const where = conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
 
@@ -113,7 +132,7 @@ export class OnboardingService implements OnModuleInit {
         SELECT id::text AS id, email::text AS email, course_slug AS "courseSlug"
         FROM academy.access_requests WHERE id = ${requestId}::uuid FOR UPDATE`;
       const request = locked[0];
-      if (!request) throw AppError.notFound('Access request not found');
+      if (!request) throw AppError.notFound(REQUEST_NOT_FOUND);
 
       const existing = await tx.accessRequestDecision.findUnique({ where: { requestId } });
       if (existing) {
@@ -224,6 +243,69 @@ export class OnboardingService implements OnModuleInit {
     const courseOf = new Map(grants.map((g) => [g.inviteId, g.course.slug]));
     // The raw token and its hash are never part of this view.
     return items.map((i) => ({ ...i, courseSlug: courseOf.get(i.id) ?? null }));
+  }
+
+  /**
+   * Returns the applicant's full email. The audit row is written in the same transaction and the address is
+   * returned only after that transaction commits, so no reveal can happen without its record (ADR-0021).
+   * The row stores the target id only, never the address.
+   */
+  async revealRequestEmail(ctx: AuditContext, requestId: string): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<{ email: string }[]>`SELECT email::text AS email FROM academy.access_requests WHERE id = ${requestId}::uuid`;
+      if (!rows[0]) throw AppError.notFound('Access request not found');
+      await this.audit.record(tx, { ...ctx, action: 'academy.request.email_revealed', targetType: 'access_request', targetId: requestId });
+      return rows[0].email;
+    });
+  }
+
+  /**
+   * Decide many requests. Each id goes through the SAME single-decision path (`decide`: its own transaction,
+   * row lock, one decision, invite, audit row), one after another, so partial success is normal and two
+   * overlapping batches still yield exactly one decision and one invite per request. Every item gets its own
+   * audit request id. Nothing is thrown for a single item: its outcome says what happened.
+   */
+  async decideBatch(
+    ctx: AuditContext,
+    input: { ids: readonly string[]; decision: 'approve' | 'reject'; reason?: string },
+  ): Promise<BatchDecisionItem[]> {
+    const results: BatchDecisionItem[] = [];
+    for (const id of input.ids) {
+      const itemCtx: AuditContext = { ...ctx, requestId: randomUUID() };
+      const requestId = itemCtx.requestId!;
+      try {
+        const done = await this.decide(itemCtx, id, { decision: input.decision, reason: input.reason ?? 'Approved in batch' });
+        results.push({ id, outcome: done.decision, invite: done.invite, requestId, error: null });
+      } catch (error) {
+        if (error instanceof AppError && error.code === 'already_decided') results.push({ id, outcome: 'already_decided', invite: null, requestId, error: null });
+        else if (error instanceof AppError && error.code === 'not_found' && error.message === REQUEST_NOT_FOUND) results.push({ id, outcome: 'not_found', invite: null, requestId, error: null });
+        else if (error instanceof AppError) results.push({ id, outcome: 'failed', invite: null, requestId, error: { code: error.code, message: error.message } });
+        else {
+          this.logger.error(`batch decision failed for ${id} (${requestId}): ${error instanceof Error ? error.message : 'unknown error'}`);
+          results.push({ id, outcome: 'failed', invite: null, requestId, error: { code: 'internal', message: 'This request could not be decided. Try it again on its own.' } });
+        }
+      }
+    }
+    return results;
+  }
+
+  /** Applicants whose name or email starts with the prefix (command palette). Uses the lower() prefix indexes. */
+  async searchRequests(search: string, limit: number): Promise<{ id: string; name: string; email: string }[]> {
+    const prefix = likePrefix(search);
+    if (!prefix) return [];
+    return this.prisma.$queryRaw<{ id: string; name: string; email: string }[]>`
+      SELECT id::text AS id, name, email::text AS email
+      FROM academy.access_requests
+      WHERE lower(name) LIKE ${prefix} OR lower(email::text) LIKE ${prefix}
+      ORDER BY created_at DESC, id DESC
+      LIMIT ${limit}`;
+  }
+
+  /** Applicant names for audit labels. Names only; never the email. Unknown ids are simply absent. */
+  async requestLabels(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.$queryRaw<{ id: string; name: string }[]>`SELECT id::text AS id, name FROM academy.access_requests WHERE id = ANY(${[...ids]}::uuid[])`;
+    return new Map(rows.map((r) => [r.id, r.name]));
   }
 
   /** Courses an invite can carry (slug and status only). */

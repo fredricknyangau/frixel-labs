@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { CapstoneAdminService } from '../../academy/index.js';
 import { CurrentUser, IdentityService, PermissionsGuard, RequirePermissions, SessionGuard, type AuthenticatedRequest, type AuthenticatedUser } from '../../identity/index.js';
+import { maskEmail } from '../../platform/index.js';
 import { auditContextFor } from '../audit-context.js';
 import { RecordDefenseDto, ReviewSubmissionDto, SubmissionsQueryDto } from '../dto/review.dto.js';
 
@@ -65,7 +66,7 @@ export class AdminSubmissionsController {
     const people = await this.identity.getUserSummaries(items.map((i) => i.learnerId));
     return items.map(({ learnerId, ...rest }) => {
       const p = people.get(learnerId);
-      return { ...rest, learner: { id: learnerId, displayName: p?.displayName ?? 'Unknown', email: p?.email ?? null } };
+      return { ...rest, learner: { id: learnerId, displayName: p?.displayName ?? 'Unknown', email_masked: p ? maskEmail(p.email) : null } };
     });
   }
 }

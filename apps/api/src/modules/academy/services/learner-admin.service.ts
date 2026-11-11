@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../core/database/prisma.service.js';
 import { AppError } from '../../../core/errors/app-error.js';
+import { IdentityService } from '../../identity/index.js';
 import { AuditContext, AuditService } from '../../platform/index.js';
 import { LearnerRepository } from '../repositories/learner.repository.js';
 
@@ -24,6 +25,7 @@ export class LearnerAdminService {
     private readonly prisma: PrismaService,
     private readonly learners: LearnerRepository,
     private readonly audit: AuditService,
+    private readonly identity: IdentityService,
   ) {}
 
   /** Enrolments with completed/total lesson counts for many users at once. */
@@ -112,6 +114,18 @@ export class LearnerAdminService {
         reasonRequired: true,
       });
     });
+  }
+
+  /**
+   * Returns a learner's full email (ADR-0021). A user id that is not a learner answers 404, exactly like a
+   * missing one. The audit row is written in a transaction and the address is returned only after it
+   * commits; the row stores the target id only.
+   */
+  async revealEmail(ctx: AuditContext, userId: string): Promise<string> {
+    const account = await this.identity.getAccount(userId);
+    if (!account || !account.roles.includes('learner')) throw AppError.notFound('Learner not found');
+    await this.prisma.$transaction((tx) => this.audit.record(tx, { ...ctx, action: 'academy.learner.email_revealed', targetType: 'user', targetId: userId }));
+    return account.email;
   }
 
   /** Counts for the overview. */

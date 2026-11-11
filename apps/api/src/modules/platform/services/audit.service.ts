@@ -51,6 +51,8 @@ export interface AuditListQuery {
   action?: string;
   targetType?: string;
   targetId?: string;
+  /** 'academy' = actions starting 'academy.'; 'platform' = every other action (identity.*, platform.*). */
+  area?: 'academy' | 'platform';
   from?: Date;
   to?: Date;
   limit?: number;
@@ -104,6 +106,8 @@ export class AuditService {
     const conditions: Prisma.Sql[] = [];
     if (query.actorUserId) conditions.push(Prisma.sql`actor_user_id = ${query.actorUserId}::uuid`);
     if (query.action) conditions.push(Prisma.sql`action = ${query.action}`);
+    if (query.area === 'academy') conditions.push(Prisma.sql`action LIKE 'academy.%'`);
+    if (query.area === 'platform') conditions.push(Prisma.sql`action NOT LIKE 'academy.%'`);
     if (query.targetType) conditions.push(Prisma.sql`target_type = ${query.targetType}`);
     if (query.targetId) conditions.push(Prisma.sql`target_id = ${query.targetId}`);
     if (query.from) conditions.push(Prisma.sql`created_at >= ${query.from}`);

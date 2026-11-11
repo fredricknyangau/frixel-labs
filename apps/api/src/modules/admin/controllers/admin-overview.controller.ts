@@ -1,4 +1,5 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
+import { withMaskedEmail } from '../masked.js';
 import { LearnerAdminService, OnboardingService } from '../../academy/index.js';
 import { CurrentUser, PermissionsGuard, permissionsFor, SessionGuard, StaffOnly, type AuthenticatedUser } from '../../identity/index.js';
 
@@ -21,7 +22,7 @@ export class AdminOverviewController {
       held.has('academy.submissions:read') ? this.learners.awaitingReviewCount() : null,
     ]);
     return {
-      pending_requests: requests && { count: requests.count, latest: requests.latest },
+      pending_requests: requests && { count: requests.count, latest: requests.latest.map(withMaskedEmail) },
       invites_expiring_24h: expiring,
       submissions_awaiting_review: awaiting,
     };

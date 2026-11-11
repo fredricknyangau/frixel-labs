@@ -7,6 +7,7 @@ import { MfaController } from './controllers/mfa.controller.js';
 import { PermissionsGuard } from './guards/permissions.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import { SessionGuard } from './guards/session.guard.js';
+import { StaffThrottlerGuard } from './guards/staff-throttler.guard.js';
 import { InviteRepository } from './repositories/invite.repository.js';
 import { LoginAttemptRepository } from './repositories/login-attempt.repository.js';
 import { MfaRepository } from './repositories/mfa.repository.js';
@@ -48,6 +49,7 @@ import { SessionService } from './services/session.service.js';
     PasswordService,
     SessionService,
     SessionGuard,
+    StaffThrottlerGuard,
     RolesGuard,
     PermissionsGuard,
     MfaService,
@@ -60,6 +62,6 @@ import { SessionService } from './services/session.service.js';
     InviteRepository,
     LoginAttemptRepository,
   ],
-  exports: [IdentityService, SessionGuard, RolesGuard, PermissionsGuard, InviteAdminService, InviteAcceptedHooks, StaffAdminService],
+  exports: [ThrottlerModule, StaffThrottlerGuard, IdentityService, SessionGuard, RolesGuard, PermissionsGuard, InviteAdminService, InviteAcceptedHooks, StaffAdminService],
 })
 export class IdentityModule {}

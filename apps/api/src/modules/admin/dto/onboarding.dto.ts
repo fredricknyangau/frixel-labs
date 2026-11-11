@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsEmail, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -20,7 +20,8 @@ export class CreateInviteDto extends ReasonDto {
 }
 
 export class RequestsQueryDto {
-  @IsOptional() @IsIn(['pending', 'approved', 'rejected', 'all']) status?: 'pending' | 'approved' | 'rejected' | 'all';
+  @IsOptional() @IsIn(['pending', 'approved', 'rejected', 'decided', 'all']) status?: 'pending' | 'approved' | 'rejected' | 'decided' | 'all';
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(100) search?: string;
   @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
   @IsOptional() @IsString() @MaxLength(200) cursor?: string;
 }
@@ -41,4 +42,18 @@ export class LearnersQueryDto {
 export class LearnerAccessDto extends ReasonDto {
   @IsIn(['grant', 'revoke']) action!: 'grant' | 'revoke';
   @IsString() @Matches(slugPattern) courseSlug!: string;
+}
+
+/** Batch decision (api-contract section 4): 1..50 unique ids; reject needs a reason, approve may omit it. */
+export class BatchDecisionDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ArrayUnique() @IsUUID('all', { each: true }) ids!: string[];
+  @IsIn(['approve', 'reject']) decision!: 'approve' | 'reject';
+  @ValidateIf((o: BatchDecisionDto) => o.decision === 'reject' || o.reason !== undefined)
+  @Transform(trim) @IsString() @MinLength(1) @MaxLength(500)
+  reason?: string;
+}
+
+/** GET /admin/search?q= (api-contract section 6). */
+export class SearchQueryDto {
+  @Transform(trim) @IsString() @MinLength(2) @MaxLength(64) q!: string;
 }

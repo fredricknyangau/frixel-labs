@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
+import { likePrefix } from '../../../core/search/like-prefix.js';
 import { clampLimit, decodeCursor, encodeCursor } from '../../../core/pagination/keyset.js';
 import { isRole, type Role } from '../domain/roles.js';
 import { UserRepository } from '../repositories/user.repository.js';
@@ -61,6 +62,19 @@ export class IdentityService {
     return new Map(
       users.map((u) => [u.id, { id: u.id, email: u.email, displayName: u.displayName, roles: u.roles.map((r) => r.role).filter((r): r is Role => isRole(r)) }]),
     );
+  }
+
+  /** Learners whose name or email starts with the prefix (command palette). Uses the lower() prefix indexes. */
+  async searchLearners(search: string, limit: number): Promise<{ id: string; email: string; displayName: string }[]> {
+    const prefix = likePrefix(search);
+    if (!prefix) return [];
+    return this.prisma.$queryRaw<{ id: string; email: string; displayName: string }[]>`
+      SELECT u.id::text AS id, u.email::text AS email, u.display_name AS "displayName"
+      FROM identity.users u
+      WHERE (lower(u.display_name) LIKE ${prefix} OR lower(u.email::text) LIKE ${prefix})
+        AND EXISTS (SELECT 1 FROM identity.user_roles r WHERE r.user_id = u.id AND r.role = 'learner')
+      ORDER BY u.created_at DESC, u.id DESC
+      LIMIT ${limit}`;
   }
 
   /**
