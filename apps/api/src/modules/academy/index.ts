@@ -5,3 +5,5 @@ export type { AccessRequestView, IssuedInvite, RequestStatus } from './services/
 export { LearnerAdminService } from './services/learner-admin.service.js';
 export type { EnrolmentView } from './services/learner-admin.service.js';
 export { CapstoneAdminService } from './services/capstone-admin.service.js';
+export { PilotMetricsService, FUNNEL_WINDOW_DAYS } from './services/pilot-metrics.service.js';
+export type { PilotQueues, PilotTile, FunnelStep, QueueStat } from './services/pilot-metrics.service.js';

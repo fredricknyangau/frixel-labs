@@ -348,7 +348,7 @@ describe('audit reader and ADR-0017', () => {
 
     const submissionId = (await as(admin, 'get', `${ADMIN}/submissions`).expect(200)).body.items[0].id as string;
     const paths = [
-      '/overview', '/me', '/audit?limit=200', '/learners?limit=100', `/learners/${userId}`, '/submissions', '/submissions?status=reviewed',
+      '/overview', '/home', '/academy/funnel', '/registry', '/me', '/audit?limit=200', '/learners?limit=100', `/learners/${userId}`, '/submissions', '/submissions?status=reviewed',
       `/submissions/${submissionId}`, '/projects', '/staff', '/sessions', '/products', '/access-requests?status=all', '/invites', '/courses',
     ];
     for (const path of paths) {
