@@ -53,7 +53,7 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
                 <tr key={l.id} className="border-t border-border align-top">
                   <td className="px-3 py-2">
                     <Link className="text-info underline" href={`/learners/${l.id}`}>{l.displayName}</Link>
-                    <div className="break-all text-text-secondary">{l.email}</div>
+                    <div className="break-all text-text-secondary">{l.email_masked}</div>
                   </td>
                   <td className="px-3 py-2"><StatusChip status={l.status} /></td>
                   <td className="px-3 py-2">

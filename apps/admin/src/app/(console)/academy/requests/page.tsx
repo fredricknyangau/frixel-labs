@@ -63,7 +63,7 @@ export default async function AccessRequestsPage({ searchParams }: { searchParam
               {res.data.items.map((r) => (
                 <tr key={r.id} className="border-t border-border align-top">
                   <td className="px-3 py-2 font-mono text-xs">{r.createdAt.slice(0, 16).replace("T", " ")}</td>
-                  <td className="px-3 py-2"><div>{r.name}</div><div className="break-all text-text-secondary">{r.email}</div></td>
+                  <td className="px-3 py-2"><div>{r.name}</div><div className="break-all text-text-secondary">{r.email_masked}</div></td>
                   <td className="px-3 py-2 font-mono text-xs">{r.courseSlug ?? "none"}</td>
                   <td className="px-3 py-2">
                     <StatusChip status={r.status} />

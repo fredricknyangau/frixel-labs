@@ -30,7 +30,7 @@ export default async function TeamPage() {
           <tbody>
             {res.data.items.map((m) => (
               <tr key={m.id} className="border-t border-border align-top">
-                <td className="px-3 py-2">{m.displayName}{me.ok && m.id === me.data.user.id ? <span className="ml-2 font-mono text-xs text-text-secondary">you</span> : null}<div className="break-all text-text-secondary">{m.email}</div></td>
+                <td className="px-3 py-2">{m.displayName}{me.ok && m.id === me.data.user.id ? <span className="ml-2 font-mono text-xs text-text-secondary">you</span> : null}<div className="break-all text-text-secondary">{m.email ?? m.email_masked}</div></td>
                 <td className="px-3 py-2"><ul className="flex flex-wrap gap-1">{m.roles.map((r) => <li key={r}><Chip>{r}</Chip></li>)}</ul></td>
                 <td className="px-3 py-2"><StatusChip status={m.status === "active" ? "open" : "revoked"} /> <span className="sr-only">{m.status}</span></td>
                 <td className="px-3 py-2">{m.mfaEnrolled ? "enrolled" : <span className="text-warning">not set up</span>}</td>

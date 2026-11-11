@@ -7,7 +7,7 @@ export interface Me {
 export interface AccessRequest {
   id: string;
   name: string;
-  email: string;
+  email_masked: string;
   courseSlug: string | null;
   experienceLevel: string;
   hoursPerWeek: string;
@@ -20,7 +20,7 @@ export interface AccessRequest {
 
 export interface Invite {
   id: string;
-  email: string;
+  email_masked: string;
   role: string;
   status: "open" | "used" | "expired" | "revoked";
   courseSlug: string | null;
@@ -33,7 +33,6 @@ export interface Invite {
 
 export interface IssuedInvite {
   id: string;
-  email: string;
   expires_at: string;
   link: string;
 }
@@ -48,7 +47,7 @@ export interface Enrolment {
 
 export interface LearnerRow {
   id: string;
-  email: string;
+  email_masked: string;
   displayName: string;
   status: "active" | "disabled";
   createdAt: string;
@@ -67,7 +66,7 @@ export interface Submission {
   id: string;
   projectId: string;
   projectTitle: string;
-  learner: { id: string; displayName: string; email: string | null };
+  learner: { id: string; displayName: string; email_masked: string | null };
   stage: number;
   stageKey: string;
   version: number;
@@ -81,14 +80,16 @@ export interface ProjectRow {
   id: string;
   title: string;
   definitionTitle: string;
-  learner: { id: string; displayName: string; email: string | null };
+  learner: { id: string; displayName: string; email_masked: string | null };
   stages: { stage: number; stageKey: string; status: string }[];
   defenses: { id: string; format: string; outcome: string; recordedAt: string }[];
 }
 
 export interface StaffMember {
   id: string;
-  email: string;
+  email_masked: string;
+  /** Present only on the caller's own row. */
+  email?: string;
   displayName: string;
   status: "active" | "disabled";
   roles: string[];

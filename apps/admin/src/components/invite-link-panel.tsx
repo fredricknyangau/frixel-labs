@@ -12,7 +12,7 @@ export function InviteLinkPanel({ invite, onDone }: { invite: IssuedInvite; onDo
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-4">
-      <Alert tone="info">Copy this link now. It is shown only once and cannot be recovered. Send it to {invite.email}; it expires {new Date(invite.expires_at).toUTCString()}.</Alert>
+      <Alert tone="info">Copy this link now. It is shown only once and cannot be recovered. Send it to the invitee; it expires {new Date(invite.expires_at).toUTCString()}.</Alert>
       <label htmlFor="invite-link" className="block text-sm font-medium">Invite link</label>
       <input
         id="invite-link"

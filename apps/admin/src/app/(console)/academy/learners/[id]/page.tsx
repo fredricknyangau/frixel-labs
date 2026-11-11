@@ -9,7 +9,7 @@ import { LearnerActions } from "./learner-actions";
 export const metadata: Metadata = { title: "Learner" };
 
 interface Detail {
-  learner: { id: string; email: string; displayName: string; status: "active" | "disabled"; createdAt: string; roles: string[] };
+  learner: { id: string; email_masked: string; displayName: string; status: "active" | "disabled"; createdAt: string; roles: string[] };
   enrolments: Enrolment[];
   capstone: CapstoneStatus[];
 }
@@ -33,7 +33,7 @@ export default async function LearnerPage({ params }: { params: Promise<{ id: st
       <p><Link className="text-info underline" href="/learners">All learners</Link></p>
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">{learner.displayName}</h1>
-        <p className="break-all text-text-secondary">{learner.email} · joined {learner.createdAt.slice(0, 10)} · <StatusChip status={learner.status} /></p>
+        <p className="break-all text-text-secondary">{learner.email_masked} · joined {learner.createdAt.slice(0, 10)} · <StatusChip status={learner.status} /></p>
       </div>
       <LearnerActions
         learnerId={learner.id}

@@ -65,7 +65,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
             <tbody>
               {res.data.items.map((i) => (
                 <tr key={i.id} className="border-t border-border align-top">
-                  <td className="break-all px-3 py-2">{i.email}{i.role !== "learner" ? <span className="ml-2 font-mono text-xs text-text-secondary">{i.role}</span> : null}</td>
+                  <td className="break-all px-3 py-2">{i.email_masked}{i.role !== "learner" ? <span className="ml-2 font-mono text-xs text-text-secondary">{i.role}</span> : null}</td>
                   <td className="px-3 py-2 font-mono text-xs">{i.courseSlug ?? "none"}</td>
                   <td className="px-3 py-2"><StatusChip status={i.status} /></td>
                   <td className="px-3 py-2 font-mono text-xs">{i.expiresAt.slice(0, 16).replace("T", " ")}</td>

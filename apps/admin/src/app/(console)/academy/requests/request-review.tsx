@@ -42,7 +42,7 @@ export function RequestReview({ request, courses }: { request: AccessRequest; co
         ) : (
           <>
             <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-text-secondary">Email</dt><dd className="break-all">{request.email}</dd>
+              <dt className="text-text-secondary">Email</dt><dd className="break-all">{request.email_masked}</dd>
               <dt className="text-text-secondary">Course</dt><dd>{request.courseSlug ?? "none chosen"}</dd>
               <dt className="text-text-secondary">Experience</dt><dd>{request.experienceLevel}</dd>
               <dt className="text-text-secondary">Hours / week</dt><dd>{request.hoursPerWeek}</dd>
