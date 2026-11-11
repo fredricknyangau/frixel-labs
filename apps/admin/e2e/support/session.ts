@@ -17,7 +17,7 @@ export async function signInAsNewAdmin(page: Page): Promise<{ email: string; sec
   await page.getByRole("button", { name: "Verify and turn on" }).click();
   await page.getByLabel("I have stored these codes somewhere safe").check();
   await page.getByRole("button", { name: "Continue to the console" }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
   return { email, secret };
 }
 

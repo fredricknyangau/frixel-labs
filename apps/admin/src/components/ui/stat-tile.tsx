@@ -110,7 +110,7 @@ export function StatTile({
   unit,
   series,
   delta,
-  freshness = "updated 2 min ago",
+  freshness,
   className = "",
 }: StatTileProps) {
   const resolvedDelta = delta ?? calculateDefaultDelta(value, prior, unit);
@@ -125,7 +125,7 @@ export function StatTile({
         <span className="font-mono text-[11px] tracking-[0.08em] uppercase text-text-meta">
           {label}
         </span>
-        <span className="font-mono text-[11.5px] text-text-meta">{freshness}</span>
+        {freshness ? <span className="font-mono text-[11.5px] text-text-meta">{freshness}</span> : null}
       </div>
 
       <div className="flex justify-between items-end gap-3">

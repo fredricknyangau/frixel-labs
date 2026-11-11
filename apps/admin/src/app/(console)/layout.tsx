@@ -3,7 +3,7 @@ import { Alert } from "@/components/ui";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ConsoleShell } from "@/components/console-shell";
 import { apiGet } from "@/lib/api";
-import type { Me, RegistryResponse } from "@/lib/types";
+import type { HomeResponse, Me, RegistryResponse } from "@/lib/types";
 
 export type { Me };
 
@@ -31,7 +31,10 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
     );
   }
 
-  const registryRes = await apiGet<RegistryResponse>("/admin/registry");
+  const [registryRes, homeRes] = await Promise.all([
+    apiGet<RegistryResponse>("/admin/registry"),
+    apiGet<HomeResponse>("/admin/home"),
+  ]);
   const areas = registryRes.ok ? registryRes.data.areas : [];
 
   return (
@@ -39,6 +42,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       user={me.data.user}
       permissions={me.data.permissions}
       areas={areas}
+      badges={homeRes.ok ? homeRes.data.badges : {}}
     >
       {children}
     </ConsoleShell>

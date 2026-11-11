@@ -11,9 +11,9 @@ test.describe("academy onboarding", () => {
     const email = `applicant-${unique()}@example.com`;
     await submitAccessRequest(email, "prompt-engineering-pilot");
 
-    // Overview queue links to the request list.
+    // Home attention row links to the request list.
     await page.goto("/");
-    await expect(page.getByRole("link", { name: /pending access request/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /access requests/i }).first()).toBeVisible();
     await expectNoAxeViolations(page);
 
     await page.goto("/access-requests");

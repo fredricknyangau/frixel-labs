@@ -38,12 +38,6 @@ export interface IssuedInvite {
   link: string;
 }
 
-export interface Overview {
-  pending_requests: { count: number; latest: AccessRequest[] } | null;
-  invites_expiring_24h: number | null;
-  submissions_awaiting_review: number | null;
-}
-
 export interface Enrolment {
   courseSlug: string;
   since: string;
@@ -158,4 +152,52 @@ export interface RegistryArea {
 
 export interface RegistryResponse {
   areas: RegistryArea[];
+}
+
+export type BadgeKey = "pending_requests" | "submissions_awaiting";
+
+/** Audit row as served by GET /admin/home (recent_activity) and, from B3, GET /admin/audit. Emails are always masked. */
+export interface AuditViewItem {
+  id: string;
+  createdAt: string;
+  action: string;
+  area: "academy" | "platform";
+  actor_display_name: string;
+  target_label: string | null;
+  reason: string | null;
+  requestId?: string | null;
+}
+
+export interface HomeTile {
+  key: "active_learners" | "lessons_completed" | "median_hours_to_decision" | "invites_accepted";
+  label: string;
+  value: number;
+  of: number | null;
+  prior: number | null;
+  series: number[];
+  unit: "count" | "hours";
+}
+
+export interface HomeResponse {
+  generated_at: string;
+  attention: Array<{
+    key: "pending_requests" | "submissions_awaiting" | "defenses_to_record" | "invites_expiring_24h";
+    area: "academy";
+    count: number;
+    label: string;
+    detail: string | null;
+    href: string;
+  }>;
+  badges: Record<BadgeKey, number | null>;
+  academy_pilot: null | { window_days: 7; tiles: HomeTile[] };
+  recent_activity: null | AuditViewItem[];
+}
+
+export interface FunnelResponse {
+  since: string;
+  steps: Array<{
+    key: "requested" | "approved" | "accepted_invite" | "finished_lesson_1" | "active_7d";
+    label: string;
+    count: number;
+  }>;
 }

@@ -6,108 +6,40 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { SignOutButton } from "./sign-out-button";
 import { StatusPill } from "./ui/status-pill";
-import type { RegistryArea, Me } from "@/lib/types";
+import type { RegistryArea, Me, BadgeKey } from "@/lib/types";
 
 export interface ConsoleShellProps {
   user: Me["user"];
   permissions: string[];
   areas: RegistryArea[];
+  badges?: Partial<Record<BadgeKey, number | null>>;
   children: ReactNode;
 }
 
-// Fallback registry areas matching ADR-0021 if API is unreachable
-const FALLBACK_AREAS: RegistryArea[] = [
+// Navigation comes only from the registry. If it could not be loaded, offer Home and nothing invented.
+const UNAVAILABLE_AREAS: RegistryArea[] = [
   {
     id: "platform",
     name: "Frixel Labs",
     mono: "F",
     stage: "platform",
-    summary: "Company-wide: products, team, audit log and your own settings.",
+    summary: "Registry unavailable.",
     base_path: "/",
-    nav: [
-      { key: "home", label: "Home", href: "/", available: true, unavailable_reason: null, badge: null },
-      { key: "products", label: "Products", href: "/products", available: true, unavailable_reason: null, badge: null },
-      { key: "team", label: "Team & access", href: "/team", available: true, unavailable_reason: null, badge: null },
-      { key: "audit", label: "Audit log", href: "/audit", available: true, unavailable_reason: null, badge: null },
-      { key: "settings", label: "Settings", href: "/settings", available: true, unavailable_reason: null, badge: null },
-    ],
-  },
-  {
-    id: "academy",
-    name: "Academy",
-    mono: "A",
-    stage: "pilot",
-    summary: "Learning platform · free pilot",
-    base_path: "/academy",
-    nav: [
-      { key: "overview", label: "Overview", href: "/academy", available: true, unavailable_reason: null, badge: null },
-      { key: "requests", label: "Access requests", href: "/academy/requests", available: true, unavailable_reason: null, badge: "pending_requests" },
-      { key: "invites", label: "Invites", href: "/academy/invites", available: true, unavailable_reason: null, badge: null },
-      { key: "learners", label: "Learners", href: "/academy/learners", available: true, unavailable_reason: null, badge: null },
-      { key: "submissions", label: "Submissions", href: "/academy/submissions", available: true, unavailable_reason: null, badge: "submissions_awaiting" },
-    ],
-  },
-  {
-    id: "site",
-    name: "Website",
-    mono: "W",
-    stage: "live",
-    summary: "frixellabs.com marketing site.",
-    base_path: "/site",
-    nav: [
-      { key: "leads", label: "Leads", href: "/site/leads", available: false, unavailable_reason: "not collecting yet", badge: null },
-    ],
-  },
-  {
-    id: "brand",
-    name: "Brand",
-    mono: "B",
-    stage: "live",
-    summary: "Brand assets and visual reference.",
-    base_path: "/brand",
-    nav: [
-      { key: "assets", label: "Assets & tokens", href: "/brand", available: true, unavailable_reason: null, badge: null },
-    ],
-  },
-  {
-    id: "connect",
-    name: "Frixel Connect",
-    mono: "C",
-    stage: "pre_launch",
-    summary: "ISP billing SaaS.",
-    base_path: "/connect",
-    nav: [
-      { key: "overview", label: "Overview", href: "/connect", available: true, unavailable_reason: null, badge: null },
-      { key: "tenants", label: "Tenants", href: "/connect/tenants", available: false, unavailable_reason: "after first tenant", badge: null },
-      { key: "payments", label: "Payments", href: "/connect/payments", available: false, unavailable_reason: "after first tenant", badge: null },
-      { key: "routers", label: "Routers", href: "/connect/routers", available: false, unavailable_reason: "after first tenant", badge: null },
-    ],
-  },
-  {
-    id: "kukufiti",
-    name: "KukuFiti",
-    mono: "K",
-    stage: "pre_launch",
-    summary: "Broiler farm management app.",
-    base_path: "/kukufiti",
-    nav: [
-      { key: "overview", label: "Overview", href: "/kukufiti", available: true, unavailable_reason: null, badge: null },
-      { key: "farms", label: "Farms", href: "/kukufiti/farms", available: false, unavailable_reason: "after first farm", badge: null },
-      { key: "flocks", label: "Flocks", href: "/kukufiti/flocks", available: false, unavailable_reason: "after first farm", badge: null },
-    ],
+    nav: [{ key: "home", label: "Home", href: "/", available: true, unavailable_reason: null, badge: null }],
   },
 ];
 
 export function ConsoleShell({
   user,
   areas = [],
+  badges = {},
   children,
 }: ConsoleShellProps) {
   const pathname = usePathname();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const switcherRef = useRef<HTMLDivElement>(null);
 
-  const activeAreas = areas.length > 0 ? areas : FALLBACK_AREAS;
+  const activeAreas = areas.length > 0 ? areas : UNAVAILABLE_AREAS;
 
   // Determine current area from pathname
   const currentArea = (() => {
@@ -305,9 +237,12 @@ export function ConsoleShell({
                     }`}
                   >
                     <span>{item.label}</span>
-                    {item.badge ? (
-                      <span className="font-mono text-xs px-1.5 py-0.2 rounded bg-surface-2 text-text-secondary">
-                        •
+                    {item.badge && (badges[item.badge] ?? 0) > 0 ? (
+                      <span
+                        className="font-mono text-xs px-1.5 rounded bg-surface-2 text-text-secondary"
+                        aria-label={`${badges[item.badge]} waiting`}
+                      >
+                        {badges[item.badge]}
                       </span>
                     ) : null}
                   </Link>
