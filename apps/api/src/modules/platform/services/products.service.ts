@@ -3,7 +3,7 @@ import { AppConfig } from '../../../core/config/app-config.js';
 import { checkHealth, type HealthResult } from '../domain/health-check.js';
 import { PRODUCTS, type ProductDefinition } from '../products.config.js';
 
-export interface ProductStatus extends ProductDefinition {
+export interface ProductStatus extends Omit<ProductDefinition, 'area'> {
   checkedAt: string;
   healthResult: HealthResult;
 }
@@ -20,7 +20,7 @@ export class ProductsService {
     };
     const checkedAt = new Date().toISOString();
     return Promise.all(
-      PRODUCTS.map(async (p) => ({
+      PRODUCTS.map(async ({ area: _area, ...p }) => ({
         ...p,
         checkedAt,
         healthResult: p.health ? await checkHealth(urls[p.health]) : { state: 'not_configured' as const, httpStatus: null, latencyMs: null, reason: 'no health endpoint' },

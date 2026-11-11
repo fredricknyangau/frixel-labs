@@ -101,6 +101,11 @@ describe('permissions (ADR-0019)', () => {
     expect(instructor).not.toContain('identity.staff:write');
     expect(instructor).not.toContain('platform.audit:read');
   });
+  it('academy.pii:reveal is admin-only (ADR-0021)', () => {
+    expect(permissionsFor(['admin'])).toContain('academy.pii:reveal');
+    expect(permissionsFor(['instructor'])).not.toContain('academy.pii:reveal');
+    expect(permissionsFor(['learner'])).not.toContain('academy.pii:reveal');
+  });
   it('requires every listed permission', () => {
     expect(hasPermissions(['instructor'], ['academy.submissions:review'])).toBe(true);
     expect(hasPermissions(['instructor'], ['academy.submissions:review', 'academy.access:write'])).toBe(false);

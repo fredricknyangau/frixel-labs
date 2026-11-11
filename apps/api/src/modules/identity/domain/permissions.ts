@@ -10,6 +10,7 @@ export const PERMISSIONS = [
   'academy.invites:read',
   'academy.invites:write',
   'academy.learners:read',
+  'academy.pii:reveal',
   'academy.access:write',
   'academy.submissions:read',
   'academy.submissions:review',

@@ -32,11 +32,17 @@ describe('GET /admin/products', () => {
     const admin = await createStaff(t, 'p-admin2@example.com', 'admin');
     const res = await get(t.app, URL_).set('Cookie', admin.cookie).expect(200);
     const items = res.body.items as { id: string; stage: string; health: string | null; healthResult: { state: string; reason: string | null } }[];
-    expect(items.map((p) => p.id)).toEqual(['academy', 'site', 'admin']);
+    expect(items.map((p) => p.id)).toEqual(['academy', 'site', 'brand', 'connect', 'kukufiti', 'admin']);
     // The admin console has no endpoint of its own; the site URL is not configured in tests.
     expect(items.find((p) => p.id === 'admin')?.healthResult).toMatchObject({ state: 'not_configured', reason: 'no health endpoint' });
     expect(items.find((p) => p.id === 'site')?.healthResult.state).toBe('not_configured');
     expect(['up', 'down']).toContain(items.find((p) => p.id === 'academy')?.healthResult.state);
+    expect(items.filter((p) => p.stage === 'pre_launch').map((p) => [p.id, p.healthResult.state])).toEqual([
+      ['connect', 'not_configured'],
+      ['kukufiti', 'not_configured'],
+    ]);
+    expect(items.find((p) => p.id === 'brand')?.stage).toBe('live');
+    expect(JSON.stringify(res.body)).not.toMatch(/"nav"|"area"/); // registry metadata is served by /admin/registry only
     assertNoLearnerPrivateData(res.body, URL_);
     expect(JSON.stringify(res.body)).not.toMatch(/127\.0\.0\.1|localhost|password|token|secret/i); // no internal URLs leak
   });
