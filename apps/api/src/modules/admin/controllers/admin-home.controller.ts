@@ -75,7 +75,7 @@ export class AdminHomeController {
               ],
             }
           : null,
-      recent_activity: recent ? await toAuditView(recent.items, this.identity) : null,
+      recent_activity: recent ? await toAuditView(recent.items, { identity: this.identity, onboarding: this.onboarding }) : null,
     };
   }
 

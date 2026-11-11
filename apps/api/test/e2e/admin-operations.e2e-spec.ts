@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CapstoneService } from '../../src/modules/academy/services/capstone.service.js';
+import { maskEmail } from '../../src/modules/platform/index.js';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { createLearner, get, login, loginCookie, post } from '../support/http.js';
 import { assertNoLearnerPrivateData } from '../support/learner-private.js';
@@ -67,9 +68,8 @@ describe('learners', () => {
     await t.prisma.$executeRaw`UPDATE identity.users SET status = 'disabled' WHERE id = ${ids[4]!}::uuid`;
 
     const all = await as(admin, 'get', `${ADMIN}/learners?limit=100`).expect(200);
-    const emails = all.body.items.map((l: { email: string }) => l.email);
-    expect(emails).toHaveLength(5);
-    expect(emails).not.toContain(admin.email); // staff are not in the learners list
+    expect(all.body.items.map((l: { id: string }) => l.id).sort()).toEqual([...ids].sort()); // learners only: staff are not listed
+    expect(all.body.items.every((l: Record<string, unknown>) => l.email === undefined && typeof l.email_masked === 'string')).toBe(true);
 
     const seen: string[] = [];
     let cursor: string | null = null;
@@ -137,7 +137,8 @@ describe('learners', () => {
     const { userId, cookie } = await learnerWithAccess(t, email('detail'));
     await postAs(t, cookie, `${CAP}/project`).send({ title: 'My database app', summary: 'A small app with a relational model.' }).expect(200);
     const res = await as(admin, 'get', `${ADMIN}/learners/${userId}`).expect(200);
-    expect(res.body.learner).toMatchObject({ id: userId, email: email('detail'), status: 'active' });
+    expect(res.body.learner).toMatchObject({ id: userId, email_masked: maskEmail(email('detail')), status: 'active' });
+    expect(res.body.learner.email).toBeUndefined();
     expect(res.body.enrolments[0]).toMatchObject({ courseSlug: 'demo-course', completedLessons: 0 });
     expect(res.body.enrolments[0].totalLessons).toBeGreaterThan(0);
     expect(res.body.capstone[0].stages).toHaveLength(8);
@@ -221,7 +222,8 @@ describe('team and access', () => {
   it('lists staff with roles and MFA status, never learners', async () => {
     await createLearner(t, email('learner'));
     const res = await as(admin, 'get', `${ADMIN}/staff`).expect(200);
-    expect(res.body.items.map((s: { email: string }) => s.email)).toEqual([admin.email]);
+    expect(res.body.items).toHaveLength(1);
+    expect(res.body.items[0]).toMatchObject({ email: admin.email, email_masked: maskEmail(admin.email) }); // the caller's own row keeps the full address
     expect(res.body.items[0]).toMatchObject({ roles: ['admin'], mfaEnrolled: true, status: 'active' });
     expect(res.body.items[0].activeSessions).toBeGreaterThanOrEqual(1);
   });
@@ -333,7 +335,9 @@ describe('audit reader and ADR-0017', () => {
     await as(admin, 'post', `${ADMIN}/learners/${userId}/access`).send({ action: 'grant', courseSlug: 'demo-course', reason: 'Names please' }).expect(204);
     const res = await as(admin, 'get', `${ADMIN}/audit?targetType=user&limit=200`).expect(200);
     const row = res.body.items.find((r: { targetId: string; action: string }) => r.targetId === userId && r.action === 'academy.access.granted');
-    expect(row.actor).toEqual({ displayName: 'Test Learner', email: admin.email });
+    expect(row.actor).toBeUndefined(); // no actor object (and so no actor email) from v2
+    expect(row).toMatchObject({ actor_display_name: 'Test Learner', area: 'academy', target_label: 'Test Learner' });
+    expect(JSON.stringify(res.body)).not.toContain(admin.email);
   });
 
   it('no new admin route returns learner-private data, even with it really seeded (ADR-0017)', async () => {

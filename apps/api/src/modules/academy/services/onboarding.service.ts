@@ -65,13 +65,17 @@ export class OnboardingService implements OnModuleInit {
 
   // ---- access requests ----------------------------------------------------
 
-  async listRequests(query: { status?: RequestStatus | 'all'; limit?: number; cursor?: string }) {
+  async listRequests(query: { status?: RequestStatus | 'decided' | 'all'; search?: string; limit?: number; cursor?: string }) {
     const limit = clampLimit(query.limit, 50, 100);
     const cursor = query.cursor ? decodeCursor(query.cursor) : null;
     const conditions: Prisma.Sql[] = [];
     if (query.status === 'pending') conditions.push(Prisma.sql`d.id IS NULL`);
+    else if (query.status === 'decided') conditions.push(Prisma.sql`d.id IS NOT NULL`);
     else if (query.status === 'approved') conditions.push(Prisma.sql`d.decision = 'approved'`);
     else if (query.status === 'rejected') conditions.push(Prisma.sql`d.decision = 'rejected'`);
+    const prefix = searchPrefix(query.search);
+    // Prefix match on name or email, case-insensitive; the pattern is a bound parameter with LIKE wildcards escaped.
+    if (prefix) conditions.push(Prisma.sql`(lower(r.name) LIKE ${prefix} OR r.email LIKE ${prefix})`);
     if (cursor) conditions.push(Prisma.sql`(r.created_at, r.id) < (${cursor.t}::timestamptz, ${cursor.id}::uuid)`);
     const where = conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
 
@@ -226,6 +230,27 @@ export class OnboardingService implements OnModuleInit {
     return items.map((i) => ({ ...i, courseSlug: courseOf.get(i.id) ?? null }));
   }
 
+  /**
+   * Returns the applicant's full email. The audit row is written in the same transaction and the address is
+   * returned only after that transaction commits, so no reveal can happen without its record (ADR-0021).
+   * The row stores the target id only, never the address.
+   */
+  async revealRequestEmail(ctx: AuditContext, requestId: string): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<{ email: string }[]>`SELECT email::text AS email FROM academy.access_requests WHERE id = ${requestId}::uuid`;
+      if (!rows[0]) throw AppError.notFound('Access request not found');
+      await this.audit.record(tx, { ...ctx, action: 'academy.request.email_revealed', targetType: 'access_request', targetId: requestId });
+      return rows[0].email;
+    });
+  }
+
+  /** Applicant names for audit labels. Names only; never the email. Unknown ids are simply absent. */
+  async requestLabels(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.$queryRaw<{ id: string; name: string }[]>`SELECT id::text AS id, name FROM academy.access_requests WHERE id = ANY(${[...ids]}::uuid[])`;
+    return new Map(rows.map((r) => [r.id, r.name]));
+  }
+
   /** Courses an invite can carry (slug and status only). */
   listCourses() {
     return this.prisma.course.findMany({ orderBy: { slug: 'asc' }, select: { slug: true, status: true } });
@@ -276,6 +301,13 @@ export class OnboardingService implements OnModuleInit {
   private issued(created: { id: string; token: string; email: string; expiresAt: Date }): IssuedInvite {
     return { id: created.id, email: created.email, expiresAt: created.expiresAt, link: `${this.config.inviteBaseUrl}/invite/${created.token}` };
   }
+}
+
+/** LIKE pattern for a case-insensitive prefix search; null when there is nothing to search for. */
+export function searchPrefix(search: string | undefined): string | null {
+  const q = search?.trim().toLowerCase();
+  if (!q) return null;
+  return `${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
 function toRequestView(r: RequestRow): AccessRequestView {

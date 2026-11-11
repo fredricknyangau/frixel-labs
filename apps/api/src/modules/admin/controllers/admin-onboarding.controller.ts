@@ -1,14 +1,18 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { OnboardingService } from '../../academy/index.js';
 import {
   CurrentUser,
+  IdentityService,
   PermissionsGuard,
   RequirePermissions,
   SessionGuard,
+  StaffThrottlerGuard,
   type AuthenticatedRequest,
   type AuthenticatedUser,
 } from '../../identity/index.js';
 import { auditContextFor } from '../audit-context.js';
+import { withMaskedEmail } from '../masked.js';
 import { CreateInviteDto, DecideRequestDto, InvitesQueryDto, ReasonDto, RequestsQueryDto } from '../dto/onboarding.dto.js';
 
 /**
@@ -19,13 +23,24 @@ import { CreateInviteDto, DecideRequestDto, InvitesQueryDto, ReasonDto, Requests
 @Controller({ path: 'admin', version: '1' })
 @UseGuards(SessionGuard, PermissionsGuard)
 export class AdminOnboardingController {
-  constructor(private readonly onboarding: OnboardingService) {}
+  constructor(
+    private readonly onboarding: OnboardingService,
+    private readonly identity: IdentityService,
+  ) {}
 
   @Get('access-requests')
   @RequirePermissions('academy.requests:read')
   async listRequests(@Query() q: RequestsQueryDto) {
-    const page = await this.onboarding.listRequests({ status: q.status ?? 'pending', limit: q.limit ? Number(q.limit) : undefined, cursor: q.cursor });
-    return { items: page.items, next_cursor: page.nextCursor };
+    const page = await this.onboarding.listRequests({ status: q.status ?? 'pending', search: q.search, limit: q.limit ? Number(q.limit) : undefined, cursor: q.cursor });
+    // Names of deciders come from Identity's public interface; the decision row stores ids only.
+    const people = await this.identity.getUserSummaries(page.items.flatMap((i) => (i.decision ? [i.decision.decidedBy] : [])));
+    const items = page.items.map((i) => ({
+      ...withMaskedEmail(i),
+      decided_by_display_name: i.decision ? (people.get(i.decision.decidedBy)?.displayName ?? 'Former staff member') : null,
+      decided_at: i.decision?.decidedAt ?? null,
+      reason: i.decision?.reason ?? null,
+    }));
+    return { items, next_cursor: page.nextCursor };
   }
 
   @Post('access-requests/:id/decision')
@@ -41,6 +56,21 @@ export class AdminOnboardingController {
     return { decision: result.decision, invite: result.invite && inviteBody(result.invite) };
   }
 
+  /**
+   * The only way to see an applicant's full email (ADR-0021): admin-only, throttled to 30 per 10 minutes
+   * per staff user, audited before the address is returned, never cached.
+   */
+  @Post('access-requests/:id/reveal')
+  @UseGuards(StaffThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 600_000 } })
+  @RequirePermissions('academy.pii:reveal')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async reveal(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() auth: AuthenticatedUser, @Req() req: AuthenticatedRequest) {
+    const ctx = auditContextFor(req, auth);
+    return { email: await this.onboarding.revealRequestEmail(ctx, id), request_id: ctx.requestId };
+  }
+
   @Get('courses')
   @RequirePermissions('academy.invites:read')
   async courses() {
@@ -50,7 +80,7 @@ export class AdminOnboardingController {
   @Get('invites')
   @RequirePermissions('academy.invites:read')
   async listInvites(@Query() q: InvitesQueryDto) {
-    return { items: await this.onboarding.listInvites(q.status ?? 'all') };
+    return { items: (await this.onboarding.listInvites(q.status ?? 'all')).map(withMaskedEmail) };
   }
 
   @Post('invites')

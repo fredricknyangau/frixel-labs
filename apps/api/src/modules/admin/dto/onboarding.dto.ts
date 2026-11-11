@@ -20,7 +20,8 @@ export class CreateInviteDto extends ReasonDto {
 }
 
 export class RequestsQueryDto {
-  @IsOptional() @IsIn(['pending', 'approved', 'rejected', 'all']) status?: 'pending' | 'approved' | 'rejected' | 'all';
+  @IsOptional() @IsIn(['pending', 'approved', 'rejected', 'decided', 'all']) status?: 'pending' | 'approved' | 'rejected' | 'decided' | 'all';
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(100) search?: string;
   @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
   @IsOptional() @IsString() @MaxLength(200) cursor?: string;
 }

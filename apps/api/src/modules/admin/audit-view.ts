@@ -1,18 +1,8 @@
+import type { OnboardingService } from '../academy/index.js';
 import type { IdentityService } from '../identity/index.js';
 import { maskEmail, maskEmailsDeep, type AuditEventRecord } from '../platform/index.js';
 
-/**
- * The shape the admin API returns for an audit row. One mapper for GET /admin/audit and the Home
- * "recent activity" block, so they cannot drift. The audit table stores ids only; names come from
- * Identity's public interface.
- */
-export async function withActors(items: readonly AuditEventRecord[], identity: IdentityService) {
-  const people = await identity.getUserSummaries(items.flatMap((i) => (i.actorUserId ? [i.actorUserId] : [])));
-  return items.map((i) => {
-    const p = i.actorUserId ? people.get(i.actorUserId) : undefined;
-    return { ...i, actor: p ? { displayName: p.displayName, email: p.email } : null };
-  });
-}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type AuditArea = 'academy' | 'platform';
 
@@ -34,16 +24,19 @@ function snapshotEmail(item: AuditEventRecord): string | null {
 /**
  * The audit row as the admin API returns it from v2 on: every email anywhere in the row is masked
  * (ADR-0021), the actor appears as a display name only, and `area` / `target_label` are added.
- * `target_label`: a user's display name, else the masked email recorded in the snapshot, else "<Type> <id prefix>".
+ * `target_label`: a user's display name or an applicant's name, else the masked email recorded in the snapshot, else "<Type> <id prefix>".
  */
-export async function toAuditView(items: readonly AuditEventRecord[], identity: IdentityService) {
+export async function toAuditView(items: readonly AuditEventRecord[], deps: { identity: IdentityService; onboarding: OnboardingService }) {
+  const { identity, onboarding } = deps;
   const ids = items.flatMap((i) => [...(i.actorUserId ? [i.actorUserId] : []), ...(i.targetType === 'user' && i.targetId ? [i.targetId] : [])]);
-  const people = await identity.getUserSummaries([...new Set(ids)]);
+  const requestIds = [...new Set(items.flatMap((i) => (i.targetType === 'access_request' && i.targetId && UUID.test(i.targetId) ? [i.targetId] : [])))];
+  const [people, requestNames] = await Promise.all([identity.getUserSummaries([...new Set(ids)]), onboarding.requestLabels(requestIds)]);
   return items.map((i) => {
     const actor = i.actorUserId ? people.get(i.actorUserId) : undefined;
     const target = i.targetType === 'user' && i.targetId ? people.get(i.targetId) : undefined;
     const typeLabel = (i.targetType && TYPE_LABELS[i.targetType]) ?? i.targetType ?? 'Item';
-    const label = target?.displayName ?? snapshotEmail(i) ?? (i.targetId ? `${typeLabel} ${i.targetId.slice(0, 8)}` : null);
+    const requestName = i.targetType === 'access_request' && i.targetId ? requestNames.get(i.targetId) : undefined;
+    const label = target?.displayName ?? requestName ?? snapshotEmail(i) ?? (i.targetId ? `${typeLabel} ${i.targetId.slice(0, 8)}` : null);
     return {
       ...maskEmailsDeep(i),
       area: auditArea(i.action),

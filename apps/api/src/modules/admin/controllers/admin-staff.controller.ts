@@ -10,6 +10,7 @@ import {
   type AuthenticatedUser,
 } from '../../identity/index.js';
 import { auditContextFor } from '../audit-context.js';
+import { withMaskedEmail } from '../masked.js';
 import { ReasonDto } from '../dto/onboarding.dto.js';
 import { ChangeRoleDto, SetStatusDto } from '../dto/staff.dto.js';
 
@@ -24,8 +25,10 @@ export class AdminStaffController {
 
   @Get('staff')
   @RequirePermissions('identity.staff:read')
-  async list() {
-    return { items: await this.staff.listStaff() };
+  async list(@CurrentUser() auth: AuthenticatedUser) {
+    // Masked for everyone; the caller's own row also carries the full address (api-contract, Changed in v2).
+    const items = (await this.staff.listStaff()).map((m) => ({ ...withMaskedEmail(m), ...(m.id === auth.userId ? { email: m.email } : {}) }));
+    return { items };
   }
 
   @Post('staff/:id/roles')
