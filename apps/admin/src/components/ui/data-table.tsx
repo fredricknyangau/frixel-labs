@@ -108,7 +108,13 @@ export function DataTable<T>({
       ) : null}
 
       {/* Table Container with Horizontal Scroll */}
-      <div className="card overflow-x-auto bg-surface-0 border border-border-card rounded-[10px]">
+      <div
+        // A horizontally scrollable region must be keyboard reachable (WCAG 2.1.1; axe scrollable-region-focusable).
+        tabIndex={0}
+        role="region"
+        aria-label={caption ?? "Table"}
+        className="card overflow-x-auto bg-surface-0 border border-border-card rounded-[10px] focus-visible:outline-2 focus-visible:outline-accent"
+      >
         {loading ? (
           <div className="p-8 text-center text-sm text-text-secondary flex items-center justify-center gap-2">
             <span className="inline-block w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin" />

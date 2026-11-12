@@ -31,3 +31,18 @@ export async function withStepUp<T>(code: string, run: () => Promise<ClientResul
   }
   return run();
 }
+
+/** Same-origin GET for small client-side lookups (for example the learner picker). */
+export async function apiFetch<T>(path: string): Promise<ClientResult<T>> {
+  try {
+    const res = await fetch(`/api/v1${path}`, { credentials: "same-origin", cache: "no-store" });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      const e = (json as { error?: { code?: string; message?: string } } | null)?.error;
+      return { ok: false, status: res.status, code: e?.code, message: e?.message };
+    }
+    return { ok: true, status: res.status, data: json as T };
+  } catch {
+    return { ok: false, status: 0, message: "Could not reach the server. Check your connection and try again." };
+  }
+}
