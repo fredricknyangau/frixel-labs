@@ -4,7 +4,12 @@ import { totp } from "./totp";
 
 /** Creates an admin, signs in through the real UI and enrols an authenticator. Returns the credentials. */
 export async function signInAsNewAdmin(page: Page): Promise<{ email: string; secret: string }> {
-  const { email } = await createAccount("admin");
+  return signInAsNewStaff(page, "admin");
+}
+
+/** Same as above for any staff role (an instructor also has to enrol an authenticator first). */
+export async function signInAsNewStaff(page: Page, role: "admin" | "instructor"): Promise<{ email: string; secret: string }> {
+  const { email } = await createAccount(role);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -17,7 +22,7 @@ export async function signInAsNewAdmin(page: Page): Promise<{ email: string; sec
   await page.getByRole("button", { name: "Verify and turn on" }).click();
   await page.getByLabel("I have stored these codes somewhere safe").check();
   await page.getByRole("button", { name: "Continue to the console" }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
   return { email, secret };
 }
 

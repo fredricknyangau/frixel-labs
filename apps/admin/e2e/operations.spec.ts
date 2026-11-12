@@ -9,17 +9,19 @@ test.describe("learners, submissions, team and audit", () => {
     await signInAsNewAdmin(page);
     const { email } = await createAccount("learner");
 
-    await page.goto("/learners");
+    await page.goto("/academy/learners");
     await expect(page.getByRole("heading", { name: "Learners" })).toBeVisible();
     await page.getByLabel("Search name or email").fill(email);
     await page.getByRole("button", { name: "Search" }).click();
-    const row = page.getByRole("row").filter({ hasText: email });
+    const row = page.getByRole("row").filter({ hasText: "E2E learner" }).first(); // the search narrowed the list to this email
     await expect(row.getByText("no access")).toBeVisible();
     await expectNoAxeViolations(page);
 
     await row.getByRole("link", { name: "E2E learner" }).click();
     await expect(page.getByRole("heading", { name: "E2E learner" })).toBeVisible();
-    await expect(page.getByText("journal", { exact: false })).toHaveCount(0); // private data is never shown (ADR-0017)
+    // ADR-0017: the page says what staff cannot see, and shows none of it.
+    await expect(page.getByText(/not available to staff/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /journal|reflection|notes/i })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
     await page.getByRole("button", { name: "Grant access…" }).click();
@@ -33,8 +35,9 @@ test.describe("learners, submissions, team and audit", () => {
     await expect(page.getByRole("button", { name: "Revoke access…" })).toBeEnabled();
 
     await page.getByRole("button", { name: "Revoke access…" }).click();
-    await page.getByRole("dialog").getByLabel("Reason").fill("Paused at their request");
-    await page.getByRole("dialog").getByRole("button", { name: "Revoke access" }).click();
+    await page.getByRole("dialog").getByLabel(/Reason/).fill("Paused at their request");
+    await page.getByRole("dialog").getByRole("button", { name: "Revoke access", exact: true }).click();
+    await page.getByRole("link", { name: "Progress" }).click();
     await expect(page.getByText("revoked", { exact: true })).toBeVisible();
 
     await page.goto("/audit?action=academy.access.revoked");
@@ -44,7 +47,7 @@ test.describe("learners, submissions, team and audit", () => {
   test("a risky action asks for a fresh authenticator code, then succeeds and is audited", async ({ page }) => {
     const { email: adminEmail, secret } = await signInAsNewAdmin(page);
     const { email } = await createAccount("learner");
-    await page.goto(`/learners?q=${encodeURIComponent(email)}`);
+    await page.goto(`/academy/learners?q=${encodeURIComponent(email)}`);
     await page.getByRole("link", { name: "E2E learner" }).click();
 
     ageStepUp(adminEmail); // the last code was entered 11 minutes ago
@@ -66,8 +69,9 @@ test.describe("learners, submissions, team and audit", () => {
     await expect(page.getByRole("button", { name: "Grant staff role…" })).toHaveCount(0); // now staff
 
     await page.goto("/team");
-    await expect(page.getByRole("row").filter({ hasText: email }).getByText("instructor")).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: email }).getByText("not set up")).toBeVisible();
+    const masked = `${email[0]}•••••@example.com`;
+    await expect(page.getByRole("row").filter({ hasText: masked }).getByText("instructor")).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: masked }).getByText("not set up")).toBeVisible();
     await expectNoAxeViolations(page);
 
     await page.goto("/audit?action=identity.role.granted");
@@ -80,7 +84,7 @@ test.describe("learners, submissions, team and audit", () => {
     const learner = await createLearnerWithSubmission(tag);
     const message = `Discovery notes from the E2E learner ${tag}.`;
     const feedback = `Name the target user and one measurable goal (${tag}).`;
-    await page.goto("/submissions");
+    await page.goto("/academy/submissions");
     await expect(page.getByRole("heading", { name: "Submissions" })).toBeVisible();
     const row = page.getByRole("row").filter({ hasText: message });
     await expectNoAxeViolations(page);
@@ -97,10 +101,10 @@ test.describe("learners, submissions, team and audit", () => {
     await dialog.getByRole("button", { name: "Save review" }).click();
     await expect(page.getByRole("row").filter({ hasText: message })).toHaveCount(0);
 
-    await page.goto("/submissions?view=reviewed");
+    await page.goto("/academy/submissions?view=reviewed");
     await expect(page.getByText(feedback)).toBeVisible();
 
-    await page.goto("/submissions?view=projects");
+    await page.goto("/academy/submissions?view=projects");
     const project = page.getByRole("row").filter({ hasText: `E2E capstone project ${tag}` });
     await expectNoAxeViolations(page);
     await project.getByRole("button", { name: /Record defence/ }).click();
@@ -117,8 +121,8 @@ test.describe("learners, submissions, team and audit", () => {
 
   test("your sessions, team list and audit filters are usable and accessible", async ({ page }) => {
     await signInAsNewAdmin(page);
-    await page.goto("/sessions");
-    await expect(page.getByRole("heading", { name: "Your sessions" })).toBeVisible();
+    await page.goto("/settings");
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect(page.getByText("this session")).toBeVisible();
     await expectNoAxeViolations(page);
 
@@ -134,7 +138,7 @@ test.describe("learners, submissions, team and audit", () => {
     await expect(page.getByRole("cell", { name: "identity.mfa.enrolled" }).first()).toBeVisible();
     await page.getByLabel("Action").fill("no.such.action");
     await page.getByRole("button", { name: "Apply filters" }).click();
-    await expect(page.getByText("No audit events match.")).toBeVisible();
+    await expect(page.getByText("No results matching current filters")).toBeVisible();
     await expectNoAxeViolations(page);
   });
 });

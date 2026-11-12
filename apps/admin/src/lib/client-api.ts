@@ -22,3 +22,12 @@ export async function apiSend<T = unknown>(method: "POST", path: string, body?: 
     return { ok: false, status: 0, message: "Could not reach the server. Check your connection and try again." };
   }
 }
+
+/** Level-3 actions: verify a fresh authenticator code (step-up, ADR-0019), then run the action. */
+export async function withStepUp<T>(code: string, run: () => Promise<ClientResult<T>>): Promise<ClientResult<T>> {
+  const step = await apiSend("POST", "/auth/mfa/step-up", { code });
+  if (!step.ok) {
+    return { ok: false, status: step.status, code: step.code, message: step.status === 429 ? "Too many attempts. Wait a moment and try again." : (step.message ?? "That code is not valid.") };
+  }
+  return run();
+}

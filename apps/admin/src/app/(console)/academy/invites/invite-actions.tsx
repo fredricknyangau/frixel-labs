@@ -27,9 +27,9 @@ export function InviteRowActions({ invite }: { invite: Invite }) {
 
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      {canRevoke ? <Button variant="secondary" onClick={() => setMode("revoke")} aria-label={`Revoke invite for ${invite.email}`}>Revoke</Button> : null}
-      {canReissue ? <Button variant="secondary" onClick={() => setMode("reissue")} aria-label={`Reissue invite for ${invite.email}`}>Reissue</Button> : null}
-      <Modal open={mode !== null} onClose={close} title={mode === "link" ? "New invite link" : mode === "revoke" ? `Revoke invite for ${invite.email}` : `Reissue invite for ${invite.email}`}>
+      {canRevoke ? <Button variant="secondary" onClick={() => setMode("revoke")} aria-label={`Revoke invite for ${invite.email_masked}`}>Revoke</Button> : null}
+      {canReissue ? <Button variant="secondary" onClick={() => setMode("reissue")} aria-label={`Reissue invite for ${invite.email_masked}`}>Reissue</Button> : null}
+      <Modal open={mode !== null} onClose={close} title={mode === "link" ? "New invite link" : mode === "revoke" ? `Revoke invite for ${invite.email_masked}` : `Reissue invite for ${invite.email_masked}`}>
         {mode === "revoke" ? (
           <ReasonForm submit={(reason) => apiSend("POST", `/admin/invites/${invite.id}/revoke`, { reason })} confirmLabel="Revoke invite" tone="secondary" onSuccess={close}>
             <p className="text-sm text-text-secondary">The link stops working immediately.</p>

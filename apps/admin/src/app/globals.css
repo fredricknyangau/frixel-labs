@@ -3,12 +3,17 @@
 /* Design tokens copied from apps/web/src/app/globals.css (ADR-0018: tokens are shared by copy until packages/ui is justified). */
 @theme {
   --color-canvas: #000000;
+  --color-surface-0: #0A0A0A;
   --color-surface-1: #141414;
   --color-surface-2: #1E1E1E;
   --color-border: #2A2A2A;
+  --color-border-card: #232323;
+  --color-border-subtle: #1C1C1C;
   --color-neutral-4: #3D3D3D;
   --color-text-primary: #F5F5F0;
   --color-text-secondary: #A8ADA4;
+  --color-text-meta: #8A8F86;
+  --color-text-placeholder: #7D8279;
   --color-accent: #C6F115;
   --color-accent-hover: #CBF229;
   --color-success: #5FD98A;
