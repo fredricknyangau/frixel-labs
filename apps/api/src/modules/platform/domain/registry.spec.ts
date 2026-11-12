@@ -5,8 +5,8 @@ import { PRODUCTS, PLATFORM_AREA } from '../products.config.js';
 const ids = (held: string[]) => buildRegistry(new Set(held)).areas.map((a) => a.id);
 const nav = (held: string[], area: string) => buildRegistry(new Set(held)).areas.find((a) => a.id === area)?.nav.map((n) => n.key);
 
-const ADMIN = ['academy.requests:read', 'academy.invites:read', 'academy.learners:read', 'academy.submissions:read', 'academy.catalogue:read', 'identity.staff:read', 'platform.audit:read', 'platform.products:read'];
-const INSTRUCTOR = ['academy.learners:read', 'academy.submissions:read', 'academy.catalogue:read'];
+const ADMIN = ['academy.requests:read', 'academy.invites:read', 'academy.learners:read', 'academy.submissions:read', 'academy.catalogue:read', 'academy.insights:read', 'identity.staff:read', 'platform.audit:read', 'platform.products:read'];
+const INSTRUCTOR = ['academy.learners:read', 'academy.submissions:read', 'academy.catalogue:read', 'academy.insights:read'];
 
 describe('buildRegistry', () => {
   it('admin sees every area, platform first, internal admin product is not an area', () => {
@@ -14,7 +14,7 @@ describe('buildRegistry', () => {
   });
 
   it('instructor sees no Access requests, Invites, Team or Audit', () => {
-    expect(nav(INSTRUCTOR, 'academy')).toEqual(['overview', 'learners', 'courses', 'submissions', 'content']);
+    expect(nav(INSTRUCTOR, 'academy')).toEqual(['overview', 'learners', 'courses', 'learning', 'submissions', 'content']);
     expect(nav(INSTRUCTOR, 'platform')).toEqual(['home', 'settings']);
     expect(ids(INSTRUCTOR)).toEqual(['platform', 'academy', 'brand']); // site/connect/kukufiti need platform.products:read
   });

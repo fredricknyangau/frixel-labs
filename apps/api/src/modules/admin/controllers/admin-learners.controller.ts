@@ -34,8 +34,8 @@ export class AdminLearnersController {
   @RequirePermissions('academy.learners:read')
   async detail(@Param('id', new ParseUUIDPipe()) id: string) {
     const account = await this.requireLearner(id);
-    const [snapshots, capstone] = await Promise.all([this.learners.snapshots([id]), this.learners.capstoneStatus(id)]);
-    return { learner: { ...withMaskedEmail({ id: account.id, email: account.email }), displayName: account.displayName, status: account.status, createdAt: account.createdAt, roles: account.roles }, enrolments: snapshots.get(id) ?? [], capstone };
+    const [snapshots, capstone, progress, attempts] = await Promise.all([this.learners.snapshots([id]), this.learners.capstoneStatus(id), this.learners.progressFor(id), this.learners.attemptsFor(id)]);
+    return { learner: { ...withMaskedEmail({ id: account.id, email: account.email }), displayName: account.displayName, status: account.status, createdAt: account.createdAt, roles: account.roles }, enrolments: snapshots.get(id) ?? [], capstone, progress, attempts };
   }
 
   /**

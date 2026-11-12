@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   'academy.submissions:review',
   'academy.submissions:defense',
   'academy.catalogue:read',
+  'academy.insights:read',
   'identity.staff:read',
   'identity.staff:write',
   'identity.sessions:revoke-own',
@@ -30,6 +31,7 @@ const INSTRUCTOR: readonly Permission[] = [
   'academy.submissions:review',
   'academy.submissions:defense',
   'academy.catalogue:read',
+  'academy.insights:read',
   'identity.sessions:revoke-own',
 ];
 
