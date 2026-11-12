@@ -53,3 +53,11 @@ EXPLAIN (ANALYZE, BUFFERS), rolled back: lesson_progress per lesson uses lesson_
 Contract notes: no deviation. `learners_started` = learners whose first_viewed_at is in the window; `learners_completed` = of those, who have finished (so completion_rate <= 1); pass_rate = learners who passed / learners attempted in the window; the questions endpoint lists only questions that were missed at least once.
 Next: slice B frontend.
 Needs from Fred: none
+
+## 2026-11-13 · slice B · frontend · done
+Branch: feat/academy-admin-b
+What: /academy/learning (course picker and from/to in the URL, per-lesson table with inline-SVG bars for completion and pass rate, "Most-missed questions" table, no per-learner drill-down); learner detail gains Progress (lesson by lesson) and Attempts tabs; the ADR-0017 panel on Overview stays. New `RateBar` (inline SVG, value always printed as text).
+Checks: admin typecheck and lint pass; Playwright `academy-b.spec.ts` 6/6 (admin, instructor, URL-driven window, invalid range, learner tabs, axe at 1440 and 390). Screenshots reviewed. Full checks (api typecheck, lint, test, test:e2e; admin typecheck, lint, build) are recorded in the PR entry.
+Note: Playwright quiz helper uses the prompt-engineering course (`what-a-model-reads-and-writes` has no prerequisite; the pilot course's quiz lesson does and answers 409 out of order).
+Next: full checks, PR B.
+Needs from Fred: none

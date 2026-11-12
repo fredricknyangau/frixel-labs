@@ -5,8 +5,9 @@ import { RevealEmail } from "@/components/reveal-email";
 import { Alert, Card, DetailPage, StatusPill } from "@/components/ui";
 import { apiGet } from "@/lib/api";
 import { eatDateTime } from "@/lib/format";
-import type { CapstoneStatus, Enrolment, Me } from "@/lib/types";
+import type { CapstoneStatus, Enrolment, LearnerAttemptRow, LearnerProgressRow, Me } from "@/lib/types";
 import { LearnerActions, LearnerDanger } from "./learner-actions";
+import { AttemptsTable, ProgressTable } from "./learner-tables";
 
 export const metadata: Metadata = { title: "Learner" };
 
@@ -14,11 +15,14 @@ interface Detail {
   learner: { id: string; email_masked: string; displayName: string; status: "active" | "disabled"; createdAt: string; roles: string[] };
   enrolments: Enrolment[];
   capstone: CapstoneStatus[];
+  progress?: LearnerProgressRow[];
+  attempts?: LearnerAttemptRow[];
 }
 
 const TABS = [
   { key: "overview", label: "Overview" },
   { key: "progress", label: "Progress" },
+  { key: "attempts", label: "Attempts" },
   { key: "capstone", label: "Capstone" },
 ] as const;
 
@@ -35,7 +39,7 @@ export default async function LearnerPage({ params, searchParams }: { params: Pr
     if (res.status === 404 || res.status === 400) notFound();
     return <Alert>{res.status === 403 ? "You do not have access to learners." : "The learner could not be loaded."}</Alert>;
   }
-  const { learner, enrolments, capstone } = res.data;
+  const { learner, enrolments, capstone, progress = [], attempts = [] } = res.data;
   const perms = me.ok ? me.data.permissions : [];
   const activeCourses = enrolments.filter((e) => !e.revokedAt).map((e) => e.courseSlug);
   const canGrant = perms.includes("academy.access:write");
@@ -85,6 +89,15 @@ export default async function LearnerPage({ params, searchParams }: { params: Pr
               ))}
             </ul>
           )}
+          <h2 className="pt-2 text-base font-medium">Lesson by lesson</h2>
+          <ProgressTable rows={progress} />
+        </Card>
+      ) : null}
+      {tab === "attempts" ? (
+        <Card className="space-y-3">
+          <h2 className="text-base font-medium">Quiz attempts</h2>
+          <p className="text-xs text-text-secondary">Scores and outcomes only. The answers a learner gave are not shown to staff.</p>
+          <AttemptsTable rows={attempts} />
         </Card>
       ) : null}
       {tab === "capstone" ? (
