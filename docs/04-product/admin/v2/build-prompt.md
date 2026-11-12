@@ -380,6 +380,42 @@ design and any remaining differences, what you could not verify, and questions f
 
 ---
 
+### 3a. Running the frontend lane with Claude Code instead of Antigravity
+
+Use the §3 prompt unchanged, with these substitutions. Everything else (lane, slices, HANDOFF, git rules, no co-authorship) stays the same.
+
+| §3 says | With Claude Code |
+|---|---|
+| "Antigravity", "GEMINI.md if present" | A second Claude Code session; it reads `CLAUDE.md` and `.claude/` on its own |
+| "Use your browser to check every screen" | Take screenshots with the repo's Playwright at 1440 and 390 widths (e.g. a throwaway spec under `apps/admin/e2e/`, output to a gitignored folder) and open the PNGs to compare with the prototype. Do not add Playwright plugins or MCP servers |
+| Antigravity terminal deny list | Deny rules in `../frixel-admin-v2-ui/.claude/settings.local.json` (below) |
+
+Start it in `../frixel-admin-v2-ui`, switch to auto mode, and paste §3 with this line first:
+
+```text
+You are running as Claude Code, not Antigravity. Apply §3a of docs/04-product/admin/v2/build-prompt.md wherever §3 mentions Antigravity or a browser.
+```
+
+Local deny rules for the frontend session (create the file by hand; it is personal and stays out of git):
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Edit(apps/api/**)", "Write(apps/api/**)",
+      "Edit(apps/web/**)", "Write(apps/web/**)",
+      "Edit(docs/02-adr/**)", "Write(docs/02-adr/**)",
+      "Edit(docs/04-product/admin/v2/api-contract.md)",
+      "Read(**/.env)", "Read(**/.env.*)",
+      "Bash(git push --force*)", "Bash(git reset --hard*)", "Bash(git clean*)",
+      "Bash(rm -rf*)", "Bash(*prisma migrate reset*)", "Bash(npm publish*)"
+    ]
+  }
+}
+```
+
+Both sessions draw on the same Claude plan limits. To make them last: run the frontend session on a smaller model, or run the lanes one after the other (backend B1 first, then alternate), instead of both at full speed at once.
+
 ## 4. Definition of done (both lanes)
 
 - Every endpoint in `api-contract.md` exists, is permission-guarded, tested, and used by the console.
