@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Design tokens copied from apps/web/src/app/globals.css (ADR-0018: tokens are shared by copy until packages/ui is justified). */
+@theme {
+  --color-canvas: #000000;
+  --color-surface-1: #141414;
+  --color-surface-2: #1E1E1E;
+  --color-border: #2A2A2A;
+  --color-neutral-4: #3D3D3D;
+  --color-text-primary: #F5F5F0;
+  --color-text-secondary: #A8ADA4;
+  --color-accent: #C6F115;
+  --color-accent-hover: #CBF229;
+  --color-success: #5FD98A;
+  --color-warning: #F2B84B;
+  --color-danger: #F0554C;
+  --color-info: #5B9BF0;
+
+  --font-sans: var(--font-inter), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+  --radius-card: 8px;
+}
+
+:root { color-scheme: dark; }
+
+html, body { background: var(--color-canvas); color: var(--color-text-primary); }
+body { font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+/* Accent is reserved for primary actions and focus. */
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

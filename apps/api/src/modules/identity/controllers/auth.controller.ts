@@ -48,7 +48,7 @@ export class AuthController {
       path: '/',
       expires: result.sessionExpiresAt,
     });
-    return { user: result.user };
+    return result.mfa ? { user: result.user, mfa: result.mfa } : { user: result.user };
   }
 
   @Post('logout')

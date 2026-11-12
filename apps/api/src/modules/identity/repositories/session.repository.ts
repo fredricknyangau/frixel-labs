@@ -16,7 +16,7 @@ export class SessionRepository {
   findByTokenHash(tokenHash: string, db: DbClient = this.prisma) {
     return db.session.findUnique({
       where: { tokenHash },
-      include: { user: { include: { roles: true } } },
+      include: { user: { include: { roles: true } }, mfa: true },
     });
   }
 

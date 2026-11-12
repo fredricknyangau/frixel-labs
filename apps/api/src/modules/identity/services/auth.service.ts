@@ -3,11 +3,13 @@ import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import { ACCOUNT_LOCKOUT, IP_LOCKOUT, lockoutSecondsRemaining } from '../domain/lockout.js';
+import { isStaff } from '../domain/permissions.js';
 import { passwordProblems } from '../domain/password-policy.js';
 import { isRole, type Role } from '../domain/roles.js';
 import { accountKeyFor, hashToken, looksLikeToken, normaliseEmail } from '../domain/token.js';
 import { InviteRepository } from '../repositories/invite.repository.js';
 import { LoginAttemptRepository } from '../repositories/login-attempt.repository.js';
+import { MfaRepository } from '../repositories/mfa.repository.js';
 import { UserRepository } from '../repositories/user.repository.js';
 import type { UserSummary } from '../types.js';
 import { PasswordService } from './password.service.js';
@@ -21,6 +23,7 @@ export class AuthService {
     private readonly users: UserRepository,
     private readonly invites: InviteRepository,
     private readonly attempts: LoginAttemptRepository,
+    private readonly mfa: MfaRepository,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
   ) {}
@@ -71,7 +74,7 @@ export class AuthService {
   async login(
     input: { email: string; password: string },
     context: { ip: string; presentedSessionToken?: string },
-  ): Promise<{ user: UserSummary; sessionToken: string; sessionExpiresAt: Date }> {
+  ): Promise<{ user: UserSummary; sessionToken: string; sessionExpiresAt: Date; mfa?: 'enrol_required' | 'verify_required' }> {
     const email = normaliseEmail(input.email);
     const accountKey = accountKeyFor(email);
     const now = new Date();
@@ -109,8 +112,19 @@ export class AuthService {
     if (!ok || !user) throw new AppError(401, 'invalid_credentials', 'E-mail or password is incorrect');
 
     // 3. Rotate: new session issued, any presented session revoked.
-    const session = await this.sessions.rotate(user.id, context.presentedSessionToken, now);
-    return { user: this.toSummary(user), sessionToken: session.token, sessionExpiresAt: session.expiresAt };
+    //    Staff get the short limits and must still pass MFA (ADR-0019). The response body
+    //    gains an `mfa` field ONLY for staff; learners receive exactly what they did before.
+    const summary = this.toSummary(user);
+    const staff = isStaff(summary.roles);
+    const session = await this.sessions.rotate(user.id, context.presentedSessionToken, now, summary.roles);
+    if (!staff) return { user: summary, sessionToken: session.token, sessionExpiresAt: session.expiresAt };
+    const factor = await this.mfa.findFactor(user.id);
+    return {
+      user: summary,
+      sessionToken: session.token,
+      sessionExpiresAt: session.expiresAt,
+      mfa: factor?.confirmedAt ? 'verify_required' : 'enrol_required',
+    };
   }
 
   async logout(rawToken: string): Promise<void> {

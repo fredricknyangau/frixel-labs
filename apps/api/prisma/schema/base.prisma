@@ -20,5 +20,5 @@ datasource db {
   provider = "postgresql"
   // Prisma "multiSchema": each domain maps to its own Postgres schema so
   // ownership is visible in the database itself (docs 08 §8, Option B).
-  schemas  = ["identity", "academy"]
+  schemas  = ["identity", "academy", "platform"]
 }

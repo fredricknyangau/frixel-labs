@@ -25,6 +25,11 @@ export class AppConfig {
   get accessRequestIpSalt(): string { return this.config.get('ACCESS_REQUEST_IP_SALT', { infer: true }) ?? 'frixel-academy-dev-ip-salt'; }
   get trustProxyHops() { return this.config.get('TRUST_PROXY_HOPS', { infer: true }); }
   get authThrottleLimit() { return this.config.get('AUTH_THROTTLE_LIMIT', { infer: true }); }
+  /** Null when MFA_ENCRYPTION_KEY is unset (staff MFA unavailable). */
+  get mfaEncryptionKey(): Buffer | null {
+    const value = this.config.get('MFA_ENCRYPTION_KEY', { infer: true });
+    return value ? Buffer.from(value, 'base64') : null;
+  }
   get sessionCookieName() { return this.config.get('SESSION_COOKIE_NAME', { infer: true }); }
 
   /**

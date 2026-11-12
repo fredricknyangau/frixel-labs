@@ -6,6 +6,12 @@ export interface AuthenticatedUser {
   userId: string;
   sessionId: string;
   roles: Role[];
+  /** Holds a staff role (instructor/admin): MFA and short sessions apply (ADR-0019). */
+  isStaff: boolean;
+  /** This session passed a TOTP/recovery-code check. Always false for password-only sessions. */
+  mfaVerified: boolean;
+  /** Last successful step-up TOTP on this session, if any. */
+  stepUpAt: Date | null;
 }
 
 export interface UserSummary {

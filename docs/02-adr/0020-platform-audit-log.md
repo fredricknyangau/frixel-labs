@@ -53,7 +53,7 @@ The grant migration ships anyway, so the guarantee becomes real the day the role
 
 ### Reads
 
-`GET /api/v1/admin/audit` (permission `platform.audit:read`), filters by actor, action, target and date range, keyset pagination on `(created_at DESC, id DESC)` using an opaque cursor, default page 50, max 200. The audit read is itself not audited in v1.
+`GET /api/v1/admin/audit` (permission `platform.audit:read`, served by the controllers-only `admin` facade module so that Identity can depend on Platform for audit writes without a module cycle), filters by actor, action, target and date range, keyset pagination on `(created_at DESC, id DESC)` using an opaque cursor, default page 50, max 200. The audit read is itself not audited in v1.
 
 ### Retention
 

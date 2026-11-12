@@ -22,4 +22,6 @@ export const TEST_ENV = {
   ALLOWED_ORIGINS: 'http://localhost:3000,http://academy.localhost:3000',
   TRUST_PROXY_HOPS: '0',
   AUTH_THROTTLE_LIMIT: '1000',
+  // Throwaway test key (32 bytes of 0x07). Not a secret.
+  MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 } as const;

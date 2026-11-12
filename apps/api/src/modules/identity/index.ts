@@ -13,3 +13,7 @@ export { Roles } from './decorators/roles.decorator.js';
 export { CurrentUser } from './decorators/current-user.decorator.js';
 export type { AuthenticatedUser, AuthenticatedRequest, UserSummary } from './types.js';
 export type { Role } from './domain/roles.js';
+export { PermissionsGuard } from './guards/permissions.guard.js';
+export { RequirePermissions, StaffOnly, RequireStepUp } from './decorators/permissions.decorator.js';
+export { permissionsFor, isStaff, PERMISSIONS } from './domain/permissions.js';
+export type { Permission } from './domain/permissions.js';
