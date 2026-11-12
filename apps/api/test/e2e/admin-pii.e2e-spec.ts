@@ -78,11 +78,12 @@ describe('masking walk: no admin GET returns a full email', () => {
     const own = `pii-admin-${run}@example.com`;
     const discovered = adminGetPaths();
     expect(discovered.length).toBeGreaterThanOrEqual(15);
-    const extra = [`/learners/${learner.userId}`, `/submissions/${submissionId}`, '/access-requests?status=all', '/access-requests?status=decided', '/audit?limit=200', '/learners?limit=100', '/search?q=walk', '/search?q=pen'];
+    const extra = [`/learners/${learner.userId}`, `/submissions/${submissionId}`, '/access-requests?status=all', '/access-requests?status=decided', '/audit?limit=200', '/learners?limit=100', '/search?q=walk', '/search?q=pen', '/academy/insights/lessons?course=demo-course', '/academy/insights/questions?course=demo-course'];
     const ownRowAllowed = new Set(['/me', '/staff']); // the caller's own address may appear here and nowhere else
 
-    // bare /search needs q (400); the extras above cover it with queries
-    for (const path of [...new Set([...discovered.map((p) => p.replace(/^\/admin/, '')).filter((p) => p !== '/search'), ...extra])]) {
+    // routes that need a query (400 without one) are covered by the extras above
+    const needsQuery = new Set(['/search', '/academy/insights/lessons', '/academy/insights/questions']);
+    for (const path of [...new Set([...discovered.map((p) => p.replace(/^\/admin/, '')).filter((p) => !needsQuery.has(p)), ...extra])]) {
       const res = await as(admin, path).expect(200);
       assertNoLearnerPrivateData(res.body, path); // ADR-0017: no learner-private keys on ANY admin read, old or new
       const body = JSON.stringify(res.body).toLowerCase();
