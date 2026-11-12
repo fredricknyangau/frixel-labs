@@ -7,7 +7,7 @@ import { PublishService } from '../../src/modules/academy/services/publish.servi
 
 const REAL = path.resolve(import.meta.dirname, '../../../../content/academy');
 const FIXTURE = path.resolve(import.meta.dirname, '../fixtures/content');
-const publisher = new PublishService({} as never, {} as never); // validate() touches no database
+const publisher = new PublishService({} as never, {} as never, {} as never); // validate() touches no database
 
 async function fixtureCopy(extra: Record<string, string> = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'frixel-v2-'));

@@ -89,3 +89,6 @@ HANDOFF.md
 test-results/
 playwright-report/
 .neon
+
+# Admin browser-test screenshots (reviewed locally, never committed)
+apps/admin/e2e-screenshots/
