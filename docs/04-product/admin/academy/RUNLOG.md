@@ -28,3 +28,13 @@ EXPLAIN (ANALYZE, BUFFERS), 100k enrolments / 50k runs, rolled back: course enro
 Contract notes: no deviation. The "403 for instructor on admin-only permission" case does not apply to slice A (every route is readable by instructors).
 Next: slice A frontend.
 Needs from Fred: none
+
+## 2026-11-13 · slice A · frontend · done
+Branch: feat/academy-admin-a
+What: /academy/courses (courses + paths tables), /academy/courses/[slug] (Modules & lessons, Enrolments with grant via learner search and revoke through POST /admin/learners/:id/access, Versions), /academy/content (live status, failed and stale banners, history). DataTable scroll region made keyboard focusable (fixes axe scrollable-region-focusable).
+Baseline on main: api typecheck, lint, test (174) pass; admin typecheck, lint, build pass.
+Checks: api typecheck, lint, test (179), test:e2e (23 files, 263 tests) all pass. admin typecheck, lint, build pass. Playwright `academy-a.spec.ts`: 7/7 pass (admin, instructor, grant+revoke, 404, axe at 1440 and 390). Screenshots reviewed (e2e-screenshots, gitignored).
+Pre-existing failures, not caused by this slice: the full admin Playwright run has 8 failing tests in admin-shell, onboarding, operations and v2 specs (aria-label mismatch on table buttons, duplicate "Audit log" link, a scroll region on another page). The same 8 fail on main's frontend against the same local stack, so they are untouched here.
+Playwright needed PLAYWRIGHT_CHROMIUM_PATH (installed Chromium 1248, Playwright expects 1254).
+Next: PR A, then slice B backend.
+Needs from Fred: none
