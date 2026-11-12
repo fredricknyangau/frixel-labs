@@ -13,7 +13,7 @@ function assertLocal() {
 }
 
 /** Creates an account through the operator CLI (existing behaviour) and accepts the invite over HTTP. */
-export async function createAccount(role: "admin" | "learner"): Promise<{ email: string; password: string }> {
+export async function createAccount(role: "admin" | "instructor" | "learner"): Promise<{ email: string; password: string }> {
   assertLocal();
   const email = `e2e-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const apiDir = path.resolve(__dirname, "../../../api");
@@ -31,13 +31,13 @@ export async function createAccount(role: "admin" | "learner"): Promise<{ email:
 }
 
 /** Submits a public access request like the website form does. A random X-Forwarded-For keeps the per-IP rate limit (5/hour) out of the way: local API only. */
-export async function submitAccessRequest(email: string, courseSlug?: string): Promise<void> {
+export async function submitAccessRequest(email: string, courseSlug?: string, name = "E2E Applicant"): Promise<void> {
   assertLocal();
   const api = await request.newContext();
   const res = await api.post(`${apiUrl}/api/v1/academy/access-requests`, {
     headers: { Origin: origin, "X-Frixel-Request": "1", "X-Forwarded-For": `10.${rand()}.${rand()}.${rand()}` },
     data: {
-      name: "E2E Applicant", email, ...(courseSlug ? { courseSlug } : {}), experienceLevel: "new_to_tech",
+      name, email, ...(courseSlug ? { courseSlug } : {}), experienceLevel: "new_to_tech",
       hoursPerWeek: "4-7", device: "laptop", motivation: "End-to-end test request.", consent: true,
     },
   });

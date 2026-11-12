@@ -13,6 +13,15 @@ npm -w @frixel/admin run dev
 
 The browser only talks to its own origin: `/api/v1/*` is rewritten to `API_INTERNAL_URL` (default `http://127.0.0.1:4000`, resolved at build time, ADR-0015). Set `ADMIN_PUBLIC_URL` to the public https origin in production so the CSP adds `upgrade-insecure-requests`.
 
+## Structure (v2)
+
+- `src/app/(console)/`: pages on the v2 URL scheme (`/`, `/academy/*`, `/audit`, `/team`, `/settings`, `/site/leads`, `/brand`, `/connect`, `/kukufiti`). v1 paths redirect permanently (`next.config.ts`). `loading.tsx`, `error.tsx` and `not-found.tsx` cover the whole group.
+- Navigation, the product switcher and the ⌘K palette (`components/command-palette.tsx`) are built from `GET /admin/registry`; there is no hardcoded nav. Ctrl/⌘+K is handled on the shell root and ignored inside inputs.
+- `src/components/ui/`: the seven primitives (DataTable, DetailPage, EntityDrawer, ConfirmDialog, EmptyState, StatTile, StatusPill). Server pages pass data to small client table files (`*-table.tsx`) that define the columns.
+- Emails are masked everywhere. The only full address comes from `RevealEmail` (audited reveal endpoints, admin only), held in component state for 30 s.
+- Access requests: `?status=pending|decided|all`, `?search=`, `?review=<id>` opens the review drawer (used by ⌘K search results). Batch decisions report each outcome; `failed` shows `error.message` and keeps the row selected.
+- Below 768px the requests page shows a queue list and an approve-only bottom sheet.
+
 ## Checks
 
 ```bash
