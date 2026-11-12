@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { SignOutButton } from "./sign-out-button";
 import { StatusPill } from "./ui/status-pill";
+import { CommandPalette } from "./command-palette";
 import type { RegistryArea, Me, BadgeKey } from "@/lib/types";
 
 export interface ConsoleShellProps {
@@ -105,7 +106,8 @@ export function ConsoleShell({
     : "instructor";
 
   return (
-    <div className="min-h-screen bg-canvas text-text-primary flex flex-col md:flex-row">
+    <div data-console-root className="min-h-screen bg-canvas text-text-primary flex flex-col md:flex-row">
+      <CommandPalette areas={activeAreas} />
       {/* Skip link */}
       <a
         href="#main"
