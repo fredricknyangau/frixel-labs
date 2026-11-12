@@ -61,7 +61,7 @@ export default function ConnectOverviewPage() {
         </div>
 
         <div className="pt-2">
-          <Button variant="primary">Store Daraja sandbox credentials</Button>
+          <Button variant="primary" disabled title="Not built yet: the Connect module does not exist">Store Daraja sandbox credentials</Button>
         </div>
       </section>
 

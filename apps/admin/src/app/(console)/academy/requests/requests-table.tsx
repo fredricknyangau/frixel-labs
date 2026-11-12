@@ -38,6 +38,7 @@ export function RequestsTable({
   // Links exist only here, in memory, until the panel is closed.
   const [links, setLinks] = useState<IssuedInvite[]>([]);
   const [course, setCourse] = useState("");
+  const [sheet, setSheet] = useState<AccessRequest | null>(null);
 
   const pendingIds = new Set(items.filter((r) => r.status === "pending").map((r) => r.id));
 
@@ -103,6 +104,17 @@ export function RequestsTable({
     return true;
   }
 
+  /** Mobile triage: approve only (reject needs a reason and stays on desktop). Uses the batch path with one id. */
+  async function approveFromSheet() {
+    if (!sheet) return;
+    setBusy(true);
+    const res = await apiSend<{ results: BatchDecisionItem[] }>("POST", "/admin/access-requests/decisions", { ids: [sheet.id], decision: "approve" });
+    setBusy(false);
+    if (!res.ok) return toast(res.message ?? "The decision could not be sent.", "bad");
+    setSheet(null);
+    report(res.data.results);
+  }
+
   const columns: DataTableColumn<AccessRequest>[] = [
     { key: "createdAt", header: "Received (EAT)", render: (r) => <span className="font-mono text-xs">{eatDateTime(r.createdAt)}</span> },
     {
@@ -146,6 +158,7 @@ export function RequestsTable({
           ))}
         </section>
       ) : null}
+      <div className="hidden md:block">
       <DataTable
         caption="Access requests"
         columns={columns}
@@ -165,6 +178,46 @@ export function RequestsTable({
         hasActiveFilters={hasFilters}
         onClearFilters={() => router.push(pathname)}
       />
+      </div>
+      <ul className="m-0 flex list-none flex-col divide-y divide-border-subtle rounded-[10px] border border-border-card bg-surface-0 p-0 md:hidden" aria-label="Access requests queue">
+        {items.length === 0 ? <li className="p-6 text-center text-sm text-text-secondary">Queue clear</li> : null}
+        {items.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              disabled={r.status !== "pending" || !canDecide}
+              onClick={() => setSheet(r)}
+              className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left disabled:cursor-default"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium">{r.name}</span>
+                <span className="truncate text-xs text-text-meta">{r.courseSlug ?? "no course"} · {r.experienceLevel}</span>
+              </span>
+              <StatusPill status={r.status} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {sheet ? (
+        <div className="fixed inset-0 z-50 md:hidden" role="presentation">
+          <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={() => setSheet(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="m-title" className="absolute inset-x-0 bottom-0 flex flex-col gap-3.5 rounded-t-2xl border-t border-border bg-surface-0 px-4 pb-6 pt-2.5">
+            <div className="mx-auto h-1 w-10 rounded-sm bg-neutral-4" aria-hidden="true" />
+            <div className="flex flex-col gap-1">
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-text-meta">Access request</span>
+              <h2 id="m-title" className="m-0 text-xl font-semibold">{sheet.name}</h2>
+              <span className="font-mono text-[12.5px] text-text-secondary">{sheet.email_masked}</span>
+            </div>
+            <div className="flex flex-col gap-1"><span className="text-[12.5px] text-text-meta">Motivation</span><span className="line-clamp-4 text-sm">{sheet.motivation}</span></div>
+            <div className="flex flex-col gap-1"><span className="text-[12.5px] text-text-meta">Course</span><span className="text-sm">{sheet.courseSlug ?? "none chosen"}</span></div>
+            <p className="m-0 text-[12.5px] text-text-secondary">Approving creates a 72-hour invite. Rejecting needs a reason, so it opens on desktop.</p>
+            <div className="flex gap-2">
+              <Button variant="secondary" className="min-h-11 flex-1" onClick={() => setSheet(null)}>Not now</Button>
+              <Button className="min-h-11 flex-[2]" disabled={busy} onClick={approveFromSheet}>{busy ? "Approving…" : "Approve"}</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <EntityDrawer
         open={review !== null}
         onClose={() => setReview(null)}
@@ -174,7 +227,7 @@ export function RequestsTable({
         footer={
           review && review.status === "pending" && canDecide ? (
             <>
-              <Button variant="secondary" onClick={() => { setDialogError(null); setDialog("reject-one"); }}>Reject…</Button>
+              <Button variant="secondary" className="max-md:hidden" onClick={() => { setDialogError(null); setDialog("reject-one"); }}>Reject…</Button>
               <Button disabled={busy} onClick={() => decideOne("approve", "Approved from the review drawer")}>Approve</Button>
             </>
           ) : undefined

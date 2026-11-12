@@ -61,7 +61,7 @@ export default function KukuFitiOverviewPage() {
         </div>
 
         <div className="pt-2">
-          <Button variant="primary">Create a pilot farm</Button>
+          <Button variant="primary" disabled title="Not built yet: the KukuFiti module does not exist">Create a pilot farm</Button>
         </div>
       </section>
 
