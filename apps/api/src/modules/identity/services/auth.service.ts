@@ -12,6 +12,7 @@ import { LoginAttemptRepository } from '../repositories/login-attempt.repository
 import { MfaRepository } from '../repositories/mfa.repository.js';
 import { UserRepository } from '../repositories/user.repository.js';
 import type { UserSummary } from '../types.js';
+import { InviteAcceptedHooks } from './invite-hooks.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 
@@ -24,6 +25,7 @@ export class AuthService {
     private readonly invites: InviteRepository,
     private readonly attempts: LoginAttemptRepository,
     private readonly mfa: MfaRepository,
+    private readonly hooks: InviteAcceptedHooks,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
   ) {}
@@ -58,6 +60,8 @@ export class AuthService {
           tx,
         );
         await this.invites.markUsedBy(invite.id, user.id, tx);
+        // Other modules may act on acceptance in THIS transaction (Academy grants the invite's course).
+        await this.hooks.run(tx, { inviteId: invite.id, userId: user.id, email: invite.email, role: invite.role });
         return this.toSummary(user);
       });
     } catch (error) {

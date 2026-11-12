@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frixel Admin v2 · Foundations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#000000;color:#F5F5F0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:#C6F115}a:hover{color:#DDFF5C}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.eyebrow{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8A8F86}
+.btn{appearance:none;border:1px solid #2A2A2A;background:#141414;color:#F5F5F0;font:inherit;font-weight:500;min-height:32px;padding:0 12px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-sizing:border-box;cursor:pointer}
+.btn-sm{min-height:28px;padding:0 10px;font-size:12.5px}
+.btn-p{background:#C6F115;border-color:#C6F115;color:#000000}
+.btn-d{color:#FF9A92;border-color:#4A2421;background:#140A09}
+.btn-g{background:transparent;border-color:transparent;color:#A8ADA4}
+.focus{outline:2px solid #C6F115;outline-offset:2px}
+.card{background:#0A0A0A;border:1px solid #232323;border-radius:10px;box-sizing:border-box}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid;white-space:nowrap;box-sizing:border-box}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-warn{color:#F2B84B;border-color:#3E3115;background:#130F07}
+.p-ok{color:#5FD98A;border-color:#1D3A27;background:#08130C}
+.p-bad{color:#FF8F87;border-color:#43211E;background:#150A09}
+.p-mute{color:#A8ADA4;border-color:#2A2A2A;background:#0D0D0D}
+.p-info{color:#8DBBF5;border-color:#1E3149;background:#08101B}
+.p-lime{color:#C6F115;border-color:#3A4614;background:#0C0F03}
+.input{background:#0A0A0A;border:1px solid #2A2A2A;color:#F5F5F0;font:inherit;min-height:34px;padding:0 10px;border-radius:6px;width:100%;box-sizing:border-box}
+.input::placeholder{color:#7D8279}
+.sec{display:flex;flex-direction:column;gap:14px}
+.h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-0.01em}
+.note{margin:0;color:#8A8F86;font-size:12.5px}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1720px; box-sizing: border-box; padding: 56px 64px; display: flex; flex-direction: column; gap: 44px; background: #000000">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; border-bottom: 1px solid #1C1C1C; padding-bottom: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="eyebrow" style="margin: 0">Frixel Admin v2 · foundations</p>
+<h1 style="margin: 0; font-size: 34px; font-weight: 600; letter-spacing: -0.02em">Tokens, primitives and the destructive-action ladder</h1>
+<p style="margin: 0; color: #A8ADA4; max-width: 760px">Tokens are the ones already in apps/admin and apps/web globals.css. Every screen is composed from seven primitives, so v2 cannot drift the way v1 did.</p>
+</div>
+<img src="/_blob/aa8846ec654cb8e1ad11626404848f49" alt="Frixel" style="width: 150px; height: auto">
+</header>
+
+<section class="sec" aria-labelledby="f-color">
+<h2 id="f-color" class="h2">Colour</h2>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 8px; background: #000000; border: 1px solid #2A2A2A"></div><span>canvas</span><span class="mono note">#000000 · page</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 8px; background: #0A0A0A; border: 1px solid #2A2A2A"></div><span>sidebar · card</span><span class="mono note">#0A0A0A</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 8px; background: #141414; border: 1px solid #2A2A2A"></div><span>surface-1</span><span class="mono note">#141414 · raised</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 8px; background: #2A2A2A"></div><span>border</span><span class="mono note">#2A2A2A · 1px</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 8px; background: #F5F5F0"></div><span>text-primary</span><span class="mono note">#F5F5F0 · 19:1</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 8px; background: #A8ADA4"></div><span>text-secondary</span><span class="mono note">#A8ADA4 · 9:1</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 8px; background: #C6F115"></div><span>accent</span><span class="mono note">#C6F115 · black text</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 40px; border-radius: 8px; background: #5FD98A"></div><span>success</span><span class="mono note">#5FD98A</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 40px; border-radius: 8px; background: #F2B84B"></div><span>warning</span><span class="mono note">#F2B84B</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 40px; border-radius: 8px; background: #F0554C"></div><span>danger</span><span class="mono note">#F0554C</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 40px; border-radius: 8px; background: #5B9BF0"></div><span>info</span><span class="mono note">#5B9BF0</span></div>
+<div style="grid-column: span 3; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid #3A4614; background: #0C0F03; border-radius: 8px">
+<span style="font-weight: 600">Lime rules</span>
+<span style="color: #A8ADA4; font-size: 12.5px">Only for the primary action, focus ring, active nav marker and the PROD badge. Always black text on lime (white on lime is 1.3:1 and fails). Never a status colour: success is its own green.</span>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="f-type">
+<h2 id="f-type" class="h2">Type · Inter for UI, JetBrains Mono for IDs, times and figures</h2>
+<div class="card" style="padding: 20px 24px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px 24px; align-items: baseline">
+<span class="mono note">Page title · 24/600</span><span style="font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Access requests</span>
+<span class="mono note">Section · 15/600</span><span style="font-size: 15px; font-weight: 600">Needs attention</span>
+<span class="mono note">Body · 13.5/400</span><span>Approving creates a 72-hour invite that grants the requested course.</span>
+<span class="mono note">Meta · 12.5/400</span><span style="font-size: 12.5px; color: #8A8F86">Oldest waiting 2 days</span>
+<span class="mono note">Eyebrow · mono 11</span><span class="eyebrow">Prompt Engineering · free pilot</span>
+<span class="mono note">Figure · mono 26</span><span class="mono" style="font-size: 26px; font-weight: 500">5.2 h</span>
+<span class="mono note">ID · mono 12</span><span class="mono" style="font-size: 12px; color: #A8ADA4">req_9c41e2 · a•••••@example.com</span>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="f-ctl">
+<h2 id="f-ctl" class="h2">Controls and status</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<span class="eyebrow">Buttons</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button class="btn btn-p" type="button">Approve</button>
+<button class="btn" type="button">Reject…</button>
+<button class="btn btn-d" type="button">Revoke access…</button>
+<button class="btn btn-g" type="button">Cancel</button>
+<button class="btn btn-p focus" type="button">Focused</button>
+</div>
+<p class="note">One primary per view. "…" means a dialog follows. Hit areas are at least 28px tall, 24px is the WCAG 2.2 floor.</p>
+</div>
+<div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<span class="eyebrow">Status pills · text plus colour</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span class="pill p-warn">Pending</span><span class="pill p-ok">Approved</span><span class="pill p-bad">Rejected</span><span class="pill p-mute">Expired</span><span class="pill p-info">Pre-launch</span><span class="pill p-lime mono">PROD</span>
+</div>
+<p class="note">Status never relies on colour alone: the word is always there.</p>
+</div>
+<div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<span class="eyebrow">Field</span>
+<label for="fx" style="font-size: 12.5px; color: #A8ADA4">Reason (required, saved to the audit log)</label>
+<input id="fx" class="input focus" type="text" placeholder="e.g. Pilot cohort is full">
+<p class="note">Labels above fields, never placeholder-only. 2px lime focus ring, never removed.</p>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="f-prim">
+<h2 id="f-prim" class="h2">The seven primitives</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">DataTable</span><span class="note">Server-side sort, filter and pagination in the URL. Toolbar of 5 actions max, batch bar on select, sticky header.</span></div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">DetailPage</span><span class="note">Header with identity, status and primary actions. Tabs: Overview · area tabs · Activity · Danger zone.</span></div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">EntityDrawer</span><span class="note">Inspect and decide from a list without losing its filters. 440px, right edge.</span></div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">ConfirmDialog</span><span class="note">Three risk levels (below). Names the object. Reason field feeds the audit row.</span></div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">EmptyState</span><span class="note">Says why it is empty and the one next step. Never a grid of zeros.</span></div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">StatTile</span><span class="note">Label, mono figure, line sparkline, delta in words, freshness. No pies or gauges.</span></div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">StatusPill</span><span class="note">One component for every status in every product.</span></div>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 6px; border-style: dashed"><span style="font-weight: 600">Shell</span><span class="note">Switcher, contextual sidebar, breadcrumb, ⌘K, PROD badge. Fed by the module registry.</span></div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="f-ladder">
+<h2 id="f-ladder" class="h2">Destructive-action ladder</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span class="eyebrow">1 · Reversible → act, then undo</span>
+<div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 220px; justify-content: flex-end">
+<p class="note">Revoke an open invite, archive a lead.</p>
+<div style="background: #141414; border: 1px solid #2A2A2A; border-radius: 8px; padding: 12px 14px; display: flex; gap: 12px; align-items: center">
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto"><span>Invite revoked.</span><span class="mono" style="font-size: 11.5px; color: #8A8F86">audit · req_c2e815</span></span>
+<button class="btn btn-sm" type="button">Undo</button>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span class="eyebrow">2 · Serious → named dialog + reason</span>
+<div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px; background: #0F0F0F; min-height: 220px">
+<span style="font-size: 16px; font-weight: 600">Revoke Prompt Engineering for Jane Wairimu?</span>
+<span class="note">They lose lessons now. Progress is kept.</span>
+<input class="input" type="text" aria-label="Reason" placeholder="Reason (required)">
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn" type="button">Cancel</button><button class="btn btn-d" type="button">Revoke access</button></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span class="eyebrow">3 · High blast radius → reason + step-up TOTP</span>
+<div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px; background: #0F0F0F; border-color: #43211E; min-height: 220px">
+<span style="font-size: 16px; font-weight: 600">Suspend Jane Wairimu?</span>
+<span class="note">Role changes, suspensions, MFA resets, later M-Pesa credential rotation.</span>
+<input class="input" type="text" aria-label="Reason" placeholder="Reason (required)">
+<div style="display: flex; gap: 8px; align-items: center"><input class="input mono" type="text" aria-label="Authenticator code" placeholder="6-digit code" style="max-width: 150px; letter-spacing: .2em"><span style="flex: 1 1 auto"></span><button class="btn" type="button">Cancel</button><button class="btn btn-d" type="button">Suspend</button></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="f-empty">
+<h2 id="f-empty" class="h2">Empty states that tell the truth</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 6px"><span class="pill p-ok" style="align-self: flex-start">Done</span><span style="font-weight: 600">Queue clear</span><span class="note">Nothing waiting. New requests appear here and on Home.</span></div>
+<div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 6px"><span class="pill p-mute" style="align-self: flex-start">Not collecting</span><span style="font-weight: 600">No leads are stored yet</span><span class="note">The contact page saves nothing today. Here is what turns this on.</span></div>
+<div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 6px"><span class="pill p-info" style="align-self: flex-start">Pre-launch</span><span style="font-weight: 600">No ISP tenants yet</span><span class="note">Setup 0 of 3, with the next step as the only button.</span></div>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

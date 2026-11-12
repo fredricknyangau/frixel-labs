@@ -1,2 +1,9 @@
-/** Public interface of the Academy module (nothing else imports Academy yet). */
+/** Public interface of the Academy module. */
 export { AcademyModule } from './academy.module.js';
+export { OnboardingService } from './services/onboarding.service.js';
+export type { AccessRequestView, BatchDecisionItem, IssuedInvite, RequestStatus } from './services/onboarding.service.js';
+export { LearnerAdminService } from './services/learner-admin.service.js';
+export type { EnrolmentView } from './services/learner-admin.service.js';
+export { CapstoneAdminService } from './services/capstone-admin.service.js';
+export { PilotMetricsService, FUNNEL_WINDOW_DAYS } from './services/pilot-metrics.service.js';
+export type { PilotQueues, PilotTile, FunnelStep, QueueStat } from './services/pilot-metrics.service.js';

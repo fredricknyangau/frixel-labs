@@ -7,6 +7,7 @@ import { MfaController } from './controllers/mfa.controller.js';
 import { PermissionsGuard } from './guards/permissions.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import { SessionGuard } from './guards/session.guard.js';
+import { StaffThrottlerGuard } from './guards/staff-throttler.guard.js';
 import { InviteRepository } from './repositories/invite.repository.js';
 import { LoginAttemptRepository } from './repositories/login-attempt.repository.js';
 import { MfaRepository } from './repositories/mfa.repository.js';
@@ -15,6 +16,9 @@ import { UserRepository } from './repositories/user.repository.js';
 import { AuthService } from './services/auth.service.js';
 import { IdentityService } from './services/identity.service.js';
 import { MfaService } from './services/mfa.service.js';
+import { StaffAdminService } from './services/staff-admin.service.js';
+import { InviteAcceptedHooks } from './services/invite-hooks.js';
+import { InviteAdminService } from './services/invite-admin.service.js';
 import { InviteService } from './services/invite.service.js';
 import { PasswordService } from './services/password.service.js';
 import { SessionService } from './services/session.service.js';
@@ -45,15 +49,19 @@ import { SessionService } from './services/session.service.js';
     PasswordService,
     SessionService,
     SessionGuard,
+    StaffThrottlerGuard,
     RolesGuard,
     PermissionsGuard,
     MfaService,
     MfaRepository,
+    InviteAdminService,
+    InviteAcceptedHooks,
+    StaffAdminService,
     UserRepository,
     SessionRepository,
     InviteRepository,
     LoginAttemptRepository,
   ],
-  exports: [IdentityService, SessionGuard, RolesGuard, PermissionsGuard],
+  exports: [ThrottlerModule, StaffThrottlerGuard, IdentityService, SessionGuard, RolesGuard, PermissionsGuard, InviteAdminService, InviteAcceptedHooks, StaffAdminService],
 })
 export class IdentityModule {}

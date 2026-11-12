@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/index.js';
+import { PlatformModule } from '../platform/index.js';
 import { CapstoneController } from './controllers/capstone.controller.js';
 import { CapstoneService } from './services/capstone.service.js';
 import { LearnController } from './controllers/learn.controller.js';
@@ -28,6 +29,10 @@ import { PortfolioController } from './controllers/portfolio.controller.js';
 import { AccessRequestService } from './services/access-request.service.js';
 import { OutcomesService } from './services/outcomes.service.js';
 import { PortfolioService } from './services/portfolio.service.js';
+import { CapstoneAdminService } from './services/capstone-admin.service.js';
+import { LearnerAdminService } from './services/learner-admin.service.js';
+import { OnboardingService } from './services/onboarding.service.js';
+import { PilotMetricsService } from './services/pilot-metrics.service.js';
 import { PublishService } from './services/publish.service.js';
 
 /**
@@ -36,8 +41,9 @@ import { PublishService } from './services/publish.service.js';
  * importing anything else from modules/identity.
  */
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, PlatformModule],
   controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService, OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService],
+  exports: [OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService],
 })
 export class AcademyModule {}

@@ -327,8 +327,13 @@ model AccessRequest {
   ipHash          String   @map("ip_hash")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
+  /// At most one decision per request (see AccessRequestDecision). The request row itself is never updated.
+  decision AccessRequestDecision?
+
   @@unique([email, courseKey, windowBucket])
   @@index([ipHash, createdAt])
+  /// Keyset pagination of the admin request list (created_at DESC, id DESC).
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("access_requests")
   @@schema("academy")
 }
@@ -370,5 +375,48 @@ model PortfolioItem {
 
   @@unique([portfolioId, kind, refId])
   @@map("portfolio_items")
+  @@schema("academy")
+}
+
+/// Append-only: one row per decision on an access request (Admin v1, brief section 5). The request log stays
+/// immutable; "pending" means "no decision row". UNIQUE(request_id) is the last line of defence against two
+/// admins both approving (the service also locks the request row with SELECT ... FOR UPDATE).
+model AccessRequestDecision {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  requestId  String   @unique @map("request_id") @db.Uuid
+  /// CHECK (decision IN ('approved','rejected'))
+  decision   String
+  /// Soft reference to identity.users.id (module boundary).
+  decidedBy  String   @map("decided_by") @db.Uuid
+  /// The reason the admin typed. CHECK (char_length(btrim(reason)) BETWEEN 1 AND 500)
+  reason     String
+  decidedAt  DateTime @default(now()) @map("decided_at") @db.Timestamptz(6)
+  /// The course the invite carries (approved only). Slug at decision time.
+  courseSlug String?  @map("course_slug")
+  /// Soft reference to identity.invites.id. CHECK (decision = 'approved' OR invite_id IS NULL)
+  inviteId   String?  @map("invite_id") @db.Uuid
+
+  request AccessRequest @relation(fields: [requestId], references: [id])
+
+  @@map("access_request_decisions")
+  @@schema("academy")
+}
+
+/// "This invite also grants this course when accepted" (brief section 8.2, decided unattended). Academy owns the
+/// link so identity.invites is unchanged and Identity never imports Academy. `applied_at` is set in the SAME
+/// transaction that consumes the invite and creates the enrolment.
+model InviteCourseGrant {
+  /// Soft reference to identity.invites.id.
+  inviteId  String    @id @map("invite_id") @db.Uuid
+  courseId  String    @map("course_id") @db.Uuid
+  /// The access request this came from, when it did.
+  requestId String?   @map("request_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  appliedAt DateTime? @map("applied_at") @db.Timestamptz(6)
+
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@index([courseId])
+  @@map("invite_course_grants")
   @@schema("academy")
 }

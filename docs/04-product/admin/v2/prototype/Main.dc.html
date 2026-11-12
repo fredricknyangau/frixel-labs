@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frixel Admin v2 · Console</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#000000;color:#F5F5F0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:#C6F115}a:hover{color:#DDFF5C}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.eyebrow{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8A8F86}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{appearance:none;border:1px solid #2A2A2A;background:#141414;color:#F5F5F0;font:inherit;font-weight:500;min-height:32px;padding:0 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-sizing:border-box;text-decoration:none}
+.btn:hover{background:#1E1E1E;border-color:#3D3D3D;color:#F5F5F0}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-sm{min-height:28px;padding:0 10px;font-size:12.5px}
+.btn-p{background:#C6F115;border-color:#C6F115;color:#000000}
+.btn-p:hover{background:#D4FA3A;border-color:#D4FA3A;color:#000000}
+.btn-d{color:#FF9A92;border-color:#4A2421;background:#140A09}
+.btn-d:hover{background:#21100E;border-color:#6A302B;color:#FFB3AC}
+.btn-g{background:transparent;border-color:transparent;color:#A8ADA4}
+.btn-g:hover{background:#141414;border-color:transparent;color:#F5F5F0}
+.nav{appearance:none;border:0;background:transparent;color:#A8ADA4;font:inherit;text-align:left;display:flex;align-items:center;gap:10px;min-height:32px;padding:0 10px;border-radius:6px;cursor:pointer;width:100%;box-sizing:border-box;text-decoration:none}
+.nav:hover{background:#111111;color:#F5F5F0}
+.nav-on{background:#141414;color:#F5F5F0;box-shadow:inset 2px 0 0 #C6F115}
+.nav-soon{color:#5E625B;cursor:default}
+.nav-soon:hover{background:transparent;color:#5E625B}
+.count{margin-left:auto;font-size:11px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#1E1E1E;color:#F5F5F0;display:inline-flex;align-items:center;justify-content:center;font-weight:600;box-sizing:border-box;border:1px solid #3D3D3D}
+.tab{appearance:none;border:0;background:transparent;color:#A8ADA4;font:inherit;font-weight:500;min-height:30px;padding:0 10px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tab:hover{color:#F5F5F0;background:#111111}
+.tab-on{color:#F5F5F0;background:#141414;box-shadow:inset 0 0 0 1px #2A2A2A}
+.card{background:#0A0A0A;border:1px solid #232323;border-radius:10px;box-sizing:border-box}
+.input{background:#0A0A0A;border:1px solid #2A2A2A;color:#F5F5F0;font:inherit;min-height:34px;padding:0 10px;border-radius:6px;width:100%;box-sizing:border-box}
+.input::placeholder{color:#7D8279}
+.input:hover{border-color:#3D3D3D}
+textarea.input{padding:8px 10px;min-height:76px;resize:vertical}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #C6F115;outline-offset:2px}
+.tbl{border-collapse:collapse;width:100%;min-width:760px}
+.tbl th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8A8F86;font-weight:500;padding:0 14px;height:34px;border-bottom:1px solid #232323;white-space:nowrap;background:#0A0A0A;position:sticky;top:0}
+.tbl td{padding:10px 14px;border-bottom:1px solid #171717;vertical-align:middle}
+.d-compact .tbl td{padding:6px 14px}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover td{background:#0D0D0D}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid;white-space:nowrap;box-sizing:border-box}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-warn{color:#F2B84B;border-color:#3E3115;background:#130F07}
+.p-ok{color:#5FD98A;border-color:#1D3A27;background:#08130C}
+.p-bad{color:#FF8F87;border-color:#43211E;background:#150A09}
+.p-mute{color:#A8ADA4;border-color:#2A2A2A;background:#0D0D0D}
+.p-info{color:#8DBBF5;border-color:#1E3149;background:#08101B}
+.p-lime{color:#C6F115;border-color:#3A4614;background:#0C0F03}
+.qrow{display:flex;align-items:center;gap:14px;padding:14px 16px;border-top:1px solid #171717;text-decoration:none;color:#F5F5F0}
+.qrow:hover{background:#0F0F0F;color:#F5F5F0}
+.chk{width:16px;height:16px;accent-color:#C6F115;cursor:pointer}
+.lnk{appearance:none;border:0;background:none;padding:0;font:inherit;color:#F5F5F0;cursor:pointer;text-align:left;font-weight:500}
+.lnk:hover{color:#C6F115;text-decoration:underline}
+.bar{height:8px;border-radius:4px;background:#1E1E1E;overflow:hidden}
+.bar > span{display:block;height:100%;background:#A8ADA4;border-radius:4px}
+.cmd-item{appearance:none;border:0;background:transparent;color:#F5F5F0;font:inherit;width:100%;text-align:left;display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:6px;cursor:pointer;box-sizing:border-box}
+.cmd-item:hover{background:#171717}
+.kbd{font-family:"JetBrains Mono",monospace;font-size:11px;color:#A8ADA4;border:1px solid #2A2A2A;border-bottom-width:2px;border-radius:4px;padding:0 5px;min-width:18px;height:20px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.sw-item{appearance:none;border:0;background:transparent;color:#F5F5F0;font:inherit;width:100%;text-align:left;display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 8px;border-radius:6px;cursor:pointer;box-sizing:border-box}
+.sw-item:hover{background:#171717}
+.mono-sq{width:24px;height:24px;border-radius:6px;background:#141414;border:1px solid #2A2A2A;display:inline-flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:500;color:#F5F5F0;flex:none;box-sizing:border-box}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.rise{animation:rise .14s ease-out}.slide{animation:slide .14s ease-out}}
+</style>
+</helmet>
+
+<div class="{{densityClass}}" style="position: relative; min-height: 1000px; background: #000000; color: #F5F5F0; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<!-- ============ SIDEBAR ============ -->
+<aside style="flex: 1 1 232px; max-width: 100%; background: #0A0A0A; border-right: 1px solid #1C1C1C; display: flex; flex-direction: column; gap: 14px; padding: 14px 10px; box-sizing: border-box; position: relative">
+<button class="sw-item" type="button" onClick="{{ toggleSwitcher }}" aria-haspopup="listbox" aria-expanded="{{switcherOpenStr}}" style="border: 1px solid #232323; background: #0F0F0F">
+<sc-if value="{{cur.isPlatform}}" hint-placeholder-val="{{ true }}">
+<img src="/_blob/8d1b7503538ce2e70c68b269bb763f6b" alt="" style="width: 24px; height: 24px; border-radius: 6px; flex: none">
+</sc-if>
+<sc-if value="{{cur.notPlatform}}" hint-placeholder-val="{{ false }}">
+<span class="mono-sq">{{cur.mono}}</span>
+</sc-if>
+<span style="display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto">
+<span style="font-weight: 600; font-size: 13.5px">{{cur.name}}</span>
+<span class="mono" style="font-size: 11px; color: #8A8F86">{{cur.sub}}</span>
+</span>
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg>
+</button>
+
+<sc-if value="{{switcherOpen}}" hint-placeholder-val="{{ false }}">
+<div class="rise card" role="listbox" aria-label="Switch product" style="position: absolute; top: 64px; left: 10px; right: 10px; z-index: 30; padding: 6px; background: #0F0F0F; box-shadow: 0 12px 32px rgba(0,0,0,.6)">
+<p class="eyebrow" style="margin: 6px 8px 6px">Switch area</p>
+<sc-for list="{{switcherItems}}" as="s" hint-placeholder-count="6">
+<button class="sw-item" type="button" role="option" onClick="{{s.pick}}">
+<span class="mono-sq">{{s.mono}}</span>
+<span style="flex: 1 1 auto; font-weight: 500">{{s.name}}</span>
+<span class="pill {{s.pillCls}}">{{s.sub}}</span>
+</button>
+</sc-for>
+<p style="margin: 6px 8px 4px; font-size: 12px; color: #8A8F86">New products appear here when they are added to the module registry.</p>
+</div>
+</sc-if>
+
+<nav aria-label="{{cur.name}}" style="display: flex; flex-direction: column; gap: 2px">
+<p class="eyebrow" style="margin: 4px 10px 6px">{{cur.navHeading}}</p>
+<sc-for list="{{navItems}}" as="n" hint-placeholder-count="5">
+<sc-if value="{{n.live}}" hint-placeholder-val="{{ true }}">
+<button class="nav {{n.cls}}" type="button" onClick="{{n.go}}" aria-current="{{n.current}}">
+<span>{{n.label}}</span>
+<sc-if value="{{n.hasCount}}" hint-placeholder-val="{{ false }}"><span class="count">{{n.count}}</span></sc-if>
+</button>
+</sc-if>
+<sc-if value="{{n.soon}}" hint-placeholder-val="{{ false }}">
+<div class="nav nav-soon" aria-disabled="true">
+<span>{{n.label}}</span>
+<span class="mono" style="margin-left: auto; font-size: 10.5px; color: #6E726A">{{n.soonText}}</span>
+</div>
+</sc-if>
+</sc-for>
+</nav>
+
+<sc-if value="{{cur.notPlatform}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #1C1C1C; padding-top: 12px">
+<p class="eyebrow" style="margin: 0 10px 6px">Platform</p>
+<button class="nav" type="button" onClick="{{ goHome }}"><span>Home</span></button>
+<button class="nav" type="button" onClick="{{ goAudit }}"><span>Audit log</span></button>
+</div>
+</sc-if>
+
+<div style="margin-top: auto; border-top: 1px solid #1C1C1C; padding: 12px 10px 2px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span class="mono-sq" style="border-radius: 50%">FN</span>
+<span style="display: flex; flex-direction: column">
+<span style="font-weight: 500">Fred N.</span>
+<span class="mono" style="font-size: 11px; color: #8A8F86">admin · MFA verified</span>
+</span>
+</div>
+<p class="mono" style="margin: 0; font-size: 11px; color: #8A8F86">Idle sign-out in 30 min · 12 h max</p>
+</div>
+</aside>
+
+<!-- ============ MAIN COLUMN ============ -->
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 24px; border-bottom: 1px solid #1C1C1C; min-height: 56px; box-sizing: border-box">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; color: #A8ADA4; flex: 1 1 260px; min-width: 0">
+<span>{{cur.name}}</span>
+<span aria-hidden="true" style="color: #4A4E47">/</span>
+<span style="color: #F5F5F0">{{pageLabel}}</span>
+<sc-if value="{{hasCrumb3}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="color: #4A4E47">/</span>
+<span style="color: #F5F5F0">{{crumb3}}</span>
+</sc-if>
+</nav>
+<button class="btn btn-sm" type="button" onClick="{{ openCmd }}" style="min-width: 220px; justify-content: space-between; color: #8A8F86">
+<span style="display: inline-flex; align-items: center; gap: 8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.2-4.2"></path></svg>Search or jump to…</span>
+<span style="display: inline-flex; gap: 3px"><span class="kbd">⌘</span><span class="kbd">K</span></span>
+</button>
+<sc-if value="{{showSample}}" hint-placeholder-val="{{ true }}">
+<span class="pill p-warn" title="Prototype: every name and number is sample data">Sample data</span>
+</sc-if>
+<span class="pill p-lime mono">PROD</span>
+</header>
+
+<main id="main" style="padding: 28px 24px 64px; box-sizing: border-box; width: 100%; max-width: 1240px">
+
+<!-- ================= PLATFORM · HOME ================= -->
+<sc-if value="{{v.home}}" hint-placeholder-val="{{ true }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p class="eyebrow" style="margin: 0">Wednesday · 11 Nov · EAT</p>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.015em">Good afternoon, Fred.</h1>
+<p style="margin: 0; color: #A8ADA4">{{attentionSummary}}</p>
+</div>
+
+<section class="card" aria-labelledby="h-attn">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px">
+<h2 id="h-attn" style="margin: 0; font-size: 15px; font-weight: 600">Needs attention</h2>
+<span class="mono" style="font-size: 11px; color: #8A8F86">across all products</span>
+</div>
+<sc-for list="{{attention}}" as="q" hint-placeholder-count="3">
+<button class="qrow lnk" type="button" onClick="{{q.go}}" style="width: 100%; font-weight: 400">
+<span class="mono" style="font-size: 20px; font-weight: 500; min-width: 32px; color: {{q.color}}">{{q.n}}</span>
+<span style="display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0">
+<span style="font-weight: 500">{{q.label}}</span>
+<span style="font-size: 12.5px; color: #8A8F86">{{q.detail}}</span>
+</span>
+<span class="pill p-mute">{{q.product}}</span>
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #8A8F86"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-for>
+</section>
+
+<section aria-labelledby="h-kpi" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<h2 id="h-kpi" style="margin: 0; font-size: 15px; font-weight: 600">Academy pilot · last 7 days</h2>
+<span class="mono" style="font-size: 11px; color: #8A8F86">updated 3 min ago</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+<div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12.5px; color: #A8ADA4">{{t.label}}</span>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px">
+<span class="mono" style="font-size: 26px; font-weight: 500; letter-spacing: -0.02em">{{t.value}}</span>
+<svg width="96" height="28" viewBox="0 0 96 28" aria-hidden="true" style="flex: none"><polyline points="{{t.pts}}" fill="none" stroke="#A8ADA4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>
+</div>
+<span class="mono" style="font-size: 11.5px; color: {{t.deltaColor}}">{{t.delta}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" aria-labelledby="h-prod" style="flex: 1 1 380px; min-width: 0">
+<div style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center">
+<h2 id="h-prod" style="margin: 0; font-size: 15px; font-weight: 600">Products</h2>
+<button class="btn btn-g btn-sm" type="button" onClick="{{ goProducts }}">Registry</button>
+</div>
+<sc-for list="{{productCards}}" as="p" hint-placeholder-count="5">
+<button class="qrow lnk" type="button" onClick="{{p.pick}}" style="width: 100%; font-weight: 400">
+<span class="mono-sq">{{p.mono}}</span>
+<span style="display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0">
+<span style="font-weight: 500">{{p.name}}</span>
+<span style="font-size: 12.5px; color: #8A8F86">{{p.next}}</span>
+</span>
+<span class="pill {{p.pillCls}}">{{p.sub}}</span>
+</button>
+</sc-for>
+</section>
+
+<section class="card" aria-labelledby="h-act" style="flex: 1 1 420px; min-width: 0">
+<div style="padding: 14px 16px; display: flex; justify-content: space-between; align-items: center">
+<h2 id="h-act" style="margin: 0; font-size: 15px; font-weight: 600">Recent activity</h2>
+<button class="btn btn-g btn-sm" type="button" onClick="{{ goAudit }}">Audit log</button>
+</div>
+<sc-for list="{{recentAudit}}" as="a" hint-placeholder-count="5">
+<div style="display: flex; gap: 12px; padding: 10px 16px; border-top: 1px solid #171717">
+<span class="mono" style="font-size: 11.5px; color: #8A8F86; min-width: 44px; padding-top: 2px">{{a.time}}</span>
+<span style="flex: 1 1 auto; min-width: 0">{{a.sentence}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+
+<!-- ================= PLATFORM · PRODUCTS ================= -->
+<sc-if value="{{v.products}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Products</h1>
+<p style="margin: 0; color: #A8ADA4; max-width: 720px">The module registry: what Frixel runs today. Each entry gives the console its switcher entry, nav, permissions and Home widgets. A product appears here only when it exists.</p>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<caption style="position: absolute; left: -9999px">Products, stage and health</caption>
+<thead><tr><th scope="col">Product</th><th scope="col">Stage</th><th scope="col">Health</th><th scope="col">Admin area</th><th scope="col" class="num">Check</th></tr></thead>
+<tbody>
+<sc-for list="{{registry}}" as="r" hint-placeholder-count="5">
+<tr>
+<td><div style="display: flex; align-items: center; gap: 10px"><span class="mono-sq">{{r.mono}}</span><span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{r.name}}</span><span style="font-size: 12.5px; color: #8A8F86">{{r.summary}}</span></span></div></td>
+<td><span class="pill {{r.pillCls}}">{{r.sub}}</span></td>
+<td><span class="pill {{r.healthCls}}">{{r.health}}</span></td>
+<td style="color: #A8ADA4">{{r.area}}</td>
+<td class="num mono" style="color: #8A8F86; font-size: 12px">{{r.latency}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p class="mono" style="margin: 0; font-size: 11.5px; color: #8A8F86">Checked 14:52 EAT · health URLs come from API config, never from the request</p>
+</div>
+</sc-if>
+
+<!-- ================= PLATFORM · TEAM ================= -->
+<sc-if value="{{v.team}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Team &amp; access</h1>
+<p style="margin: 0; color: #A8ADA4">Staff accounts, their roles and MFA. Role changes need a fresh TOTP (step-up) and a reason.</p>
+</div>
+<button class="btn btn-p" type="button" onClick="{{ goInvites }}">Invite staff</button>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">MFA</th><th scope="col">Last active</th><th scope="col" class="num">Actions</th></tr></thead>
+<tbody>
+<tr><td><span style="font-weight: 500">Fred N.</span> <span class="mono" style="color: #8A8F86; font-size: 12px">f•••@frixellabs.com</span></td><td><span class="pill p-mute">admin</span></td><td><span class="pill p-ok">TOTP active</span></td><td class="mono" style="color: #A8ADA4">now</td><td class="num"><span style="color: #8A8F86; font-size: 12.5px">You</span></td></tr>
+<tr><td><span style="font-weight: 500">Sample Instructor</span> <span class="mono" style="color: #8A8F86; font-size: 12px">i•••@example.com</span></td><td><span class="pill p-mute">instructor</span></td><td><span class="pill p-warn">Not enrolled</span></td><td class="mono" style="color: #A8ADA4">—</td><td class="num"><button class="btn btn-sm" type="button" onClick="{{ openSuspend }}">Suspend…</button></td></tr>
+</tbody>
+</table>
+</div>
+<section class="card" aria-labelledby="h-perm" style="overflow-x: auto">
+<div style="padding: 14px 16px"><h2 id="h-perm" style="margin: 0; font-size: 15px; font-weight: 600">What each role can do</h2><p style="margin: 4px 0 0; color: #8A8F86; font-size: 12.5px">Enforced by the API guard (deny by default). This table is read-only.</p></div>
+<table class="tbl">
+<thead><tr><th scope="col">Permission</th><th scope="col">admin</th><th scope="col">instructor</th></tr></thead>
+<tbody>
+<sc-for list="{{permRows}}" as="p" hint-placeholder-count="6">
+<tr><td class="mono" style="font-size: 12.5px">{{p.perm}}</td><td style="color: {{p.aColor}}">{{p.a}}</td><td style="color: {{p.iColor}}">{{p.i}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</div>
+</sc-if>
+
+<!-- ================= PLATFORM · AUDIT ================= -->
+<sc-if value="{{v.audit}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Audit log</h1>
+<p style="margin: 0; color: #A8ADA4">Every staff mutation, written in the same transaction as the change. Append-only. Tokens, codes and secrets are never recorded.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="btn btn-sm" type="button">Actor: anyone</button>
+<button class="btn btn-sm" type="button">Product: all</button>
+<button class="btn btn-sm" type="button">Action: any</button>
+<button class="btn btn-sm" type="button">Last 7 days</button>
+<input class="input" type="search" placeholder="Target id or request id" aria-label="Filter by target or request id" style="max-width: 260px; min-height: 28px">
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th scope="col">Time (EAT)</th><th scope="col">What happened</th><th scope="col">Action</th><th scope="col">Product</th><th scope="col">Request</th></tr></thead>
+<tbody>
+<sc-for list="{{auditRows}}" as="a" hint-placeholder-count="8">
+<tr>
+<td class="mono" style="color: #A8ADA4; white-space: nowrap; font-size: 12.5px">{{a.time}}</td>
+<td>{{a.sentence}}<sc-if value="{{a.hasReason}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12.5px; color: #8A8F86; margin-top: 2px">Reason: {{a.reason}}</div></sc-if></td>
+<td class="mono" style="font-size: 12px; color: #A8ADA4">{{a.action}}</td>
+<td><span class="pill p-mute">{{a.product}}</span></td>
+<td class="mono" style="font-size: 12px; color: #8A8F86">{{a.rid}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p class="mono" style="margin: 0; font-size: 11.5px; color: #8A8F86">Keyset pagination · 50 per page · opaque cursor</p>
+</div>
+</sc-if>
+
+<!-- ================= PLATFORM · SETTINGS ================= -->
+<sc-if value="{{v.settings}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px; max-width: 820px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Settings</h1>
+<div style="display: flex; gap: 4px; flex-wrap: wrap" role="tablist" aria-label="Settings sections">
+<button class="tab tab-on" type="button" role="tab" aria-selected="true">Personal</button>
+<button class="tab" type="button" role="tab" aria-selected="false">Platform</button>
+<button class="tab" type="button" role="tab" aria-selected="false">Products</button>
+</div>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Two-factor authentication</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 2px"><span><span class="pill p-ok">TOTP active</span> <span style="color: #A8ADA4">since 08 Nov</span></span><span style="font-size: 12.5px; color: #8A8F86">Recovery codes: 10 of 10 unused</span></div>
+<div style="display: flex; gap: 8px"><button class="btn btn-sm" type="button">Show new recovery codes…</button><button class="btn btn-sm" type="button">Add passkey (later)</button></div>
+</div>
+</section>
+<section class="card" style="overflow-x: auto">
+<div style="padding: 14px 16px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Your sessions</h2><p style="margin: 4px 0 0; color: #8A8F86; font-size: 12.5px">Staff sessions sign out after 30 minutes idle and 12 hours in total.</p></div>
+<table class="tbl">
+<thead><tr><th scope="col">Device</th><th scope="col">Signed in</th><th scope="col">Last seen</th><th scope="col" class="num">Actions</th></tr></thead>
+<tbody>
+<tr><td>Linux · Chrome <span class="pill p-lime" style="margin-left: 6px">This session</span></td><td class="mono" style="color: #A8ADA4">14:10 EAT</td><td class="mono" style="color: #A8ADA4">now</td><td class="num"><span style="color: #8A8F86; font-size: 12.5px">—</span></td></tr>
+<tr><td>Android · Chrome</td><td class="mono" style="color: #A8ADA4">09:42 EAT</td><td class="mono" style="color: #A8ADA4">11:05 EAT</td><td class="num"><button class="btn btn-sm" type="button" onClick="{{ revokeSessionToast }}">Sign out</button></td></tr>
+</tbody>
+</table>
+</section>
+</div>
+</sc-if>
+
+<!-- ================= ACADEMY · OVERVIEW ================= -->
+<sc-if value="{{v.acOverview}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p class="eyebrow" style="margin: 0">Prompt Engineering · free pilot</p>
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Academy</h1>
+</div>
+<button class="btn btn-p" type="button" onClick="{{ goInvites }}">Invite learner</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<button class="card lnk" type="button" onClick="{{ goRequests }}" style="padding: 16px; display: flex; flex-direction: column; gap: 6px; font-weight: 400">
+<span style="color: #A8ADA4; font-size: 12.5px">Access requests waiting</span>
+<span class="mono" style="font-size: 26px; font-weight: 500; color: #F2B84B">{{pendingCount}}</span>
+<span style="font-size: 12.5px; color: #8A8F86">Oldest: 2 days</span>
+</button>
+<button class="card lnk" type="button" onClick="{{ goSubmissions }}" style="padding: 16px; display: flex; flex-direction: column; gap: 6px; font-weight: 400">
+<span style="color: #A8ADA4; font-size: 12.5px">Submissions to review</span>
+<span class="mono" style="font-size: 26px; font-weight: 500; color: #F2B84B">2</span>
+<span style="font-size: 12.5px; color: #8A8F86">1 capstone defense to record</span>
+</button>
+<button class="card lnk" type="button" onClick="{{ goInvites }}" style="padding: 16px; display: flex; flex-direction: column; gap: 6px; font-weight: 400">
+<span style="color: #A8ADA4; font-size: 12.5px">Invites expiring in 24 h</span>
+<span class="mono" style="font-size: 26px; font-weight: 500">1</span>
+<span style="font-size: 12.5px; color: #8A8F86">Invites last 72 hours</span>
+</button>
+</div>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 14px" aria-labelledby="h-fun">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="h-fun" style="margin: 0; font-size: 15px; font-weight: 600">Pilot funnel</h2><span class="mono" style="font-size: 11px; color: #8A8F86">since pilot start · updated 3 min ago</span></div>
+<sc-for list="{{funnel}}" as="f" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr) 48px; gap: 12px; align-items: center">
+<span style="color: #A8ADA4">{{f.label}}</span>
+<div class="bar"><span style="width: {{f.pct}}%"></span></div>
+<span class="mono" style="text-align: right">{{f.n}}</span>
+</div>
+</sc-for>
+<p style="margin: 0; font-size: 12.5px; color: #8A8F86">The step that matters this week: learners who finish lesson 1 after accepting their invite.</p>
+</section>
+</div>
+</sc-if>
+
+<!-- ================= ACADEMY · ACCESS REQUESTS ================= -->
+<sc-if value="{{v.acRequests}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Access requests</h1>
+<p style="margin: 0; color: #A8ADA4">Approving creates a 72-hour invite that grants the requested course when it is accepted.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+<div style="display: flex; gap: 4px" role="tablist" aria-label="Request status">
+<sc-for list="{{reqTabs}}" as="t" hint-placeholder-count="3">
+<button class="tab {{t.cls}}" type="button" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}} <span class="mono" style="color: #8A8F86; font-size: 11.5px">{{t.n}}</span></button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<input class="input" type="search" placeholder="Search name or email" aria-label="Search requests" style="width: 220px; min-height: 30px">
+<button class="btn btn-sm" type="button">Course: all</button>
+<button class="btn btn-sm" type="button">Export CSV</button>
+</div>
+</div>
+
+<sc-if value="{{hasSelection}}" hint-placeholder-val="{{ false }}">
+<div class="rise" role="region" aria-label="Bulk actions" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #3A4614; background: #0C0F03; border-radius: 8px">
+<span style="font-weight: 500">{{selCount}} selected</span>
+<button class="btn btn-p btn-sm" type="button" onClick="{{ approveSelected }}">Approve {{selCount}}</button>
+<button class="btn btn-sm" type="button" onClick="{{ rejectSelected }}">Reject…</button>
+<button class="btn btn-g btn-sm" type="button" onClick="{{ clearSel }}" style="margin-left: auto">Clear selection</button>
+</div>
+</sc-if>
+
+<div class="card" style="overflow-x: auto">
+<sc-if value="{{reqEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; color: #5FD98A"><path d="M5 12l5 5L20 7"></path></svg>
+<p style="margin: 0; font-weight: 600">Queue clear</p>
+<p style="margin: 0; color: #A8ADA4; max-width: 380px">No requests are waiting. New ones from the Academy request form appear here and on Home.</p>
+</div>
+</sc-if>
+<sc-if value="{{reqHasRows}}" hint-placeholder-val="{{ true }}">
+<table class="tbl">
+<caption style="position: absolute; left: -9999px">Access requests</caption>
+<thead><tr>
+<th scope="col" style="width: 36px"><input class="chk" type="checkbox" aria-label="Select all pending" checked="{{allSelected}}" onChange="{{ toggleAll }}"></th>
+<th scope="col">Requester</th><th scope="col">Course</th><th scope="col">Background</th><th scope="col">Requested</th><th scope="col">Status</th><th scope="col" class="num">Actions</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{reqRows}}" as="r" hint-placeholder-count="4">
+<tr>
+<td><sc-if value="{{r.pending}}" hint-placeholder-val="{{ true }}"><input class="chk" type="checkbox" aria-label="Select {{r.name}}" checked="{{r.checked}}" onChange="{{r.toggle}}"></sc-if></td>
+<td><div style="display: flex; flex-direction: column"><button class="lnk" type="button" onClick="{{r.open}}">{{r.name}}</button><span class="mono" style="font-size: 12px; color: #8A8F86">{{r.masked}}</span></div></td>
+<td style="color: #A8ADA4">{{r.course}}</td>
+<td style="color: #A8ADA4; max-width: 280px">{{r.bg}}</td>
+<td class="mono" style="color: #A8ADA4; font-size: 12.5px; white-space: nowrap">{{r.when}}</td>
+<td><span class="pill {{r.statusCls}}">{{r.status}}</span></td>
+<td class="num"><button class="btn btn-sm" type="button" onClick="{{r.open}}">Review</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- ================= ACADEMY · INVITES ================= -->
+<sc-if value="{{v.acInvites}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Invites</h1>
+<p style="margin: 0; color: #A8ADA4">Single-use links that expire after 72 hours. Email delivery through Resend is not wired yet: the link is shown once, to copy.</p>
+</div>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px" aria-labelledby="h-newinv">
+<h2 id="h-newinv" style="margin: 0; font-size: 15px; font-weight: 600">New invite</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="inv-email" style="font-size: 12.5px; color: #A8ADA4">Email</label><input id="inv-email" class="input" type="email" placeholder="name@example.com"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="inv-role" style="font-size: 12.5px; color: #A8ADA4">Role</label><select id="inv-role" class="input"><option>learner</option><option>instructor</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="inv-course" style="font-size: 12.5px; color: #A8ADA4">Grant on acceptance</label><select id="inv-course" class="input"><option>Prompt Engineering</option><option>No course</option></select></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button class="btn btn-p" type="button" onClick="{{ createInvite }}">Create invite</button>
+<button class="btn" type="button">Bulk from CSV…</button>
+<span style="font-size: 12.5px; color: #8A8F86">One open invite per email. A duplicate is refused with the existing invite's expiry.</span>
+</div>
+<sc-if value="{{inviteLinkShown}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="border: 1px solid #3A4614; background: #0C0F03; border-radius: 8px; padding: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<span class="mono" style="font-size: 12.5px; flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere">https://academy.example/invite/•••••••••••••••• </span>
+<button class="btn btn-sm" type="button">Copy link</button>
+<span style="font-size: 12px; color: #A8ADA4; flex-basis: 100%">Shown once. It is never stored in plain text or written to the audit log.</span>
+</div>
+</sc-if>
+</section>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Grants</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col" class="num">Actions</th></tr></thead>
+<tbody>
+<sc-for list="{{invites}}" as="i" hint-placeholder-count="4">
+<tr>
+<td class="mono" style="font-size: 12.5px">{{i.email}}</td>
+<td style="color: #A8ADA4">{{i.role}}</td>
+<td style="color: #A8ADA4">{{i.course}}</td>
+<td class="mono" style="font-size: 12.5px; color: {{i.expColor}}">{{i.expires}}</td>
+<td><span class="pill {{i.cls}}">{{i.status}}</span></td>
+<td class="num"><sc-if value="{{i.open}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; gap: 6px"><button class="btn btn-sm" type="button">Reissue</button><button class="btn btn-sm" type="button" onClick="{{i.revoke}}">Revoke</button></span></sc-if></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+</sc-if>
+
+<!-- ================= ACADEMY · LEARNERS ================= -->
+<sc-if value="{{v.acLearners}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Learners</h1>
+<p style="margin: 0; color: #A8ADA4">Identity, enrolment and progress only. Journals, study sessions and notes stay private to the learner.</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<input class="input" type="search" placeholder="Search name or email" aria-label="Search learners" style="width: 240px; min-height: 30px">
+<button class="btn btn-sm" type="button">Status: all</button>
+<button class="btn btn-sm" type="button">Columns</button>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th scope="col">Learner</th><th scope="col">Course</th><th scope="col">Progress</th><th scope="col">Last active</th><th scope="col">Status</th></tr></thead>
+<tbody>
+<sc-for list="{{learners}}" as="l" hint-placeholder-count="6">
+<tr>
+<td><div style="display: flex; flex-direction: column"><button class="lnk" type="button" onClick="{{l.open}}">{{l.name}}</button><span class="mono" style="font-size: 12px; color: #8A8F86">{{l.masked}}</span></div></td>
+<td style="color: #A8ADA4">Prompt Engineering</td>
+<td style="min-width: 180px"><div style="display: flex; align-items: center; gap: 10px"><div class="bar" style="flex: 1 1 auto"><span style="width: {{l.pct}}%"></span></div><span class="mono" style="font-size: 12px; color: #A8ADA4">{{l.done}}/12</span></div></td>
+<td class="mono" style="font-size: 12.5px; color: #A8ADA4">{{l.last}}</td>
+<td><span class="pill {{l.cls}}">{{l.status}}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+</sc-if>
+
+<!-- ================= ACADEMY · LEARNER DETAIL ================= -->
+<sc-if value="{{v.acLearner}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px">
+<button class="btn btn-g btn-sm" type="button" onClick="{{ closeLearner }}" style="align-self: flex-start; padding-left: 4px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Learners</button>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 14px">
+<span class="mono-sq" style="width: 44px; height: 44px; border-radius: 50%; font-size: 15px">{{ln.initials}}</span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">{{ln.name}}</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span class="mono" style="font-size: 12.5px; color: #A8ADA4">{{ln.shownEmail}}</span>
+<sc-if value="{{ln.canReveal}}" hint-placeholder-val="{{ true }}"><button class="btn btn-g btn-sm" type="button" onClick="{{ reveal }}">Reveal · logged</button></sc-if>
+<span class="pill {{ln.cls}}">{{ln.status}}</span>
+</div>
+</div>
+</div>
+<div style="display: flex; gap: 8px"><button class="btn" type="button">Resend invite</button><button class="btn btn-d" type="button" onClick="{{ openRevoke }}">Revoke access…</button></div>
+</div>
+<div style="display: flex; gap: 4px; border-bottom: 1px solid #1C1C1C; padding-bottom: 8px; flex-wrap: wrap" role="tablist" aria-label="Learner sections">
+<button class="tab tab-on" type="button" role="tab" aria-selected="true">Overview</button>
+<button class="tab" type="button" role="tab" aria-selected="false">Course access</button>
+<button class="tab" type="button" role="tab" aria-selected="false">Submissions</button>
+<button class="tab" type="button" role="tab" aria-selected="false">Activity</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 2 1 420px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Progress · Prompt Engineering</h2>
+<div style="display: flex; align-items: center; gap: 12px"><div class="bar" style="flex: 1 1 auto; height: 10px"><span style="width: {{ln.pct}}%"></span></div><span class="mono">{{ln.done}} / 12 lessons</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #8A8F86">Enrolled</span><span class="mono">04 Nov</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #8A8F86">Last active</span><span class="mono">{{ln.last}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #8A8F86">Assessments passed</span><span class="mono">{{ln.passed}}</span></div>
+</div>
+</section>
+<section class="card" style="flex: 1 1 280px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 8px; border-style: dashed">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Private to the learner</h2>
+<p style="margin: 0; color: #A8ADA4; font-size: 12.5px">Journal entries, study sessions, focus blocks, notes, preferences and reflections are never shown to staff (ADR-0017).</p>
+</section>
+</div>
+<section class="card" style="padding: 0; overflow: hidden" aria-labelledby="h-lact">
+<div style="padding: 14px 16px"><h2 id="h-lact" style="margin: 0; font-size: 15px; font-weight: 600">Activity on this learner</h2></div>
+<sc-for list="{{learnerAudit}}" as="a" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; padding: 10px 16px; border-top: 1px solid #171717"><span class="mono" style="font-size: 11.5px; color: #8A8F86; min-width: 96px">{{a.time}}</span><span>{{a.sentence}}</span></div>
+</sc-for>
+</section>
+<section class="card" style="padding: 16px; border-color: #43211E; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between" aria-labelledby="h-danger">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="h-danger" style="margin: 0; font-size: 15px; font-weight: 600">Danger zone</h2><p style="margin: 0; color: #A8ADA4; font-size: 12.5px">Suspending signs the learner out everywhere. Needs a fresh TOTP and a reason.</p></div>
+<button class="btn btn-d" type="button" onClick="{{ openSuspendLearner }}">Suspend learner…</button>
+</section>
+</div>
+</sc-if>
+
+<!-- ================= ACADEMY · SUBMISSIONS ================= -->
+<sc-if value="{{v.acSubmissions}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Submissions</h1>
+<p style="margin: 0; color: #A8ADA4">Capstone evidence and reviews. Reviews are never edited; a correction is a new review.</p>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th scope="col">Learner</th><th scope="col">Capstone</th><th scope="col">Submitted</th><th scope="col">Status</th><th scope="col" class="num">Actions</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 500">Amani Njoroge</td><td style="color: #A8ADA4">Module 3 · Prompt test harness</td><td class="mono" style="color: #A8ADA4; font-size: 12.5px">10 Nov 18:20</td><td><span class="pill p-warn">Awaiting review</span></td><td class="num"><button class="btn btn-sm" type="button">Review</button></td></tr>
+<tr><td style="font-weight: 500">Jane Wairimu</td><td style="color: #A8ADA4">Module 3 · Prompt test harness</td><td class="mono" style="color: #A8ADA4; font-size: 12.5px">11 Nov 08:02</td><td><span class="pill p-warn">Awaiting review</span></td><td class="num"><button class="btn btn-sm" type="button">Review</button></td></tr>
+<tr><td style="font-weight: 500">Kevin Omondi</td><td style="color: #A8ADA4">Module 2 · Structured output</td><td class="mono" style="color: #A8ADA4; font-size: 12.5px">07 Nov 16:45</td><td><span class="pill p-info">Defense to record</span></td><td class="num"><button class="btn btn-sm" type="button">Record defense</button></td></tr>
+<tr><td style="font-weight: 500">Lucy Chebet</td><td style="color: #A8ADA4">Module 2 · Structured output</td><td class="mono" style="color: #A8ADA4; font-size: 12.5px">05 Nov 12:10</td><td><span class="pill p-ok">Passed</span></td><td class="num"><button class="btn btn-g btn-sm" type="button">View</button></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</sc-if>
+
+<!-- ================= WEBSITE · LEADS (honest empty state) ================= -->
+<sc-if value="{{v.webLeads}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px; max-width: 880px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Leads</h1>
+<p style="margin: 0; color: #A8ADA4">Enquiries from the frixellabs website contact page.</p>
+</div>
+<section class="card" style="padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<span class="pill p-mute" style="align-self: flex-start">Not collecting yet</span>
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">No leads are stored yet.</h2>
+<p style="margin: 0; color: #A8ADA4; max-width: 620px">The contact page opens an email draft in the visitor's mail app and saves nothing, so there is nothing to show here. This inbox goes live when the website module stores enquiries.</p>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+<li style="display: flex; gap: 10px; align-items: center"><span class="mono-sq">1</span>Store contact submissions in the API (website module, rate-limited)</li>
+<li style="display: flex; gap: 10px; align-items: center"><span class="mono-sq">2</span>Notify on a new lead through Resend</li>
+<li style="display: flex; gap: 10px; align-items: center"><span class="mono-sq">3</span>Turn on this inbox: New · Contacted · Qualified · Closed, with notes</li>
+</ol>
+</section>
+</div>
+</sc-if>
+
+<!-- ================= BRAND · ASSETS ================= -->
+<sc-if value="{{v.brand}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">Brand</h1>
+<p style="margin: 0; color: #A8ADA4">Approved logo files and tokens, for anyone building a Frixel surface. Read-only reference.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #000000; border: 1px solid #1C1C1C; border-radius: 8px; height: 160px; display: flex; align-items: center; justify-content: center"><img src="/_blob/aa8846ec654cb8e1ad11626404848f49" alt="Frixel wordmark in lime on black" style="width: 260px; height: auto"></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 500">Wordmark</span><button class="btn btn-sm" type="button">Download PNG</button></div>
+</section>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #000000; border: 1px solid #1C1C1C; border-radius: 8px; height: 160px; display: flex; align-items: center; justify-content: center"><img src="/_blob/8d1b7503538ce2e70c68b269bb763f6b" alt="Frixel X mark" style="width: 96px; height: 96px"></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 500">Mark</span><button class="btn btn-sm" type="button">Download SVG</button></div>
+</section>
+</div>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Colour tokens</h2>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 6px; border: 1px solid #2A2A2A; background: {{s.hex}}"></div><span style="font-size: 12.5px">{{s.name}}</span><span class="mono" style="font-size: 11.5px; color: #8A8F86">{{s.hex}}</span></div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 12.5px; color: #8A8F86">Lime is for primary actions, focus and the active state only, always with black text. Inter for UI, JetBrains Mono for IDs and figures.</p>
+</section>
+</div>
+</sc-if>
+
+<!-- ================= CONNECT / KUKUFITI · PRE-LAUNCH ================= -->
+<sc-if value="{{v.prelaunch}}" hint-placeholder-val="{{ false }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 18px; max-width: 880px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p class="eyebrow" style="margin: 0">{{pre.kicker}}</p>
+<h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.015em">{{pre.title}}</h1>
+</div>
+<section class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<span class="pill p-info" style="align-self: flex-start">Pre-launch</span>
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">{{pre.headline}}</h2>
+<p style="margin: 0; color: #A8ADA4; max-width: 640px">{{pre.body}}</p>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between"><span class="eyebrow">Setup</span><span class="mono" style="font-size: 12px; color: #A8ADA4">{{pre.doneText}}</span></div>
+<sc-for list="{{pre.steps}}" as="st" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #171717">
+<span style="width: 18px; height: 18px; border-radius: 4px; border: 1px solid #3D3D3D; flex: none; box-sizing: border-box"></span>
+<span style="display: flex; flex-direction: column; flex: 1 1 auto"><span style="font-weight: 500">{{st.t}}</span><span style="font-size: 12.5px; color: #8A8F86">{{st.d}}</span></span>
+</div>
+</sc-for>
+</div>
+<button class="btn btn-p" type="button" style="align-self: flex-start">{{pre.cta}}</button>
+</section>
+<section class="card" style="padding: 16px; border-style: dashed; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #A8ADA4">Unlocks after setup</h2>
+<p style="margin: 0; color: #8A8F86; font-size: 12.5px">{{pre.later}}</p>
+</section>
+</div>
+</sc-if>
+
+</main>
+</div>
+
+<!-- ============ ACCESS REQUEST DRAWER ============ -->
+<sc-if value="{{drawerOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 40" aria-hidden="true"></div>
+<aside class="slide" role="dialog" aria-modal="true" aria-labelledby="dr-title" style="position: absolute; top: 0; right: 0; bottom: 0; width: 440px; max-width: 100%; z-index: 41; background: #0A0A0A; border-left: 1px solid #2A2A2A; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #1C1C1C">
+<span class="eyebrow">Access request</span>
+<button class="btn btn-g btn-sm" type="button" onClick="{{ closeDrawer }}" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div style="padding: 18px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; flex: 1 1 auto">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 id="dr-title" style="margin: 0; font-size: 20px; font-weight: 600">{{dr.name}}</h2>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span class="mono" style="font-size: 12.5px; color: #A8ADA4">{{dr.masked}}</span><span class="pill {{dr.statusCls}}">{{dr.status}}</span></div>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 12px">
+<dt style="color: #8A8F86">Course</dt><dd style="margin: 0">{{dr.course}}</dd>
+<dt style="color: #8A8F86">Requested</dt><dd class="mono" style="margin: 0">{{dr.when}}</dd>
+<dt style="color: #8A8F86">Background</dt><dd style="margin: 0">{{dr.bg}}</dd>
+<dt style="color: #8A8F86">Why now</dt><dd style="margin: 0; color: #A8ADA4">{{dr.why}}</dd>
+</dl>
+<div class="card" style="padding: 12px; font-size: 12.5px; color: #A8ADA4">On approve: a 72-hour invite is created for this email and Prompt Engineering is granted when it is accepted. Both steps are audited.</div>
+<sc-if value="{{dr.decided}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 12px; font-size: 12.5px">{{dr.decidedText}}</div>
+</sc-if>
+</div>
+<sc-if value="{{dr.pending}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px 18px; border-top: 1px solid #1C1C1C; display: flex; gap: 8px; justify-content: flex-end">
+<button class="btn" type="button" onClick="{{ rejectCurrent }}">Reject…</button>
+<button class="btn btn-p" type="button" onClick="{{ approveCurrent }}">Approve &amp; create invite</button>
+</div>
+</sc-if>
+</aside>
+</sc-if>
+
+<!-- ============ CONFIRM DIALOG ============ -->
+<sc-if value="{{dialogOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.65); z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 120px 16px; box-sizing: border-box">
+<div class="rise card" role="alertdialog" aria-modal="true" aria-labelledby="dg-title" style="width: 460px; max-width: 100%; background: #0F0F0F; border-color: #2A2A2A; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="dg-title" style="margin: 0; font-size: 17px; font-weight: 600">{{dg.title}}</h2>
+<p style="margin: 0; color: #A8ADA4">{{dg.body}}</p>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dg-reason" style="font-size: 12.5px; color: #A8ADA4">Reason (required, saved to the audit log)</label>
+<textarea id="dg-reason" class="input" placeholder="{{dg.placeholder}}" onInput="{{ onReason }}"></textarea>
+</div>
+<sc-if value="{{dg.stepUp}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dg-totp" style="font-size: 12.5px; color: #A8ADA4">Authenticator code (step-up)</label>
+<input id="dg-totp" class="input mono" inputmode="numeric" autoComplete="one-time-code" placeholder="6-digit code" maxLength="6" onInput="{{ onTotp }}" style="max-width: 180px; letter-spacing: .2em">
+</div>
+</sc-if>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<button class="btn" type="button" onClick="{{ closeDialog }}">Cancel</button>
+<button class="btn btn-d" type="button" onClick="{{ confirmDialog }}" disabled="{{dg.disabled}}">{{dg.confirm}}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ COMMAND PALETTE ============ -->
+<sc-if value="{{cmdOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.6); z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding: 96px 16px; box-sizing: border-box">
+<div class="rise card" role="dialog" aria-modal="true" aria-label="Command palette" style="width: 600px; max-width: 100%; background: #0F0F0F; border-color: #2A2A2A; box-shadow: 0 24px 64px rgba(0,0,0,.7); overflow: hidden">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #1C1C1C">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #8A8F86"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.2-4.2"></path></svg>
+<input class="input" type="text" placeholder="Jump to a page, find a person, or run an action" aria-label="Command" onInput="{{ onQuery }}" style="border: 0; background: transparent; min-height: 48px; padding: 0; font-size: 14.5px">
+<button class="btn btn-g btn-sm" type="button" onClick="{{ closeCmd }}"><span class="kbd">esc</span></button>
+</div>
+<div style="max-height: 420px; overflow-y: auto; padding: 8px">
+<sc-for list="{{cmdGroups}}" as="g" hint-placeholder-count="3">
+<p class="eyebrow" style="margin: 8px 12px 4px">{{g.title}}</p>
+<sc-for list="{{g.items}}" as="c" hint-placeholder-count="3">
+<button class="cmd-item" type="button" onClick="{{c.run}}">
+<span class="mono-sq" style="width: 22px; height: 22px; font-size: 11px">{{c.mono}}</span>
+<span style="flex: 1 1 auto">{{c.label}}</span>
+<span style="font-size: 12px; color: #8A8F86">{{c.hint}}</span>
+</button>
+</sc-for>
+</sc-for>
+<sc-if value="{{cmdNone}}" hint-placeholder-val="{{ false }}"><p style="margin: 16px 12px; color: #A8ADA4">Nothing matches. Results only include what your role can open.</p></sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<!-- ============ TOAST ============ -->
+<sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+<div class="rise" role="status" style="position: absolute; right: 24px; bottom: 24px; z-index: 70; background: #141414; border: 1px solid #2A2A2A; border-radius: 8px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 32px rgba(0,0,0,.6); max-width: 440px">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #5FD98A"><path d="M5 12l5 5L20 7"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 2px"><span>{{toast.text}}</span><span class="mono" style="font-size: 11.5px; color: #8A8F86">audit · {{toast.rid}}</span></span>
+<sc-if value="{{toast.canUndo}}" hint-placeholder-val="{{ false }}"><button class="btn btn-sm" type="button" onClick="{{ undo }}">Undo</button></sc-if>
+<button class="btn btn-g btn-sm" type="button" onClick="{{ dismissToast }}" aria-label="Dismiss"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"density":{"editor":"enum","options":["comfortable","compact"],"default":"comfortable"},"showSampleBadge":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      scope: 'platform', page: 'home', switcherOpen: false, cmdOpen: false, query: '',
+      drawer: null, selected: [], reqTab: 'pending', learner: null, revealed: false,
+      dialog: null, reason: '', totp: '', toast: null, inviteShown: false,
+      requests: [
+        { id: 'r1', name: 'Amina Wanjiru', email: 'amina.w@example.com', bg: 'Backend developer, wants LLMs inside APIs', why: 'Building a support bot at work', when: '09 Nov 10:14', status: 'pending' },
+        { id: 'r2', name: 'Brian Otieno', email: 'b.otieno@example.com', bg: 'Data analyst at a SACCO', why: 'Summarising member reports', when: '10 Nov 08:31', status: 'pending' },
+        { id: 'r3', name: 'Cynthia Mwangi', email: 'cynthia.m@example.com', bg: 'Final-year computer science student', why: 'Final project uses an LLM API', when: '11 Nov 05:02', status: 'pending' },
+        { id: 'r4', name: 'David Kiprop', email: 'd.kiprop@example.com', bg: 'QA engineer', why: 'Wants to test prompts the way he tests code', when: '11 Nov 11:47', status: 'pending' },
+        { id: 'r5', name: 'Esther Achieng', email: 'e.achieng@example.com', bg: 'Frontend developer', why: 'Career switch into AI tooling', when: '08 Nov 16:20', status: 'approved' },
+        { id: 'r6', name: 'Felix Mutua', email: 'felix.m@example.com', bg: 'Duplicate of an earlier request', why: '—', when: '08 Nov 09:03', status: 'rejected' }
+      ],
+      invites: [
+        { id: 'i1', email: 'e•••••@example.com', role: 'learner', course: 'Prompt Engineering', expires: 'in 19 h', expColor: '#F2B84B', status: 'Open' },
+        { id: 'i2', email: 'g•••••@example.com', role: 'learner', course: 'Prompt Engineering', expires: 'in 2 d 6 h', expColor: '#A8ADA4', status: 'Open' },
+        { id: 'i3', email: 'h•••••@example.com', role: 'learner', course: 'Prompt Engineering', expires: '—', expColor: '#8A8F86', status: 'Accepted' },
+        { id: 'i4', email: 'i•••@example.com', role: 'instructor', course: 'No course', expires: 'expired 09 Nov', expColor: '#8A8F86', status: 'Expired' }
+      ],
+      audit: [
+        { time: '14:31', date: '11 Nov 14:31', sentence: 'Fred approved access for Esther Achieng to Prompt Engineering', action: 'academy.request.approved', product: 'Academy', rid: 'req_9c41e2' },
+        { time: '13:05', date: '11 Nov 13:05', sentence: 'Fred created an invite for g•••••@example.com', action: 'identity.invite.created', product: 'Academy', rid: 'req_51ab07' },
+        { time: '11:58', date: '11 Nov 11:58', sentence: 'Fred reviewed Lucy Chebet’s Module 2 capstone: passed', action: 'academy.submission.reviewed', product: 'Academy', rid: 'req_77d0f3' },
+        { time: '09:12', date: '11 Nov 09:12', sentence: 'Fred rejected the request from Felix Mutua', action: 'academy.request.rejected', product: 'Academy', rid: 'req_0e93aa', reason: 'Duplicate of an approved request' },
+        { time: '08:40', date: '11 Nov 08:40', sentence: 'Fred signed in with TOTP', action: 'identity.session.mfa_verified', product: 'Platform', rid: 'req_3f20c8' },
+        { time: 'Tue', date: '10 Nov 17:22', sentence: 'Fred revoked the invite for i•••@example.com', action: 'identity.invite.revoked', product: 'Academy', rid: 'req_c2e815', reason: 'Wrong role on the invite' }
+      ]
+    };
+  }
+
+  rid() { return 'req_' + Math.random().toString(16).slice(2, 8); }
+  mask(e) { const at = e.indexOf('@'); return e[0] + '•••••' + e.slice(at); }
+  nowTime() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  log(sentence, action, product, reason) {
+    const t = this.nowTime();
+    const ev = { time: t, date: '11 Nov ' + t, sentence, action, product, rid: this.rid(), reason };
+    return ev;
+  }
+  showToast(text, rid, canUndo, undoFn) {
+    clearTimeout(this._tt);
+    this._undo = undoFn || null;
+    this.setState({ toast: { text, rid, canUndo: !!canUndo } });
+    this._tt = setTimeout(() => this.setState({ toast: null }), 6000);
+  }
+  go(scope, page) { this.setState({ scope, page, switcherOpen: false, cmdOpen: false, query: '', drawer: null, learner: null, revealed: false, selected: [] }); }
+
+  approve(ids) {
+    const evs = [];
+    const requests = this.state.requests.map((r) => {
+      if (ids.indexOf(r.id) >= 0 && r.status === 'pending') {
+        evs.push(this.log('Fred approved access for ' + r.name + ' to Prompt Engineering', 'academy.request.approved', 'Academy'));
+        return Object.assign({}, r, { status: 'approved' });
+      }
+      return r;
+    });
+    if (!evs.length) return;
+    this.setState({ requests, audit: evs.concat(this.state.audit), selected: [], drawer: null });
+    this.showToast(evs.length === 1 ? 'Approved. Invite created, expires in 72 h.' : 'Approved ' + evs.length + ' requests. Invites created.', evs[0].rid);
+  }
+
+  renderVals() {
+    const s = this.state;
+    const P = {
+      platform: { id: 'platform', name: 'Frixel Labs', sub: 'Platform', mono: 'F', pillCls: 'p-mute', navHeading: 'Platform', next: '' },
+      academy: { id: 'academy', name: 'Academy', sub: 'Pilot', mono: 'A', pillCls: 'p-warn', navHeading: 'Academy', next: 'Free pilot · Prompt Engineering' },
+      website: { id: 'website', name: 'Website', sub: 'Live', mono: 'W', pillCls: 'p-ok', navHeading: 'Website', next: 'Leads inbox not collecting yet' },
+      brand: { id: 'brand', name: 'Brand', sub: 'Live', mono: 'B', pillCls: 'p-ok', navHeading: 'Brand', next: 'Logo files and tokens' },
+      connect: { id: 'connect', name: 'Frixel Connect', sub: 'Pre-launch', mono: 'C', pillCls: 'p-info', navHeading: 'Frixel Connect', next: 'Setup 0 of 3 · no tenants yet' },
+      kukufiti: { id: 'kukufiti', name: 'KukuFiti', sub: 'Pre-launch', mono: 'K', pillCls: 'p-info', navHeading: 'KukuFiti', next: 'Setup 0 of 3 · no farms yet' }
+    };
+    const order = ['platform', 'academy', 'website', 'brand', 'connect', 'kukufiti'];
+    const pending = s.requests.filter((r) => r.status === 'pending');
+    const NAV = {
+      platform: [['home', 'Home'], ['products', 'Products'], ['team', 'Team & access'], ['audit', 'Audit log'], ['settings', 'Settings']],
+      academy: [['overview', 'Overview'], ['requests', 'Access requests', pending.length], ['invites', 'Invites'], ['learners', 'Learners'], ['submissions', 'Submissions', 2]],
+      website: [['leads', 'Leads'], [null, 'Pages', 0, 'later']],
+      brand: [['assets', 'Assets & tokens']],
+      connect: [['overview', 'Overview'], [null, 'Tenants', 0, 'after 1st tenant'], [null, 'Payments', 0, 'after 1st tenant'], [null, 'Routers', 0, 'after 1st tenant']],
+      kukufiti: [['overview', 'Overview'], [null, 'Farms', 0, 'after 1st farm'], [null, 'Flocks', 0, 'after 1st farm']]
+    };
+    const cur = Object.assign({}, P[s.scope], { isPlatform: s.scope === 'platform', notPlatform: s.scope !== 'platform' });
+    const navItems = NAV[s.scope].map((n) => ({
+      label: n[1], live: !!n[0], soon: !n[0], soonText: n[3] || '',
+      cls: n[0] === s.page ? 'nav-on' : '', current: n[0] === s.page ? 'page' : 'false',
+      hasCount: !!n[2], count: n[2] || 0,
+      go: () => this.go(s.scope, n[0])
+    }));
+    const pageLabel = (NAV[s.scope].find((n) => n[0] === s.page) || [0, ''])[1];
+    const on = (sc, pg) => s.scope === sc && s.page === pg;
+
+    // Learners
+    const L = [
+      { id: 'l1', name: 'Amani Njoroge', email: 'amani.n@example.com', done: 7, last: 'today 13:40', status: 'Active', cls: 'p-ok', passed: '2 of 3' },
+      { id: 'l2', name: 'Jane Wairimu', email: 'jane.w@example.com', done: 6, last: 'today 08:02', status: 'Active', cls: 'p-ok', passed: '2 of 3' },
+      { id: 'l3', name: 'Kevin Omondi', email: 'kevin.o@example.com', done: 5, last: 'yesterday', status: 'Active', cls: 'p-ok', passed: '1 of 3' },
+      { id: 'l4', name: 'Lucy Chebet', email: 'lucy.c@example.com', done: 5, last: '09 Nov', status: 'Active', cls: 'p-ok', passed: '2 of 3' },
+      { id: 'l5', name: 'Moses Kamau', email: 'moses.k@example.com', done: 1, last: '05 Nov', status: 'Stalled', cls: 'p-warn', passed: '0 of 3' },
+      { id: 'l6', name: 'Esther Achieng', email: 'e.achieng@example.com', done: 0, last: '—', status: 'Invited', cls: 'p-mute', passed: '0 of 3' }
+    ];
+    const learners = L.map((l) => Object.assign({}, l, { masked: this.mask(l.email), pct: Math.round(l.done / 12 * 100), open: () => this.setState({ learner: l.id, revealed: false }) }));
+    const lsel = learners.find((l) => l.id === s.learner) || learners[0];
+    const ln = Object.assign({}, lsel, {
+      initials: lsel.name.split(' ').map((w) => w[0]).join(''),
+      shownEmail: s.revealed ? lsel.email : lsel.masked, canReveal: !s.revealed
+    });
+
+    const v = {
+      home: on('platform', 'home'), products: on('platform', 'products'), team: on('platform', 'team'), audit: on('platform', 'audit'), settings: on('platform', 'settings'),
+      acOverview: on('academy', 'overview'), acRequests: on('academy', 'requests'), acInvites: on('academy', 'invites'),
+      acLearners: on('academy', 'learners') && !s.learner, acLearner: on('academy', 'learners') && !!s.learner, acSubmissions: on('academy', 'submissions'),
+      webLeads: on('website', 'leads'), brand: on('brand', 'assets'), prelaunch: (s.scope === 'connect' || s.scope === 'kukufiti') && s.page === 'overview'
+    };
+
+    // Requests table
+    const tabRows = s.reqTab === 'pending' ? pending : s.reqTab === 'decided' ? s.requests.filter((r) => r.status !== 'pending') : s.requests;
+    const stCls = { pending: 'p-warn', approved: 'p-ok', rejected: 'p-bad' };
+    const stTxt = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+    const reqRows = tabRows.map((r) => ({
+      name: r.name, masked: this.mask(r.email), course: 'Prompt Engineering', bg: r.bg, when: r.when,
+      status: stTxt[r.status], statusCls: stCls[r.status], pending: r.status === 'pending',
+      checked: s.selected.indexOf(r.id) >= 0,
+      toggle: () => { const sel = s.selected.indexOf(r.id) >= 0 ? s.selected.filter((x) => x !== r.id) : s.selected.concat([r.id]); this.setState({ selected: sel }); },
+      open: () => this.setState({ drawer: r.id })
+    }));
+    const tabs = [['pending', 'Pending', pending.length], ['decided', 'Decided', s.requests.length - pending.length], ['all', 'All', s.requests.length]];
+    const reqTabs = tabs.map((t) => ({ label: t[1], n: t[2], cls: s.reqTab === t[0] ? 'tab-on' : '', sel: s.reqTab === t[0] ? 'true' : 'false', pick: () => this.setState({ reqTab: t[0], selected: [] }) }));
+    const drq = s.requests.find((r) => r.id === s.drawer) || s.requests[0];
+    const dr = {
+      name: drq.name, masked: this.mask(drq.email), course: 'Prompt Engineering', when: drq.when, bg: drq.bg, why: drq.why,
+      status: stTxt[drq.status], statusCls: stCls[drq.status], pending: drq.status === 'pending', decided: drq.status !== 'pending',
+      decidedText: drq.status === 'approved' ? 'Approved by Fred. Invite sent for 72 hours.' : 'Rejected by Fred. Reason is in the audit log.'
+    };
+
+    // Dialog
+    const D = s.dialog || {};
+    const needCode = !!D.stepUp;
+    const dg = {
+      title: D.title || '', body: D.body || '', confirm: D.confirm || 'Confirm', placeholder: D.placeholder || '',
+      stepUp: needCode, disabled: s.reason.trim().length < 3 || (needCode && !/^\d{6}$/.test(s.totp))
+    };
+
+    // Home
+    const attention = [];
+    if (pending.length) attention.push({ n: pending.length, label: 'Access requests waiting for a decision', detail: 'Oldest waiting 2 days', product: 'Academy', color: '#F2B84B', go: () => this.go('academy', 'requests') });
+    attention.push({ n: 2, label: 'Capstone submissions to review', detail: '1 defense still to record', product: 'Academy', color: '#F2B84B', go: () => this.go('academy', 'submissions') });
+    attention.push({ n: 1, label: 'Invite expires within 24 hours', detail: 'e•••••@example.com · not yet accepted', product: 'Academy', color: '#F5F5F0', go: () => this.go('academy', 'invites') });
+    const total = attention.reduce((a, q) => a + q.n, 0);
+    const spark = (arr) => { const mx = Math.max.apply(null, arr), mn = Math.min.apply(null, arr); return arr.map((y, i) => (i * 96 / (arr.length - 1)).toFixed(1) + ',' + (26 - ((y - mn) / ((mx - mn) || 1)) * 24).toFixed(1)).join(' '); };
+    const tiles = [
+      { label: 'Active learners', value: '9', delta: '+2 vs prior 7 days', deltaColor: '#5FD98A', pts: spark([5, 6, 6, 7, 7, 8, 9]) },
+      { label: 'Sessions completed', value: '31', delta: '+6 vs prior 7 days', deltaColor: '#5FD98A', pts: spark([2, 4, 3, 5, 6, 4, 7]) },
+      { label: 'Median time to approve', value: '5.2 h', delta: '−1.4 h vs prior 7 days', deltaColor: '#5FD98A', pts: spark([9, 8, 7, 7, 6, 6, 5]) },
+      { label: 'Invites accepted', value: '7 / 10', delta: 'Same as prior 7 days', deltaColor: '#A8ADA4', pts: spark([3, 4, 5, 5, 6, 7, 7]) }
+    ];
+    const productCards = order.slice(1).map((k) => Object.assign({}, P[k], { pick: () => this.go(k, NAV[k][0][0]) }));
+    const switcherItems = order.map((k) => Object.assign({}, P[k], { pick: () => this.go(k, NAV[k][0][0]) }));
+
+    const registry = [
+      { mono: 'A', name: 'Academy', summary: 'Learning platform · free pilot', sub: 'Pilot', pillCls: 'p-warn', health: 'Healthy', healthCls: 'p-ok', area: 'Overview, Requests, Invites, Learners, Submissions', latency: '142 ms' },
+      { mono: 'W', name: 'Website', summary: 'Public company site', sub: 'Live', pillCls: 'p-ok', health: 'Healthy', healthCls: 'p-ok', area: 'Leads (not collecting)', latency: '96 ms' },
+      { mono: 'B', name: 'Brand', summary: 'Logo files and tokens', sub: 'Live', pillCls: 'p-ok', health: 'No check', healthCls: 'p-mute', area: 'Assets & tokens', latency: '—' },
+      { mono: 'C', name: 'Frixel Connect', summary: 'ISP billing SaaS (M-Pesa, MikroTik)', sub: 'Pre-launch', pillCls: 'p-info', health: 'Not configured', healthCls: 'p-mute', area: 'Setup checklist', latency: '—' },
+      { mono: 'K', name: 'KukuFiti', summary: 'Broiler farm management app', sub: 'Pre-launch', pillCls: 'p-info', health: 'Not configured', healthCls: 'p-mute', area: 'Setup checklist', latency: '—' }
+    ];
+    const yes = '#5FD98A', no = '#7D8279';
+    const permRows = [
+      ['academy.requests:decide', 1, 0], ['academy.invites:write', 1, 0], ['academy.learners:read', 1, 1], ['academy.access:write', 1, 0],
+      ['academy.submissions:review', 1, 1], ['identity.staff:write', 1, 0], ['platform.audit:read', 1, 0], ['platform.products:read', 1, 0]
+    ].map((p) => ({ perm: p[0], a: p[1] ? 'Yes' : 'No', i: p[2] ? 'Yes' : 'No', aColor: p[1] ? yes : no, iColor: p[2] ? yes : no }));
+
+    const auditRows = s.audit.map((a) => Object.assign({}, a, { time: a.date, hasReason: !!a.reason }));
+    const recentAudit = s.audit.slice(0, 5);
+    const learnerAudit = [
+      { time: '04 Nov 10:12', sentence: 'Fred approved access to Prompt Engineering' },
+      { time: '04 Nov 15:40', sentence: 'Invite accepted · course granted automatically' },
+      { time: s.revealed ? '11 Nov ' + this.nowTime() : '—', sentence: s.revealed ? 'Fred revealed this learner’s email' : 'Email reveals are logged here' }
+    ];
+    const funnel = [['Requested access', 14], ['Approved', 10], ['Accepted invite', 7], ['Finished lesson 1', 6], ['Active this week', 5]].map((f) => ({ label: f[0], n: f[1], pct: Math.round(f[1] / 14 * 100) }));
+    const invites = s.invites.map((i) => Object.assign({}, i, {
+      open: i.status === 'Open', cls: { Open: 'p-warn', Accepted: 'p-ok', Expired: 'p-mute', Revoked: 'p-bad' }[i.status],
+      revoke: () => {
+        const prev = s.invites;
+        this.setState({ invites: s.invites.map((x) => x.id === i.id ? Object.assign({}, x, { status: 'Revoked', expires: '—' }) : x) });
+        const ev = this.log('Fred revoked the invite for ' + i.email, 'identity.invite.revoked', 'Academy');
+        this.setState({ audit: [ev].concat(this.state.audit) });
+        this.showToast('Invite revoked.', ev.rid, true, () => this.setState({ invites: prev }));
+      }
+    }));
+    const swatches = [['Canvas', '#000000'], ['Surface', '#141414'], ['Border', '#2A2A2A'], ['Text', '#F5F5F0'], ['Secondary', '#A8ADA4'], ['Accent', '#C6F115']].map((x) => ({ name: x[0], hex: x[1] }));
+
+    const PRE = {
+      connect: { kicker: 'Frixel Connect · ISP billing', title: 'Frixel Connect', headline: 'No ISP tenants yet.', body: 'Connect is pre-launch. This area shows setup until the first pilot ISP signs, then tenants, M-Pesa payments and routers appear here.', doneText: '0 of 3 done', cta: 'Store Daraja sandbox credentials', later: 'Tenants · Resellers · M-Pesa payments and reconciliation (idempotent, step-up for refunds) · MikroTik routers.', steps: [{ t: 'Store M-Pesa Daraja sandbox credentials', d: 'Saved encrypted and masked. Rotating them needs step-up.' }, { t: 'Onboard the first pilot ISP tenant', d: 'One tenant, one plan, one reseller.' }, { t: 'Connect the first MikroTik router over WireGuard', d: 'Last-seen and provisioning status appear here.' }] },
+      kukufiti: { kicker: 'KukuFiti · broiler farm management', title: 'KukuFiti', headline: 'No farms yet.', body: 'KukuFiti is pre-launch. This area shows setup until the first pilot farmer records a flock, then farms and flock health appear here.', doneText: '0 of 3 done', cta: 'Create a pilot farm', later: 'Farms · Flocks and feed conversion · App versions in use.', steps: [{ t: 'Create the first pilot farm', d: 'Owner, location (county), house capacity.' }, { t: 'Share the app build with pilot farmers', d: 'Android build link, tracked per farm.' }, { t: 'Record the first flock', d: 'Placement date and bird count start the FCR timeline.' }] }
+    };
+    const pre = PRE[s.scope] || PRE.connect;
+
+    // Command palette
+    const q = s.query.trim().toLowerCase();
+    const navCmds = [];
+    order.forEach((k) => NAV[k].forEach((n) => { if (n[0]) navCmds.push({ mono: P[k].mono, label: P[k].name + ' › ' + n[1], hint: 'Go to', run: () => this.go(k, n[0]) }); }));
+    const peopleCmds = s.requests.filter((r) => r.status === 'pending').map((r) => ({ mono: 'A', label: r.name, hint: 'Access request', run: () => { this.go('academy', 'requests'); this.setState({ drawer: r.id }); } }))
+      .concat(L.slice(0, 4).map((l) => ({ mono: 'A', label: l.name, hint: 'Learner', run: () => { this.go('academy', 'learners'); this.setState({ learner: l.id }); } })));
+    const actCmds = [
+      { mono: '+', label: 'Invite learner', hint: 'Academy', run: () => this.go('academy', 'invites') },
+      { mono: '✓', label: 'Review pending access requests', hint: pending.length + ' waiting', run: () => this.go('academy', 'requests') },
+      { mono: '⌁', label: 'Check product health', hint: 'Platform', run: () => this.go('platform', 'products') }
+    ];
+    const f = (arr) => q ? arr.filter((c) => c.label.toLowerCase().indexOf(q) >= 0) : arr.slice(0, 5);
+    const cmdGroups = [{ title: 'Actions', items: f(actCmds) }, { title: 'People', items: f(peopleCmds) }, { title: 'Navigate', items: f(navCmds) }].filter((g) => g.items.length);
+
+    const hasCrumb3 = v.acLearner;
+    return {
+      densityClass: (this.props.density ?? 'comfortable') === 'compact' ? 'd-compact' : '',
+      showSample: this.props.showSampleBadge ?? true,
+      cur, navItems, pageLabel, hasCrumb3, crumb3: ln.name,
+      switcherOpen: s.switcherOpen, switcherOpenStr: s.switcherOpen ? 'true' : 'false', switcherItems,
+      toggleSwitcher: () => this.setState({ switcherOpen: !s.switcherOpen }),
+      v,
+      attention, attentionSummary: total + ' items need you, all in the Academy. Everything else is quiet.', tiles, productCards, recentAudit,
+      goHome: () => this.go('platform', 'home'), goAudit: () => this.go('platform', 'audit'), goProducts: () => this.go('platform', 'products'),
+      goInvites: () => this.go('academy', 'invites'), goRequests: () => this.go('academy', 'requests'), goSubmissions: () => this.go('academy', 'submissions'),
+      registry, permRows, auditRows, funnel, invites, swatches, pre, learners, ln, learnerAudit,
+      pendingCount: pending.length,
+      reqTabs, reqRows, reqEmpty: reqRows.length === 0, reqHasRows: reqRows.length > 0,
+      hasSelection: s.selected.length > 0, selCount: s.selected.length,
+      allSelected: pending.length > 0 && s.selected.length === pending.length,
+      toggleAll: () => this.setState({ selected: s.selected.length === pending.length ? [] : pending.map((r) => r.id) }),
+      clearSel: () => this.setState({ selected: [] }),
+      approveSelected: () => this.approve(s.selected),
+      rejectSelected: () => this.setState({ dialog: { kind: 'rejectMany', ids: s.selected.slice(), title: 'Reject ' + s.selected.length + ' requests?', body: 'Each requester is not told automatically. The reason is saved to the audit log for every request.', confirm: 'Reject ' + s.selected.length, placeholder: 'e.g. Pilot cohort is full' }, reason: '', totp: '' }),
+      drawerOpen: !!s.drawer, dr,
+      closeDrawer: () => this.setState({ drawer: null }),
+      approveCurrent: () => this.approve([s.drawer]),
+      rejectCurrent: () => this.setState({ dialog: { kind: 'reject', ids: [s.drawer], title: 'Reject ' + drq.name + '’s request?', body: 'No invite is created. You can approve a new request from them later.', confirm: 'Reject request', placeholder: 'e.g. Outside the pilot’s audience' }, reason: '', totp: '' }),
+      closeLearner: () => this.setState({ learner: null, revealed: false }),
+      reveal: () => { const ev = this.log('Fred revealed the email of ' + ln.name, 'academy.learner.pii_revealed', 'Academy'); this.setState({ revealed: true, audit: [ev].concat(s.audit) }); this.showToast('Email revealed. This view is logged.', ev.rid); },
+      openRevoke: () => this.setState({ dialog: { kind: 'revoke', title: 'Revoke Prompt Engineering for ' + ln.name + '?', body: 'They lose access to lessons immediately. Their progress is kept and returns if access is granted again.', confirm: 'Revoke access', placeholder: 'e.g. Requested by the learner' }, reason: '', totp: '' }),
+      openSuspendLearner: () => this.setState({ dialog: { kind: 'suspend', stepUp: true, title: 'Suspend ' + ln.name + '?', body: 'Signs them out on every device and blocks sign-in until an admin reinstates them.', confirm: 'Suspend learner', placeholder: 'e.g. Account shared with another person' }, reason: '', totp: '' }),
+      openSuspend: () => this.setState({ dialog: { kind: 'suspendStaff', stepUp: true, title: 'Suspend Sample Instructor?', body: 'Ends their sessions and removes console access until reinstated.', confirm: 'Suspend staff member', placeholder: 'Reason' }, reason: '', totp: '' }),
+      dialogOpen: !!s.dialog, dg,
+      onReason: (e) => this.setState({ reason: e.target.value }),
+      onTotp: (e) => this.setState({ totp: e.target.value }),
+      closeDialog: () => this.setState({ dialog: null }),
+      confirmDialog: () => {
+        const d = s.dialog; const reason = s.reason.trim();
+        if (d.kind === 'reject' || d.kind === 'rejectMany') {
+          const evs = [];
+          const requests = s.requests.map((r) => { if (d.ids.indexOf(r.id) >= 0 && r.status === 'pending') { evs.push(this.log('Fred rejected the request from ' + r.name, 'academy.request.rejected', 'Academy', reason)); return Object.assign({}, r, { status: 'rejected' }); } return r; });
+          this.setState({ requests, audit: evs.concat(s.audit), dialog: null, drawer: null, selected: [] });
+          this.showToast(evs.length === 1 ? 'Request rejected.' : 'Rejected ' + evs.length + ' requests.', evs[0] ? evs[0].rid : this.rid());
+        } else {
+          const map = { revoke: ['Fred revoked Prompt Engineering for ' + ln.name, 'academy.access.revoked', 'Access revoked.'], suspend: ['Fred suspended ' + ln.name, 'identity.user.suspended', 'Learner suspended. Sessions ended.'], suspendStaff: ['Fred suspended Sample Instructor', 'identity.staff.suspended', 'Staff member suspended.'] }[d.kind];
+          const ev = this.log(map[0], map[1], d.kind === 'suspendStaff' ? 'Platform' : 'Academy', reason);
+          this.setState({ audit: [ev].concat(s.audit), dialog: null });
+          this.showToast(map[2], ev.rid);
+        }
+      },
+      inviteLinkShown: s.inviteShown,
+      createInvite: () => { const ev = this.log('Fred created an invite for n•••••@example.com', 'identity.invite.created', 'Academy'); this.setState({ inviteShown: true, audit: [ev].concat(s.audit) }); this.showToast('Invite created. Copy the link now.', ev.rid); },
+      revokeSessionToast: () => { const ev = this.log('Fred signed out his Android session', 'identity.session.revoked', 'Platform'); this.setState({ audit: [ev].concat(s.audit) }); this.showToast('Session signed out.', ev.rid); },
+      cmdOpen: s.cmdOpen, cmdGroups, cmdNone: cmdGroups.length === 0,
+      openCmd: () => this.setState({ cmdOpen: true, query: '', switcherOpen: false }),
+      closeCmd: () => this.setState({ cmdOpen: false }),
+      onQuery: (e) => this.setState({ query: e.target.value }),
+      toastOn: !!s.toast, toast: s.toast || { text: '', rid: '', canUndo: false },
+      dismissToast: () => this.setState({ toast: null }),
+      undo: () => { if (this._undo) this._undo(); this.setState({ toast: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

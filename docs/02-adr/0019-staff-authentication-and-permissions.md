@@ -1,6 +1,6 @@
 # ADR-0019: Staff MFA, staff sessions and the role-to-permission map
 
-**Status:** Proposed (decided unattended, pending Fred's review)
+**Status:** Accepted (Fred, 2026-11-11; drafted unattended 2026-11-08)
 **Date:** 2026-11-08
 **Refines:** [ADR-0014](0014-authentication-implementation.md) (closes its "no MFA" gap for staff), [ADR-0006](0006-authentication-and-authorization-model.md)
 
@@ -74,6 +74,10 @@ Reversal cost: **low** for the map and session limits (code); **medium** for MFA
 
 Reconsider when staff headcount exceeds about 10, when WebAuthn is wanted, when email/password reset ships (recovery then needs a decision), or when instructors need a narrower scope than "all learners".
 
+## Amendments
+
+- 2026-11-11, [ADR-0021](0021-admin-area-registry.md): adds `academy.pii:reveal` (admin only) to the permission map.
+
 ## Related ADRs
 
-ADR-0006, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0020
+ADR-0006, ADR-0014, ADR-0015, ADR-0017, ADR-0018, ADR-0020, ADR-0021

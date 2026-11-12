@@ -97,3 +97,214 @@ Required e2e coverage for this slice, all in `apps/api/test/e2e/admin-foundation
 1. OK with how I satisfied the DB gate (see flag 2)?
 2. Keep the audit read endpoint in Slice 1, or move it to Slice 3?
 3. Is manual setup-key entry acceptable for the first staff accounts, or do you want a QR code (needs a library decision)?
+
+## Slice 2: Academy onboarding (branch `feat/admin-slice-2`, stacked on `feat/admin-slice-1`)
+
+### What shipped
+
+- **Migration** `20261108084533_admin_onboarding` (additive; no existing table or CHECK altered):
+  - `academy.access_request_decisions` (one row per decision; `UNIQUE(request_id)`; CHECKs: decision in approved/rejected, reason 1-500 chars, a rejection carries no invite or course; `BEFORE UPDATE OR DELETE` trigger makes it append-only).
+  - `academy.invite_course_grants` (invite id -> course, `applied_at`): Academy owns the link, so `identity.invites` is unchanged.
+  - Index `access_requests(created_at DESC, id DESC)` for keyset pagination (declared in the Prisma schema too; the migration drift check passes).
+- **API**: `GET /admin/access-requests`, `POST /admin/access-requests/:id/decision`, `GET/POST /admin/invites`, `POST /admin/invites/:id/revoke|reissue`, `GET /admin/courses`, `GET /admin/overview`.
+  - Approve locks the request row with `SELECT ... FOR UPDATE` (`$queryRaw` tagged template), inserts the decision, creates the 72 h invite (carrying the course), and writes the audit rows, all in one transaction. A second approver gets `409 already_decided`.
+  - Accepting the invite grants the course in the same transaction through an Identity extension hook (`InviteAcceptedHooks`); a failing grant rolls the acceptance back.
+  - Every mutation requires a reason and writes an audit row; the raw invite token is returned once and never stored, listed, logged or audited.
+- **Admin app**: Access requests (tabs, review dialog, approve/reject with reason, link shown once), Invites (create, revoke, reissue, status tabs), Overview queues, nav entries enabled.
+- **Identity**: `InviteService.create` accepts an optional transaction client (CLI behaviour unchanged); new `InviteAdminService` and `InviteAcceptedHooks` exported through `identity/index.ts`.
+
+### CLI commands the admin now replaces (none retired)
+
+| CLI command | Admin replacement | Status |
+|---|---|---|
+| `list-access-requests` | Access requests page | replaced |
+| `create-invite` (learner role) | Invites > New invite | replaced for learners; **staff-role invites remain CLI-only** |
+| `export-access-requests` | none | **not replaced**: a CSV export of personal data should itself be audited, and GET must not write state (ADR-0015). Needs a decision (POST export + audit) |
+| `list-users` | none | Slice 3 |
+| `grant-access`, `revoke-access` | none | Slice 3 |
+
+### Additional unattended decisions
+
+| # | Decision | Options considered | Why | Reversal cost |
+|---|---|---|---|---|
+| D20 | **Auto-granted enrolments keep `source = 'cli_grant'`**; provenance lives in `granted_by` (`invite:<id>`) and the audit row | Widen the `enrolments.source` CHECK to add `invite_accept` / `admin_grant` | Changing an existing CHECK is a stop-and-ask item; the conservative option leaves it untouched. **Fred: approve a follow-up migration that widens the CHECK and backfills from `granted_by`?** | Low (one migration + backfill) |
+| D21 | One decision per request, forever (no re-decide) | Allow reject -> approve later | Append-only decisions; a corrective flow needs its own audited design | Medium |
+| D22 | Console refuses to create a second open invite for an email (409 with a clear message), unlike the CLI which silently replaces | Replace like the CLI | Matches the prototype ("duplicate pending invite is refused"); reissue is the explicit replace path | Low |
+| D23 | Console reissue/revoke handle learner invites; a CLI-created staff invite cannot be reissued from the console | Allow all roles | Staff roles are granted through role management with step-up (Slice 3) | Low |
+| D24 | Approving a request that has no course creates an invite only (no grant); the admin can pick a course | Require a course | Matches the default answer (invite carries the *requested* course) without blocking applicants who chose none | Low |
+| D25 | Added `GET /admin/courses` (slug, status) for the course pickers | Free-text slug | Avoids typos; read-only, permission `academy.invites:read` | Low |
+| D26 | Invite list is capped at the newest 500 rows and not paginated | Keyset pagination now | Pilot scale; flagged below | Low |
+| D27 | Overview shows pending requests and invites expiring within 24 h; "failed emails" (needs Resend) and "submissions awaiting review" (Slice 3) are absent rather than faked | Placeholder cards | No fabricated data | Low |
+| D28 | Browser tests need the LOCAL API started with `AUTH_THROTTLE_LIMIT=1000` | Weaken or bypass the limiter | The real per-IP auth limit (20/min) correctly 429s a fast test suite; test config raised, production code untouched | Low |
+
+### Checks run (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | 110 passed |
+| `npm -w @frixel/api run test:e2e` | 193 passed (was 173), incl. migration drift check |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe WCAG 2 A/AA) | 9 passed; 3 consecutive full runs, no flakes (after raising the local test API's throttle, D28) |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+Required e2e coverage for this slice, in `apps/api/test/e2e/admin-onboarding.e2e-spec.ts`: 401 / learner 403 / instructor-without-permission 403 on every new route; **concurrent approval -> exactly one decision and exactly one invite** (and one 409 `already_decided`); sequential second approver 409; reject path; reason required; **audit written in the same transaction (forced failure after the change rolls back decision, invite, course link and the invite's own audit row)**; failing course grant rolls back invite acceptance; decisions append-only; 72 h expiry; token stored only as a hash and absent from listings, audit rows and the decision table; duplicate / revoke / reissue (including expired) rules; course granted on acceptance with a system audit row; ADR-0017 key scan plus a *really seeded* journal entry on every new GET route.
+
+### Could not verify
+
+- Behaviour on Neon, https `Secure` cookies and the real hosts.
+- `INVITE_BASE_URL` in production must point at the Academy host (the link is built from it); not testable here.
+- The clipboard "Copy link" button was not exercised in a real browser permission context (the link field is selectable as the fallback).
+- Cross-browser and real screen readers.
+
+### Risks / follow-ups
+
+- The invite link is visible in browser memory and the clipboard until the admin closes the dialog; it is never persisted by the app.
+- No email yet (separate slice): admins must send links out of band.
+- The enrolment `source` wart (D20).
+- Invite list cap (D26).
+
+### Questions for Fred before merging Slice 2
+
+1. D20: widen `enrolments.source` CHECK in a follow-up migration?
+2. `export-access-requests`: want a POST-based, audited CSV export in the console, or keep it CLI-only?
+3. D22: keep the console stricter than the CLI about duplicate open invites?
+
+## Slice 3: learners, submissions, team, audit (branch `feat/admin-slice-3`, stacked on `feat/admin-slice-2`)
+
+### What shipped
+
+- **No migration** (the tables from slices 1-2 already cover it).
+- **API** (admin facade, all permission-gated and audited in the same transaction):
+  - Learners: `GET /admin/learners` (search, status, keyset paging), `GET /admin/learners/:id`, `POST /admin/learners/:id/access` (grant/revoke, same rules as the CLI plus reason + audit). Identity, enrolment, progress counts and capstone status only.
+  - Submissions: `GET /admin/submissions[/:id]`, `POST /admin/submissions/:id/review`, `GET /admin/projects`, `POST /admin/projects/:id/defense`. Review rules are the single existing implementation in `CapstoneService`; the audit row is written by a hook inside its transaction. The learner's message to the reviewer is exposed as `message` (not `notes`).
+  - Team: `GET /admin/staff`, `POST /admin/staff/:id/roles`, `POST /admin/users/:id/status`, `POST /admin/staff/:id/mfa/reset` (all need `identity.staff:write` **and** a step-up code within 10 min), `GET /admin/sessions`, `POST /admin/sessions/:id/revoke` (own sessions only).
+  - Audit reader now returns the actor's name from Identity; filters by actor, action, target, date; keyset pagination.
+  - Overview gains a "submissions awaiting review" queue.
+- **Lock-out protections**: nobody can remove their own admin role, disable themselves or reset their own MFA; the last active admin can never be removed or disabled (checked under a row lock, so two admins removing each other at once cannot both succeed).
+- **Admin UI**: Learners (+detail), Submissions (pending / reviewed / projects and defences), Team & access, Your sessions, Audit log with filters. Any risky action that needs step-up now prompts for a fresh authenticator code and retries.
+
+### CLI commands the admin now replaces (none retired)
+
+`list-users` (learners and staff lists), `grant-access`, `revoke-access`, `list-submissions`, `review-submission`, `record-defense`. Still CLI-only: `export-access-requests`, staff-role invites, `publish-content`, `seed-capstone`, `migrate-status`.
+
+### Additional unattended decisions
+
+| # | Decision | Why | Reversal cost |
+|---|---|---|---|
+| D29 | Staff are added by granting a role to an existing account (learner detail > "Grant staff role"), not by a staff invite | Keeps role changes behind step-up + audit in one place | Low |
+| D30 | Removing a role, disabling an account or resetting MFA also ends that person's sessions | Otherwise the change would not take effect until their session expired | Low |
+| D31 | A submission review's audit `reason` is the reviewer's feedback (truncated to 500); a defence's is the change-task result | "Reason the admin entered" for flows whose natural text is the feedback itself | Low |
+| D32 | Reviewing and defences are available to instructors; grants/revokes, roles, status, MFA reset are admin-only | Brief section 8.3 default | Low |
+| D33 | `StaffAdminService` opens its own transaction per use case (controllers never do) | Project convention: services own transaction boundaries | Low |
+| D34 | Learner detail returns the learner's roles so the UI can hide "Grant staff role" for people who are already staff | Avoid a pointless 409 | Low |
+
+### Checks run (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | 110 passed |
+| `npm -w @frixel/api run test:e2e` | **211 passed** (was 193), incl. migration drift check |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe WCAG 2 A/AA) | 13 passed; **six consecutive full runs, all 13/13**, after the fixes below |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+New API e2e (`admin-operations.e2e-spec.ts`, 18 tests): 401 / learner 403 / instructor-without-permission 403 across every new route; keyset paging; LIKE-wildcard escaping; grant/revoke rules and audit with before/after; **atomic rollback when the audit write fails**; submission review and defence validation, audit and rollback; **step-up stale -> 401 `step_up_required`, real step-up unlocks**; lock-out protections; **two admins removing each other concurrently: at most one succeeds, one admin always remains**; disable ends sessions and blocks sign-in; MFA reset; own-session revoke (never someone else's, never the current one); ADR-0017 scan on every new GET route **with journal entry and lesson note really seeded**.
+
+### Defects found by the checks and fixed
+
+- axe: WCAG 2.5.3 Label-in-Name on the "Reset MFA" button (accessible name did not contain the visible text).
+- A test navigated away before a revoke request finished (race in my test, not the app); it now waits for completion.
+- An older overview test assumed instructors see no queues; instructors correctly see the submissions queue.
+
+### Unexplained (read this)
+
+- **One browser-suite run hit a 1-minute timeout in the "submissions: review ... record a defence" test** (shortly after the test data was made unique per run). I could not find the cause and **could not reproduce it in the 12 full runs that followed** (6 of them after the revoke-race fix, all 13/13). I am recording it as an unexplained single failure, not as a flake that is resolved. If it recurs, capture a Playwright trace (`--trace retain-on-failure`) and check whether the pending-submissions list (oldest first, capped at 50) and the local dev database's accumulated test data play a part.
+
+### Could not verify
+
+- Neon, https cookies and real hosts; cross-browser; real screen readers.
+- The step-up prompt was exercised with a session aged through the local database (test-only helper restricted to localhost).
+
+### Risks / follow-ups
+
+- Learner and staff list queries scale to the pilot, not beyond; submissions lists are capped (50 pending, 50 reviewed, 100 projects).
+- The audit reader does not page through actor names beyond one page's distinct actors (fine at this scale).
+
+### Questions for Fred before merging Slice 3
+
+1. Is "grant a role to an existing account" the staff onboarding flow you want, or do you want staff invites?
+2. Should instructors keep review + defence rights (default 3), given they can also read learner emails?
+
+## Slice 4: products and brand (branch `feat/admin-slice-4`, stacked on `feat/admin-slice-3`)
+
+### What shipped
+
+- **No migration.**
+- **Products registry** as a typed config file (`apps/api/src/modules/platform/products.config.ts`) listing only what exists: Frixel Academy (`pilot`), Company website (`live`), Admin console (`internal`). `GET /admin/products` (permission `platform.products:read`, admin only) pings each product that has a health endpoint (GET, 3 s timeout, redirects not followed, body never read or returned, generic failure reasons). The URLs come from server configuration (`PRODUCT_ACADEMY_HEALTH_URL`, defaulting to this API's own `/health`; `PRODUCT_SITE_HEALTH_URL`, unset = "not configured") and can never be chosen by a request.
+- **Brand reference page**: read-only; colour tokens, type pairing and principles taken from `apps/web/src/app/globals.css` and `.claude/rules/frontend.md`. It defines nothing new.
+- **Leads: left out, as the brief requires.** The website contact page builds a `mailto:` link (`apps/web/src/lib/mailto.ts`); the API has no contact table or endpoint. There is nothing persisted to show. The products page says so.
+
+### Additional unattended decisions
+
+| # | Decision | Why | Reversal cost |
+|---|---|---|---|
+| D35 | Product `stage` values (`pilot` / `live` / `internal`) are my reading of the docs. **Fred: please confirm, especially whether the company site is `live`.** | I cannot verify what is deployed | Low |
+| D36 | Health URLs are operator config only; no per-request URL, no redirect following, no body returned | Closes the SSRF path a "ping this URL" feature would otherwise open | Low |
+| D37 | The Academy health URL defaults to this API itself, so the page is meaningful with zero configuration | Honest default; override in production if the API sits behind a different address | Low |
+| D38 | Brand page is open to any signed-in staff member (no permission), products page is admin-only | Brand is static public identity; the registry exposes operational state | Low |
+
+### Defects found by the checks and fixed
+
+- The Products nav entry silently failed to apply (my scripted edit assumed a line layout that was not there); the browser test failed on the missing link, which is how it was found.
+- A test built its request before awaiting a login cookie, so another request's cleanup closed the shared server; fixed in the test.
+
+### Checks run (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | **116 passed** (health checker: 200 / non-2xx / redirect / timeout / unreachable / invalid URL, using a real local HTTP server) |
+| `npm -w @frixel/api run test:e2e` | **213 passed** (was 211) |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe WCAG 2 A/AA) | **15 passed, three consecutive full runs** |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+### Could not verify
+
+- Health pings against the real production site and API; Neon, https cookies, real hosts; cross-browser; real screen readers.
+
+# FINAL REPORT
+
+## Slices
+
+| Slice | Branch | PR | State |
+|---|---|---|---|
+| 0 decisions (ADR-0018..0020) | `feat/admin-slice-0` | #5 (base `main`) | green, docs only |
+| 1 foundation | `feat/admin-slice-1` | #6 (base slice 0) | green |
+| 2 Academy onboarding | `feat/admin-slice-2` | #7 (base slice 1) | green |
+| 3 learners, submissions, team, audit | `feat/admin-slice-3` | #8 (base slice 2) | green, with one unexplained single failure (below) |
+| 4 products and brand | `feat/admin-slice-4` | #9 (base slice 3) | green |
+
+Nothing was merged, nothing pushed to `main`, no production or Neon access, no `prisma migrate reset`, no CLI command retired, no new runtime dependency, no email work.
+
+## Read these first
+
+1. **No new runtime dependency**; TOTP uses `node:crypto`. The lockfile gained two workspace entries (`apps/admin`) and no package or version.
+2. **Production prerequisites before this means anything**: create the `frixel_migrate` / `frixel_app` roles (until then the audit table's INSERT/SELECT-only guarantee is not real; the triggers still block UPDATE/DELETE/TRUNCATE for everyone except the table owner), set `MFA_ENCRYPTION_KEY`, add the admin origin to `ALLOWED_ORIGINS`, point `INVITE_BASE_URL` at the Academy host, enrol each staff authenticator right after rollout.
+3. **How I satisfied the missing-database gate** (flag 2 at the top): local throwaway Postgres + a local gitignored `.env`. Nothing outside the container was touched.
+4. **One unexplained failure**: a single 1-minute timeout in the browser suite's submissions test, not reproduced in 12+ later runs.
+5. **Running the CLI**: run it from `apps/api` (`node dist/cli/index.js ...` after `npm run build`), because it reads `.env` from the current directory. Earlier instructions that ran it from the repo root were wrong.
+
+## Questions for Fred before merging (all of them)
+
+1. ADR-0018: accept a separate `apps/admin` (second deployable)?
+2. ADR-0019: permission table, instructor scope, 30 min / 12 h staff sessions, 10 min step-up, password-only bootstrap enrolment.
+3. ADR-0020 / D10: create the two database roles and confirm their names.
+4. D20: widen `enrolments.source` CHECK (console-created enrolments currently carry `cli_grant`)?
+5. `export-access-requests`: want an audited POST export in the console?
+6. D22: keep the console stricter than the CLI about duplicate open invites?
+7. Staff onboarding: "grant a role to an existing account" (built) or staff invites?
+8. D35: confirm product stages, especially whether the company site is `live`.
+9. Is manual setup-key entry acceptable for the first staff accounts, or do you want a QR code (needs a library decision)?

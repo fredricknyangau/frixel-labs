@@ -1,7 +1,17 @@
 import { Module } from '@nestjs/common';
+import { AcademyModule } from '../academy/index.js';
 import { IdentityModule } from '../identity/index.js';
 import { PlatformModule } from '../platform/index.js';
 import { AdminAuditController } from './controllers/admin-audit.controller.js';
+import { AdminProductsController } from './controllers/admin-products.controller.js';
+import { AdminLearnersController } from './controllers/admin-learners.controller.js';
+import { AdminStaffController } from './controllers/admin-staff.controller.js';
+import { AdminSubmissionsController } from './controllers/admin-submissions.controller.js';
+import { AdminOnboardingController } from './controllers/admin-onboarding.controller.js';
+import { AdminFunnelController } from './controllers/admin-funnel.controller.js';
+import { AdminHomeController } from './controllers/admin-home.controller.js';
+import { AdminSearchController } from './controllers/admin-search.controller.js';
+import { AdminRegistryController } from './controllers/admin-registry.controller.js';
 import { AdminSessionController } from './controllers/admin-session.controller.js';
 
 /**
@@ -10,7 +20,7 @@ import { AdminSessionController } from './controllers/admin-session.controller.j
  * It exists so Identity can depend on Platform (audit) without Platform depending on Identity.
  */
 @Module({
-  imports: [IdentityModule, PlatformModule],
-  controllers: [AdminSessionController, AdminAuditController],
+  imports: [IdentityModule, PlatformModule, AcademyModule],
+  controllers: [AdminSessionController, AdminAuditController, AdminOnboardingController, AdminLearnersController, AdminSubmissionsController, AdminStaffController, AdminProductsController, AdminRegistryController, AdminHomeController, AdminFunnelController, AdminSearchController],
 })
 export class AdminModule {}

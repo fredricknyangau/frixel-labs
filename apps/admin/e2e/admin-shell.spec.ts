@@ -93,8 +93,8 @@ test.describe("admin shell", () => {
     await continueButton.click();
 
     // 4. The console shell.
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Audit log" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Frixel Labs" }).getByRole("link", { name: "Audit log" })).toBeVisible();
     await expectNoAxeViolations(page);
 
     // 5. The audit page lists the enrolment event written by the API.
@@ -116,7 +116,7 @@ test.describe("admin shell", () => {
     await expect(appAlert(page)).toContainText(/not valid/i);
     await page.getByLabel("6-digit code").fill(totp(secret, 0));
     await page.getByRole("button", { name: "Verify" }).click();
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
 
     expect(problems).toEqual([]);
   });

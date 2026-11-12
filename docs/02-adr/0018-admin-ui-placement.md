@@ -1,6 +1,6 @@
 # ADR-0018: Admin UI lives in a separate `apps/admin` Next.js app
 
-**Status:** Proposed (decided unattended, pending Fred's review)
+**Status:** Accepted (Fred, 2026-11-11; drafted unattended 2026-11-08)
 **Date:** 2026-11-08
 **Amends:** [ADR-0003](0003-frontend-application-strategy.md) (adds a second frontend application); extends the host model of [ADR-0016](0016-academy-own-host.md)
 

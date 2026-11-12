@@ -13,7 +13,7 @@ function assertLocal() {
 }
 
 /** Creates an account through the operator CLI (existing behaviour) and accepts the invite over HTTP. */
-export async function createAccount(role: "admin" | "learner"): Promise<{ email: string; password: string }> {
+export async function createAccount(role: "admin" | "instructor" | "learner"): Promise<{ email: string; password: string }> {
   assertLocal();
   const email = `e2e-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const apiDir = path.resolve(__dirname, "../../../api");
@@ -28,4 +28,72 @@ export async function createAccount(role: "admin" | "learner"): Promise<{ email:
   expect(res.status()).toBe(201);
   await api.dispose();
   return { email, password: PASSWORD };
+}
+
+/** Submits a public access request like the website form does. A random X-Forwarded-For keeps the per-IP rate limit (5/hour) out of the way: local API only. */
+export async function submitAccessRequest(email: string, courseSlug?: string, name = "E2E Applicant"): Promise<void> {
+  assertLocal();
+  const api = await request.newContext();
+  const res = await api.post(`${apiUrl}/api/v1/academy/access-requests`, {
+    headers: { Origin: origin, "X-Frixel-Request": "1", "X-Forwarded-For": `10.${rand()}.${rand()}.${rand()}` },
+    data: {
+      name, email, ...(courseSlug ? { courseSlug } : {}), experienceLevel: "new_to_tech",
+      hoursPerWeek: "4-7", device: "laptop", motivation: "End-to-end test request.", consent: true,
+    },
+  });
+  expect(res.status()).toBe(202);
+  await api.dispose();
+}
+const rand = () => Math.floor(Math.random() * 250) + 1;
+
+/** Accepts an invite link over HTTP, as the learner would. */
+export async function acceptInviteLink(link: string, displayName = "E2E Learner"): Promise<number> {
+  assertLocal();
+  const token = /\/invite\/([A-Za-z0-9_-]{43})$/.exec(link)?.[1];
+  if (!token) throw new Error("not an invite link");
+  const api = await request.newContext();
+  const res = await api.post(`${apiUrl}/api/v1/auth/invites/${token}/accept`, {
+    headers: { Origin: origin, "X-Frixel-Request": "1" },
+    data: { displayName, password: PASSWORD },
+  });
+  const status = res.status();
+  await api.dispose();
+  return status;
+}
+
+function runCli(args: string[]): string {
+  assertLocal();
+  const apiDir = path.resolve(__dirname, "../../../api");
+  return execFileSync("node", ["dist/cli/index.js", ...args], { cwd: apiDir, encoding: "utf8" });
+}
+
+/** A learner with access to the pilot course, a started capstone project and a submitted stage-1 milestone (all through the real API). */
+export async function createLearnerWithSubmission(tag: string): Promise<{ email: string; displayName: string }> {
+  const { email } = await createAccount("learner");
+  runCli(["seed-capstone"]);
+  runCli(["grant-access", "--email", email, "--course", "prompt-engineering-pilot"]);
+  const api = await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Origin: origin, "X-Frixel-Request": "1" } });
+  expect((await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status()).toBe(200);
+  const base = "/api/v1/learn/capstone/prompt-engineering-capstone";
+  expect((await api.post(`${base}/project`, { data: { title: `E2E capstone project ${tag}`, summary: "A project created by the browser test." } })).status()).toBe(200);
+  expect((await api.post(`${base}/milestones/1/submissions`, { data: { links: ["https://github.com/example/e2e"], notes: `Discovery notes from the E2E learner ${tag}.` } })).status()).toBe(201);
+  await api.dispose();
+  return { email, displayName: "E2E learner" };
+}
+
+/**
+ * Local-database helper for tests only: pretend a staff member's last step-up was 11 minutes ago, so the
+ * console must ask for a fresh authenticator code. Refuses anything but the local throwaway database.
+ */
+export function ageStepUp(email: string): void {
+  assertLocal();
+  execFileSync(
+    "psql",
+    ["-h", "127.0.0.1", "-p", "5433", "-U", "frixel", "-d", "frixel_academy", "-v", "ON_ERROR_STOP=1", "-v", `email=${email}`, "-f", "-"],
+    {
+      input: `UPDATE identity.session_mfa SET step_up_at = now() - interval '11 minutes' WHERE session_id IN (SELECT s.id FROM identity.sessions s JOIN identity.users u ON u.id = s.user_id WHERE u.email = :'email');`,
+      env: { ...process.env, PGPASSWORD: process.env.E2E_DB_PASSWORD ?? "frixel_dev_only" },
+      stdio: ["pipe", "pipe", "pipe"],
+    },
+  );
 }
