@@ -11,3 +11,5 @@ export { PublishRunService } from './services/publish-run.service.js';
 export type { PublishRunView, ContentStatus } from './services/publish-run.service.js';
 export { CatalogueAdminService } from './services/catalogue-admin.service.js';
 export type { CourseSummaryView, CourseDetailView, PathSummaryView, EnrolmentRowView } from './services/catalogue-admin.service.js';
+export { InsightsService } from './services/insights.service.js';
+export type { LessonInsightView, QuestionInsightView } from './services/insights.service.js';

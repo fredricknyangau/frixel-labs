@@ -386,6 +386,8 @@ model AssessmentAttempt {
   reveal     AttemptReveal?
 
   @@index([userId, assessmentId, createdAt])
+  /// Admin learning signals: attempts per lesson version in a date window (ADR-0022).
+  @@index([lessonVersionId, createdAt])
   @@map("assessment_attempts")
   @@schema("academy")
 }
