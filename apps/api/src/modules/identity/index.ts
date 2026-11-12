@@ -21,3 +21,6 @@ export { InviteAdminService, inviteStatus } from './services/invite-admin.servic
 export type { InviteView, InviteStatus } from './services/invite-admin.service.js';
 export { InviteAcceptedHooks } from './services/invite-hooks.js';
 export type { InviteAcceptedEvent, InviteAcceptedHandler } from './services/invite-hooks.js';
+export { StaffAdminService, GRANTABLE_ROLES } from './services/staff-admin.service.js';
+export type { StaffMember, OwnSession, GrantableRole } from './services/staff-admin.service.js';
+export { EnrolmentTokenService } from './services/enrolment-token.service.js';

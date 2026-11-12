@@ -176,6 +176,7 @@ describe('access request decisions', () => {
     expect(enrolments).toHaveLength(1);
     expect(enrolments[0]!.revokedAt).toBeNull();
     expect(enrolments[0]!.grantedBy).toMatch(/^invite:/);
+    expect(enrolments[0]!.source).toBe('invite_grant');
     expect((await t.prisma.inviteCourseGrant.findFirstOrThrow({ where: { requestId: id } })).appliedAt).not.toBeNull();
     const granted = await t.prisma.auditEvent.findFirst({ where: { action: 'academy.access.granted', targetId: userId } });
     expect(granted).not.toBeNull();
@@ -324,7 +325,8 @@ describe('overview queues and ADR-0017', () => {
 
     const instructor = await createStaff(t, `inst2-${run}@example.com`, 'instructor');
     const mine = await asStaff(instructor, 'get', `${ADMIN}/overview`).expect(200);
-    expect(mine.body).toEqual({ pending_requests: null, invites_expiring_24h: null });
+    // Instructors may read submissions, so they see that queue; requests and invites stay admin-only.
+    expect(mine.body).toEqual({ pending_requests: null, invites_expiring_24h: null, submissions_awaiting_review: 0 });
   });
 
   it('no onboarding route returns learner-private data (ADR-0017)', async () => {

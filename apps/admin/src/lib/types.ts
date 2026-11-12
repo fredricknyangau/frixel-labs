@@ -41,4 +41,97 @@ export interface IssuedInvite {
 export interface Overview {
   pending_requests: { count: number; latest: AccessRequest[] } | null;
   invites_expiring_24h: number | null;
+  submissions_awaiting_review: number | null;
+}
+
+export interface Enrolment {
+  courseSlug: string;
+  since: string;
+  revokedAt: string | null;
+  completedLessons: number;
+  totalLessons: number;
+}
+
+export interface LearnerRow {
+  id: string;
+  email: string;
+  displayName: string;
+  status: "active" | "disabled";
+  createdAt: string;
+  enrolments: Enrolment[];
+}
+
+export interface CapstoneStatus {
+  projectId: string;
+  definitionSlug: string;
+  title: string;
+  stages: { stage: number; stageKey: string; status: string }[];
+  lastDefenseOutcome: string | null;
+}
+
+export interface Submission {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  learner: { id: string; displayName: string; email: string | null };
+  stage: number;
+  stageKey: string;
+  version: number;
+  links: string[];
+  message: string;
+  submittedAt: string;
+  review: null | { reviewer: string; decision: string; scores: Record<string, number>; feedback: string; reviewedAt: string };
+}
+
+export interface ProjectRow {
+  id: string;
+  title: string;
+  definitionTitle: string;
+  learner: { id: string; displayName: string; email: string | null };
+  stages: { stage: number; stageKey: string; status: string }[];
+  defenses: { id: string; format: string; outcome: string; recordedAt: string }[];
+}
+
+export interface StaffMember {
+  id: string;
+  email: string;
+  displayName: string;
+  status: "active" | "disabled";
+  roles: string[];
+  mfaEnrolled: boolean;
+  activeSessions: number;
+  lastSeenAt: string | null;
+}
+
+export interface OwnSession {
+  id: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  absoluteExpiresAt: string;
+  mfaVerified: boolean;
+  current: boolean;
+}
+
+export interface AuditItem {
+  id: string;
+  createdAt: string;
+  actorUserId: string | null;
+  actorRole: string | null;
+  actor: { displayName: string; email: string } | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  reason: string | null;
+  requestId: string | null;
+}
+
+export interface ProductRow {
+  id: string;
+  name: string;
+  stage: "live" | "pilot" | "internal";
+  summary: string;
+  publicUrl: string | null;
+  checkedAt: string;
+  healthResult: { state: "up" | "down" | "not_configured"; httpStatus: number | null; latencyMs: number | null; reason: string | null };
 }

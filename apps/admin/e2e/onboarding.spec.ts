@@ -140,8 +140,10 @@ test.describe("academy onboarding", () => {
     await expectNoAxeViolations(page);
     await dialog.getByLabel("Reason").fill("Changed our mind");
     await dialog.getByRole("button", { name: "Revoke invite" }).click();
-    await page.goto("/invites?status=revoked");
-    await expect(page.getByRole("row").filter({ hasText: email }).first()).toBeVisible();
+    // Wait for the revoke to COMPLETE (dialog closes after the API answered and the list refreshed);
+    // navigating away earlier could cancel the in-flight request.
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("row").filter({ hasText: email, has: page.getByText("open", { exact: true }) })).toHaveCount(0);
     expect(await acceptInviteLink(second)).toBe(404);
   });
 

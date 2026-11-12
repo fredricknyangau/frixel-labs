@@ -18,6 +18,7 @@ import { LoginAttemptRepository } from '../repositories/login-attempt.repository
 import { MfaRepository } from '../repositories/mfa.repository.js';
 import { UserRepository } from '../repositories/user.repository.js';
 import type { AuthenticatedUser } from '../types.js';
+import { EnrolmentTokenService } from './enrolment-token.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 
@@ -52,6 +53,7 @@ export class MfaService {
     private readonly attempts: LoginAttemptRepository,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly enrolmentTokens: EnrolmentTokenService,
   ) {}
 
   async status(auth: AuthenticatedUser, now = new Date()): Promise<MfaStatus> {
@@ -68,7 +70,7 @@ export class MfaService {
   }
 
   /** Step 1 of enrolment. Re-asks for the password: a stolen password-only session is not enough to bind an authenticator. */
-  async beginEnrol(auth: AuthenticatedUser, password: string, ctx: MfaContext): Promise<{ secret: string; otpauthUri: string }> {
+  async beginEnrol(auth: AuthenticatedUser, password: string, enrolmentToken: string, ctx: MfaContext): Promise<{ secret: string; otpauthUri: string }> {
     const key = this.requireKey();
     this.requireStaff(auth);
     const accountKey = this.accountKey(auth.userId);
@@ -82,6 +84,13 @@ export class MfaService {
 
     const existing = await this.mfa.findFactor(auth.userId);
     if (existing?.confirmedAt) throw AppError.conflict('An authenticator is already enrolled. Ask an admin to reset it.');
+    // The password alone is not enough: an operator-issued, single-use code is also required (ADR-0019).
+    try {
+      await this.enrolmentTokens.assertUsable(auth.userId, enrolmentToken);
+    } catch (error) {
+      await this.attempts.record({ accountKey, ip: ctx.ip, succeeded: false });
+      throw error;
+    }
 
     const secret = generateTotpSecret();
     await this.mfa.upsertUnconfirmedFactor(auth.userId, encryptSecret(secret, key));
@@ -89,7 +98,7 @@ export class MfaService {
   }
 
   /** Step 2: prove a code. Activates the factor, issues recovery codes (shown once) and a verified session. */
-  async confirmEnrol(auth: AuthenticatedUser, code: string, ctx: MfaContext, now = new Date()) {
+  async confirmEnrol(auth: AuthenticatedUser, code: string, enrolmentToken: string, ctx: MfaContext, now = new Date()) {
     const key = this.requireKey();
     this.requireStaff(auth);
     const accountKey = this.accountKey(auth.userId);
@@ -102,6 +111,8 @@ export class MfaService {
     const recoveryCodes = Array.from({ length: RECOVERY_CODE_COUNT }, generateRecoveryCode);
     const session = step === null ? null : await this.prisma.$transaction(async (tx) => {
       if ((await this.mfa.consumeStep(auth.userId, step, tx)).count !== 1) return null;
+      // Burn the enrolment code in the same transaction that activates the authenticator.
+      if (!(await this.enrolmentTokens.consume(auth.userId, enrolmentToken, tx, now))) throw this.enrolmentTokens.invalid();
       await this.mfa.confirmFactor(auth.userId, now, tx);
       await this.mfa.replaceRecoveryCodes(auth.userId, recoveryCodes.map(hashRecoveryCode), tx);
       const promoted = await this.sessions.promoteToVerified(tx, { userId: auth.userId, roles: auth.roles, oldSessionId: auth.sessionId }, now);
