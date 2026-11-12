@@ -38,3 +38,9 @@ Pre-existing failures, not caused by this slice: the full admin Playwright run h
 Playwright needed PLAYWRIGHT_CHROMIUM_PATH (installed Chromium 1248, Playwright expects 1254).
 Next: PR A, then slice B backend.
 Needs from Fred: none
+
+## 2026-11-13 · slice A · pr · done
+Branch: feat/academy-admin-a
+What: PR #14 https://github.com/fredricknyangau/frixel-labs/pull/14 (base main). Attribution check on commits printed nothing; PR body check printed 0.
+Next: slice B backend (branch feat/academy-admin-b from feat/academy-admin-a).
+Needs from Fred: none
