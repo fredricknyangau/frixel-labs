@@ -252,9 +252,7 @@ export class OnboardingService implements OnModuleInit {
     if (!grant) return;
     // Claim atomically so a retry can never grant twice.
     if ((await tx.inviteCourseGrant.updateMany({ where: { inviteId: event.inviteId, appliedAt: null }, data: { appliedAt: new Date() } })).count !== 1) return;
-    // NOTE: enrolments.source keeps its existing allowed value ('cli_grant'): widening that CHECK needs Fred's
-    // approval (UNATTENDED-LOG D20). Provenance is carried by granted_by and by the audit row below.
-    await this.learners.grant(grant.courseId, event.userId, `invite:${event.inviteId}`, tx);
+    await this.learners.grant(grant.courseId, event.userId, `invite:${event.inviteId}`, tx, 'invite_grant');
     await this.audit.record(tx, {
       actor: null,
       action: 'academy.access.granted',

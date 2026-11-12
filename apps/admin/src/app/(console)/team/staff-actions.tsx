@@ -57,7 +57,7 @@ export function StaffActions({ member, selfId }: { member: StaffMember; selfId: 
         ) : null}
         {mode === "mfa" ? (
           <ReasonForm submit={(reason) => apiSend("POST", `/admin/staff/${member.id}/mfa/reset`, { reason })} confirmLabel="Reset authenticator" tone="secondary" onSuccess={done}>
-            <p className="text-sm text-text-secondary">Removes their authenticator and recovery codes and signs them out. They set up a new one at next sign-in. Confirm their identity first.</p>
+            <p className="text-sm text-text-secondary">Removes their authenticator and recovery codes and signs them out. They set up a new one at next sign-in using a new enrolment code you issue with the CLI. Confirm their identity first.</p>
           </ReasonForm>
         ) : null}
       </Modal>

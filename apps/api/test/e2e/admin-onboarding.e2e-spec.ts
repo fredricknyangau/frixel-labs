@@ -176,6 +176,7 @@ describe('access request decisions', () => {
     expect(enrolments).toHaveLength(1);
     expect(enrolments[0]!.revokedAt).toBeNull();
     expect(enrolments[0]!.grantedBy).toMatch(/^invite:/);
+    expect(enrolments[0]!.source).toBe('invite_grant');
     expect((await t.prisma.inviteCourseGrant.findFirstOrThrow({ where: { requestId: id } })).appliedAt).not.toBeNull();
     const granted = await t.prisma.auditEvent.findFirst({ where: { action: 'academy.access.granted', targetId: userId } });
     expect(granted).not.toBeNull();

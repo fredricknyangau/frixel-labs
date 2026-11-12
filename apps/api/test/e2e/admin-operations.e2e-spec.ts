@@ -102,6 +102,7 @@ describe('learners', () => {
     await grant({ action: 'grant', courseSlug: 'demo-course', reason: 'again' }).expect(409);
     const enrolment = await t.prisma.enrolment.findFirstOrThrow({ where: { userId } });
     expect(enrolment.grantedBy).toBe(`admin:${admin.userId}`);
+    expect(enrolment.source).toBe('admin_grant'); // records HOW access was given
     const granted = await auditOf('academy.access.granted', userId);
     expect(granted?.reason).toBe('Enrolled by phone');
     expect(granted?.actorUserId).toBe(admin.userId);

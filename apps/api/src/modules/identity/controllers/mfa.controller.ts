@@ -3,7 +3,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AppConfig } from '../../../core/config/app-config.js';
 import { CurrentUser } from '../decorators/current-user.decorator.js';
-import { BeginEnrolDto, TotpCodeDto, VerifyMfaDto } from '../dto/mfa.dto.js';
+import { BeginEnrolDto, ConfirmEnrolDto, TotpCodeDto, VerifyMfaDto } from '../dto/mfa.dto.js';
 import { SessionGuard } from '../guards/session.guard.js';
 import { MfaService } from '../services/mfa.service.js';
 import type { AuthenticatedRequest, AuthenticatedUser } from '../types.js';
@@ -31,7 +31,7 @@ export class MfaController {
   @UseGuards(ThrottlerGuard)
   @HttpCode(200)
   begin(@CurrentUser() user: AuthenticatedUser, @Body() body: BeginEnrolDto, @Req() req: AuthenticatedRequest) {
-    return this.mfa.beginEnrol(user, body.password, this.ctx(req));
+    return this.mfa.beginEnrol(user, body.password, body.enrolmentToken, this.ctx(req));
   }
 
   @Post('enrol/confirm')
@@ -39,11 +39,11 @@ export class MfaController {
   @HttpCode(200)
   async confirm(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: TotpCodeDto,
+    @Body() body: ConfirmEnrolDto,
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.mfa.confirmEnrol(user, body.code, this.ctx(req));
+    const result = await this.mfa.confirmEnrol(user, body.code, body.enrolmentToken, this.ctx(req));
     this.setSessionCookie(res, result.sessionToken, result.sessionExpiresAt);
     return { recoveryCodes: result.recoveryCodes };
   }

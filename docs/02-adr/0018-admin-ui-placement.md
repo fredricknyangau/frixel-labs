@@ -1,6 +1,6 @@
 # ADR-0018: Admin UI lives in a separate `apps/admin` Next.js app
 
-**Status:** Proposed (decided unattended, pending Fred's review)
+**Status:** Accepted (decided by Fred 2026-11-08, after an unattended first draft)
 **Date:** 2026-11-08
 **Amends:** [ADR-0003](0003-frontend-application-strategy.md) (adds a second frontend application); extends the host model of [ADR-0016](0016-academy-own-host.md)
 
@@ -17,7 +17,7 @@ The criteria that actually govern a second frontend are in ADR-0003 ("Future fro
 
 ## Decision
 
-Create **`apps/admin`**, a separate Next.js 16 application, served at `admin.frixellabs.com` (config-driven; see "Host and local development").
+Create **`apps/admin`**, a separate Next.js 16 application, served at `admin.frixellabs.com` (config-driven; see "Host and local development"). Until the domain exists the interim hosts are `frixellabs.vercel.app` (site, Academy at `/academy`) and `frixel-api.onrender.com` (API).
 
 ### Why this clears the bar (and Academy did not)
 
