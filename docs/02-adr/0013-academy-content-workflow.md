@@ -2,6 +2,7 @@
 
 **Status:** Accepted (decided by Fred 2026-11-06; implementation by agent, pending review)
 **Date:** 2026-11-06
+**Amended by:** [ADR-0022](0022-academy-management-in-admin.md) (publishing moves to CI and runs are recorded)
 
 ## Context
 

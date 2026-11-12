@@ -2,6 +2,7 @@
 
 **Status:** Accepted (Fred, 2026-11-11; drafted unattended 2026-11-08)
 **Date:** 2026-11-08
+**Amended by:** [ADR-0022](0022-academy-management-in-admin.md) (new academy and platform permissions)
 **Refines:** [ADR-0014](0014-authentication-implementation.md) (closes its "no MFA" gap for staff), [ADR-0006](0006-authentication-and-authorization-model.md)
 
 ## Context

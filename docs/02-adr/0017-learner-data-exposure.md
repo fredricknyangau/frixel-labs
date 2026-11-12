@@ -2,6 +2,7 @@
 
 **Status:** Accepted (decided by Fred 2026-11-06)
 **Date:** 2026-11-06
+**Amended by:** [ADR-0022](0022-academy-management-in-admin.md) ("never exported" becomes: never readable or exported by staff; the owner may download it)
 
 ## Context
 
