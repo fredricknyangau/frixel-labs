@@ -15,6 +15,10 @@ export interface AccessRequest {
   motivation: string;
   createdAt: string;
   status: "pending" | "approved" | "rejected";
+  /** Set once decided (B3); null while pending. */
+  decided_by_display_name?: string | null;
+  decided_at?: string | null;
+  reason?: string | null;
   decision: null | { decidedAt: string; decidedBy: string; reason: string; courseSlug: string | null; inviteId: string | null };
 }
 
@@ -33,8 +37,28 @@ export interface Invite {
 
 export interface IssuedInvite {
   id: string;
+  /** B4: the API returns the masked address on invite create/reissue/decision. Never displayed here; kept for typing only. */
+  email_masked?: string;
   expires_at: string;
   link: string;
+}
+
+/** POST /admin/access-requests/decisions (contract section 4, with the B4 `failed` outcome). */
+export interface BatchDecisionItem {
+  id: string;
+  outcome: "approved" | "rejected" | "already_decided" | "not_found" | "failed";
+  invite: null | { id: string; email_masked: string; expires_at: string; link: string };
+  request_id: string;
+  error: null | { code: string; message: string };
+}
+
+export interface SearchGroup {
+  kind: "access_request" | "learner";
+  items: Array<{ id: string; label: string; sublabel: string; href: string }>;
+}
+
+export interface SearchResponse {
+  groups: SearchGroup[];
 }
 
 export interface Enrolment {

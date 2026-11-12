@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ConsoleShell } from "@/components/console-shell";
+import { ToastProvider } from "@/components/toast";
 import { apiGet } from "@/lib/api";
 import type { HomeResponse, Me, RegistryResponse } from "@/lib/types";
 
@@ -38,6 +39,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const areas = registryRes.ok ? registryRes.data.areas : [];
 
   return (
+    <ToastProvider>
     <ConsoleShell
       user={me.data.user}
       permissions={me.data.permissions}
@@ -46,5 +48,6 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
     >
       {children}
     </ConsoleShell>
+    </ToastProvider>
   );
 }
