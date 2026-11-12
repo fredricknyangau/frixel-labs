@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, StatusChip } from "@/components/ui";
+import { Alert } from "@/components/ui";
+import { LearnersTable } from "./learners-table";
 import { apiGet } from "@/lib/api";
 import type { LearnerRow } from "@/lib/types";
 
@@ -35,46 +36,11 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
       </form>
       {!res.ok ? (
         <Alert>{res.status === 403 ? "You do not have access to learners." : "Learners could not be loaded."}</Alert>
-      ) : res.data.items.length === 0 ? (
-        <p className="rounded border border-border bg-surface-1 p-6 text-text-secondary">No learners match.</p>
       ) : (
-        <div className="overflow-x-auto rounded border border-border">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <caption className="sr-only">Learners</caption>
-            <thead className="bg-surface-1 text-text-secondary">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-medium">Learner</th>
-                <th scope="col" className="px-3 py-2 font-medium">Status</th>
-                <th scope="col" className="px-3 py-2 font-medium">Access and progress</th>
-              </tr>
-            </thead>
-            <tbody>
-              {res.data.items.map((l) => (
-                <tr key={l.id} className="border-t border-border align-top">
-                  <td className="px-3 py-2">
-                    <Link className="text-info underline" href={`/learners/${l.id}`}>{l.displayName}</Link>
-                    <div className="break-all text-text-secondary">{l.email_masked}</div>
-                  </td>
-                  <td className="px-3 py-2"><StatusChip status={l.status} /></td>
-                  <td className="px-3 py-2">
-                    {l.enrolments.length === 0 ? <span className="text-text-secondary">no access</span> : (
-                      <ul className="space-y-1">
-                        {l.enrolments.map((e) => (
-                          <li key={e.courseSlug} className="font-mono text-xs">
-                            {e.courseSlug}: {e.completedLessons}/{e.totalLessons} lessons{e.revokedAt ? " (revoked)" : ""}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <LearnersTable items={res.data.items} hasFilters={Boolean(params.q || params.status)} />
       )}
       {res.ok && res.data.next_cursor ? (
-        <Link className="inline-flex min-h-11 items-center text-info underline" href={`/learners?${new URLSearchParams({ ...(params.q ? { q: params.q } : {}), ...(params.status ? { status: params.status } : {}), cursor: res.data.next_cursor })}`}>Older learners</Link>
+        <Link className="inline-flex min-h-11 items-center text-info underline" href={`/academy/learners?${new URLSearchParams({ ...(params.q ? { q: params.q } : {}), ...(params.status ? { status: params.status } : {}), cursor: res.data.next_cursor })}`}>Older learners</Link>
       ) : null}
     </div>
   );
