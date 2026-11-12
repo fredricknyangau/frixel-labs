@@ -1,46 +1,71 @@
 import type { Metadata } from "next";
-import { Alert, Chip, StatusChip } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { apiGet } from "@/lib/api";
 import type { Me, StaffMember } from "@/lib/types";
-import { StaffActions } from "./staff-actions";
+import { TeamTable } from "./team-table";
 
 export const metadata: Metadata = { title: "Team & access" };
+
+/**
+ * Reference copy of the ADR-0019 role map for people reading the console. It is NOT used for any decision:
+ * the API enforces permissions on every route. Update it when apps/api identity/domain/permissions.ts changes.
+ */
+const ROWS: Array<{ permission: string; what: string; instructor: boolean }> = [
+  { permission: "academy.requests:read", what: "See access requests", instructor: false },
+  { permission: "academy.requests:decide", what: "Approve or reject requests", instructor: false },
+  { permission: "academy.invites:read", what: "See invites", instructor: false },
+  { permission: "academy.invites:write", what: "Create, revoke and reissue invites", instructor: false },
+  { permission: "academy.learners:read", what: "See learners and progress", instructor: true },
+  { permission: "academy.pii:reveal", what: "Reveal a full email address (logged)", instructor: false },
+  { permission: "academy.access:write", what: "Grant or revoke course access", instructor: false },
+  { permission: "academy.submissions:read", what: "See submissions", instructor: true },
+  { permission: "academy.submissions:review", what: "Review submissions", instructor: true },
+  { permission: "academy.submissions:defense", what: "Record project defences", instructor: true },
+  { permission: "identity.staff:read", what: "See the team", instructor: false },
+  { permission: "identity.staff:write", what: "Change roles, suspend, reset authenticators", instructor: false },
+  { permission: "identity.sessions:revoke-own", what: "Revoke your own sessions", instructor: true },
+  { permission: "platform.audit:read", what: "Read the audit log", instructor: false },
+  { permission: "platform.products:read", what: "See product health", instructor: false },
+];
 
 export default async function TeamPage() {
   const [res, me] = await Promise.all([apiGet<{ items: StaffMember[] }>("/admin/staff"), apiGet<Me>("/admin/me")]);
   if (!res.ok) return <div className="space-y-4"><h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1><Alert>{res.status === 403 ? "You do not have access to the team list." : "The team could not be loaded."}</Alert></div>;
   const canWrite = me.ok && me.data.permissions.includes("identity.staff:write");
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1>
-      <p className="text-text-secondary">Staff need an authenticator app. Role changes, disabling and authenticator resets ask for a fresh code. To make a learner staff, open them under Learners.</p>
-      <div className="overflow-x-auto rounded border border-border">
-        <table className="w-full min-w-[820px] text-left text-sm">
-          <caption className="sr-only">Staff</caption>
-          <thead className="bg-surface-1 text-text-secondary">
-            <tr>
-              <th scope="col" className="px-3 py-2 font-medium">Person</th>
-              <th scope="col" className="px-3 py-2 font-medium">Roles</th>
-              <th scope="col" className="px-3 py-2 font-medium">Status</th>
-              <th scope="col" className="px-3 py-2 font-medium">Authenticator</th>
-              <th scope="col" className="px-3 py-2 font-medium">Sessions</th>
-              <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {res.data.items.map((m) => (
-              <tr key={m.id} className="border-t border-border align-top">
-                <td className="px-3 py-2">{m.displayName}{me.ok && m.id === me.data.user.id ? <span className="ml-2 font-mono text-xs text-text-secondary">you</span> : null}<div className="break-all text-text-secondary">{m.email ?? m.email_masked}</div></td>
-                <td className="px-3 py-2"><ul className="flex flex-wrap gap-1">{m.roles.map((r) => <li key={r}><Chip>{r}</Chip></li>)}</ul></td>
-                <td className="px-3 py-2"><StatusChip status={m.status === "active" ? "open" : "revoked"} /> <span className="sr-only">{m.status}</span></td>
-                <td className="px-3 py-2">{m.mfaEnrolled ? "enrolled" : <span className="text-warning">not set up</span>}</td>
-                <td className="px-3 py-2 font-mono text-xs">{m.activeSessions} active{m.lastSeenAt ? `, last seen ${m.lastSeenAt.slice(0, 16).replace("T", " ")}` : ""}</td>
-                <td className="px-3 py-2 text-right">{canWrite && me.ok ? <StaffActions member={m} selfId={me.data.user.id} /> : null}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1>
+        <p className="text-sm text-text-secondary">Staff need an authenticator app. Role changes, suspensions and authenticator resets ask for a fresh code. To make a learner staff, open them under Learners.</p>
       </div>
+      <TeamTable items={res.data.items} selfId={me.ok ? me.data.user.id : null} canWrite={canWrite} />
+      <section aria-labelledby="perm-heading" className="space-y-3">
+        <h2 id="perm-heading" className="text-base font-medium">What each role can do</h2>
+        <p className="text-sm text-text-secondary">Read-only. Admin holds every permission; instructor holds the ones marked below. Learners hold none.</p>
+        <div className="overflow-x-auto rounded-[10px] border border-border-card bg-surface-0">
+          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+            <caption className="sr-only">Permissions by role</caption>
+            <thead>
+              <tr className="border-b border-border-card">
+                <th scope="col" className="h-[34px] px-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-meta">Permission</th>
+                <th scope="col" className="h-[34px] px-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-meta">Allows</th>
+                <th scope="col" className="h-[34px] px-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-meta">Instructor</th>
+                <th scope="col" className="h-[34px] px-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-meta">Admin</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#171717]">
+              {ROWS.map((r) => (
+                <tr key={r.permission}>
+                  <td className="px-3.5 py-2 font-mono text-xs">{r.permission}</td>
+                  <td className="px-3.5 py-2 text-[13px]">{r.what}</td>
+                  <td className="px-3.5 py-2 text-[13px]">{r.instructor ? "yes" : <span className="text-text-meta">no</span>}</td>
+                  <td className="px-3.5 py-2 text-[13px]">yes</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
