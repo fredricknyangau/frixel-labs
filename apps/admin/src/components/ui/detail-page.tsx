@@ -146,7 +146,7 @@ export function DetailPage({
       ) : null}
 
       {/* Main Content */}
-      <main className="flex flex-col gap-6">{children}</main>
+      <div className="flex flex-col gap-6">{children}</div>
 
       {/* Danger Zone */}
       {dangerZone ? (
