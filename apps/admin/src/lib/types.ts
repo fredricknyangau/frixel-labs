@@ -132,19 +132,6 @@ export interface OwnSession {
   current: boolean;
 }
 
-export interface AuditItem {
-  id: string;
-  createdAt: string;
-  actorUserId: string | null;
-  actorRole: string | null;
-  actor: { displayName: string; email: string } | null;
-  action: string;
-  targetType: string;
-  targetId: string | null;
-  reason: string | null;
-  requestId: string | null;
-}
-
 export interface ProductRow {
   id: string;
   name: string;
@@ -191,6 +178,9 @@ export interface AuditViewItem {
   target_label: string | null;
   reason: string | null;
   requestId?: string | null;
+  actorRole?: string | null;
+  targetType?: string | null;
+  targetId?: string | null;
 }
 
 export interface HomeTile {
