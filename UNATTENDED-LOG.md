@@ -236,3 +236,125 @@ New API e2e (`admin-operations.e2e-spec.ts`, 18 tests): 401 / learner 403 / inst
 
 1. Is "grant a role to an existing account" the staff onboarding flow you want, or do you want staff invites?
 2. Should instructors keep review + defence rights (default 3), given they can also read learner emails?
+
+## Slice 4: products and brand (branch `feat/admin-slice-4`, stacked on `feat/admin-slice-3`)
+
+### What shipped
+
+- **No migration.**
+- **Products registry** as a typed config file (`apps/api/src/modules/platform/products.config.ts`) listing only what exists: Frixel Academy (`pilot`), Company website (`live`), Admin console (`internal`). `GET /admin/products` (permission `platform.products:read`, admin only) pings each product that has a health endpoint (GET, 3 s timeout, redirects not followed, body never read or returned, generic failure reasons). The URLs come from server configuration (`PRODUCT_ACADEMY_HEALTH_URL`, defaulting to this API's own `/health`; `PRODUCT_SITE_HEALTH_URL`, unset = "not configured") and can never be chosen by a request.
+- **Brand reference page**: read-only; colour tokens, type pairing and principles taken from `apps/web/src/app/globals.css` and `.claude/rules/frontend.md`. It defines nothing new.
+- **Leads: left out, as the brief requires.** The website contact page builds a `mailto:` link (`apps/web/src/lib/mailto.ts`); the API has no contact table or endpoint. There is nothing persisted to show. The products page says so.
+
+### Additional unattended decisions
+
+| # | Decision | Why | Reversal cost |
+|---|---|---|---|
+| D35 | Product `stage` values (`pilot` / `live` / `internal`) are my reading of the docs. **Fred: please confirm, especially whether the company site is `live`.** | I cannot verify what is deployed | Low |
+| D36 | Health URLs are operator config only; no per-request URL, no redirect following, no body returned | Closes the SSRF path a "ping this URL" feature would otherwise open | Low |
+| D37 | The Academy health URL defaults to this API itself, so the page is meaningful with zero configuration | Honest default; override in production if the API sits behind a different address | Low |
+| D38 | Brand page is open to any signed-in staff member (no permission), products page is admin-only | Brand is static public identity; the registry exposes operational state | Low |
+
+### Defects found by the checks and fixed
+
+- The Products nav entry silently failed to apply (my scripted edit assumed a line layout that was not there); the browser test failed on the missing link, which is how it was found.
+- A test built its request before awaiting a login cookie, so another request's cleanup closed the shared server; fixed in the test.
+
+### Checks run (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | **116 passed** (health checker: 200 / non-2xx / redirect / timeout / unreachable / invalid URL, using a real local HTTP server) |
+| `npm -w @frixel/api run test:e2e` | **213 passed** (was 211) |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe WCAG 2 A/AA) | **15 passed, three consecutive full runs** |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+### Could not verify
+
+- Health pings against the real production site and API; Neon, https cookies, real hosts; cross-browser; real screen readers.
+
+# FINAL REPORT
+
+## Slices
+
+| Slice | Branch | PR | State |
+|---|---|---|---|
+| 0 decisions (ADR-0018..0020) | `feat/admin-slice-0` | #5 (base `main`) | green, docs only |
+| 1 foundation | `feat/admin-slice-1` | #6 (base slice 0) | green |
+| 2 Academy onboarding | `feat/admin-slice-2` | #7 (base slice 1) | green |
+| 3 learners, submissions, team, audit | `feat/admin-slice-3` | #8 (base slice 2) | green, with one unexplained single failure (below) |
+| 4 products and brand | `feat/admin-slice-4` | #9 (base slice 3) | green |
+
+Nothing was merged, nothing pushed to `main`, no production or Neon access, no `prisma migrate reset`, no CLI command retired, no new runtime dependency, no email work.
+
+## Read these first
+
+1. **No new runtime dependency**; TOTP uses `node:crypto`. The lockfile gained two workspace entries (`apps/admin`) and no package or version.
+2. **Production prerequisites before this means anything**: create the `frixel_migrate` / `frixel_app` roles (until then the audit table's INSERT/SELECT-only guarantee is not real; the triggers still block UPDATE/DELETE/TRUNCATE for everyone except the table owner), set `MFA_ENCRYPTION_KEY`, add the admin origin to `ALLOWED_ORIGINS`, point `INVITE_BASE_URL` at the Academy host, enrol each staff authenticator right after rollout.
+3. **How I satisfied the missing-database gate** (flag 2 at the top): local throwaway Postgres + a local gitignored `.env`. Nothing outside the container was touched.
+4. **One unexplained failure**: a single 1-minute timeout in the browser suite's submissions test, not reproduced in 12+ later runs.
+5. **Running the CLI**: run it from `apps/api` (`node dist/cli/index.js ...` after `npm run build`), because it reads `.env` from the current directory. Earlier instructions that ran it from the repo root were wrong.
+
+## Questions for Fred before merging (all of them)
+
+1. ADR-0018: accept a separate `apps/admin` (second deployable)?
+2. ADR-0019: permission table, instructor scope, 30 min / 12 h staff sessions, 10 min step-up, password-only bootstrap enrolment.
+3. ADR-0020 / D10: create the two database roles and confirm their names.
+4. D20: widen `enrolments.source` CHECK (console-created enrolments currently carry `cli_grant`)?
+5. `export-access-requests`: want an audited POST export in the console?
+6. D22: keep the console stricter than the CLI about duplicate open invites?
+7. Staff onboarding: "grant a role to an existing account" (built) or staff invites?
+8. D35: confirm product stages, especially whether the company site is `live`.
+9. Is manual setup-key entry acceptable for the first staff accounts, or do you want a QR code (needs a library decision)?
+
+
+# DECISIONS BY FRED (2026-11-08) AND HOW THEY WERE APPLIED (branch `feat/admin-decisions`, stacked on `feat/admin-slice-4`)
+
+These replace the unattended defaults above where they differ.
+
+| # | Fred's decision | Applied |
+|---|---|---|
+| 1 | Keep `apps/admin` | ADR-0018 set to **Accepted** |
+| 2 | Record how access was given: add `admin_grant` and `invite_grant` | Migration `admin_decisions` widens the `enrolments.source` CHECK (drop and re-add; all old values stay valid) and **backfills** rows from `granted_by` (`admin:%` -> `admin_grant`, `invite:%` -> `invite_grant`; real CLI grants untouched). Console grants now write `admin_grant`, invite acceptance writes `invite_grant`. Supersedes D20. |
+| 3 | The site is live; use `frixellabs.vercel.app`, Academy at `/academy`, API `frixel-api.onrender.com` until the domain exists | Registry shows the interim public URLs; stage of the site stays `live`, Academy `pilot`. `.env.example` documents `PRODUCT_ACADEMY_HEALTH_URL=https://frixel-api.onrender.com/api/v1/health` and `PRODUCT_SITE_HEALTH_URL=https://frixellabs.vercel.app/` as production values (commented, operator-set). **Not verified:** this sandbox cannot reach either host, so the health path on the API is assumed to be the standard `/api/v1/health`. Resolves D35. |
+| 4 | Access-request export stays CLI-only for v1 | No change (nothing was built). |
+| 5a | Approve 30 min idle / 12 h staff sessions, 10 min step-up | No change. Noted: the limits follow the role, so a staff member's own learner sessions are also 30 minutes (D4). |
+| 5b | Do not accept password-only enrolment; require a CLI-issued token | **Built**: table `identity.mfa_enrolment_tokens`, CLI `issue-staff-enrolment --email`, `enrolmentToken` required by `enrol/begin` and `enrol/confirm`, single use (burned in the confirm transaction), 24 h, hash only, audited without the code, replaces any earlier unused code, also required after an MFA reset. ADR-0019 updated. |
+| 6 | Grant a role to an existing account, plus the token | No change to the flow; UI copy now says the person needs an enrolment code from the CLI. |
+| 7 | Manual setup key plus the `otpauth://` link | No change. |
+
+### Not yet decided by Fred (still open)
+
+- ADR-0020 / D10: create `frixel_migrate` / `frixel_app` and confirm the names (ADR-0020 stays *Proposed*).
+- The permission table and instructor scope in ADR-0019 section 3 (ADR-0019 is Accepted except for these).
+- D22: console refuses a second open invite for an email, unlike the CLI which silently replaces.
+- Who runs `issue-staff-enrolment` in production: it needs the CLI against the production database, which is a deliberate operator step.
+
+### Operating note for the first admin
+
+Create or promote the account, then, from `apps/api` after `npm run build`:
+
+```bash
+node dist/cli/index.js issue-staff-enrolment --email you@example.com
+```
+
+Give the printed 43-character code to that person over a channel you trust; they enter it on the "Set up your authenticator" screen with their password.
+
+### Checks run for the decisions branch (local throwaway Postgres; no production access)
+
+| Check | Result |
+|---|---|
+| `npm -w @frixel/api run typecheck` / `lint` | pass |
+| `npm -w @frixel/api run test` | 116 passed |
+| `npm -w @frixel/api run test:e2e` | **221 passed** (was 213; +8 for the enrolment code), incl. migration drift check |
+| `npm -w @frixel/admin run typecheck` / `lint` / `build` | pass |
+| `npm -w @frixel/admin run e2e` (Playwright + axe) | **15 passed, three consecutive full runs** |
+| `apps/web` lint and unit tests (untouched) | pass |
+
+Defect found on the way: the first browser runs failed deterministically because the browser logs the deliberate wrong-enrolment-code 403 as a console error and the test only ignored 401s. The app was right; the test filter now ignores expected 401/403 refusals (CSP violations and page errors still fail).
+
+Not verified: the interim production hosts (`frixellabs.vercel.app`, `frixel-api.onrender.com`) are unreachable from this sandbox, so the product health pings against them are untested; the migration's backfill ran only against local dev data; Neon, https cookies, other browsers, real screen readers.
+
+Operational note: the local Postgres and servers stop when the sandbox worker restarts; nothing in the repository depends on them.

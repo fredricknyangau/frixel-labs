@@ -45,6 +45,12 @@ export const envSchema = z.object({
     .refine((v) => v === undefined || Buffer.from(v, 'base64').length === 32, {
       message: 'must be 32 random bytes, base64-encoded',
     }),
+  /**
+   * Health URLs the admin products page pings (GET, 3 s timeout, no redirects). Operator configuration only,
+   * never request input. Unset => that product shows "not configured". The Academy default is this API itself.
+   */
+  PRODUCT_ACADEMY_HEALTH_URL: z.url().optional(),
+  PRODUCT_SITE_HEALTH_URL: z.url().optional(),
   SESSION_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).default('frixel_session'),
 });
 

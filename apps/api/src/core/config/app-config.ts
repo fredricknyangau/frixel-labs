@@ -25,6 +25,8 @@ export class AppConfig {
   get accessRequestIpSalt(): string { return this.config.get('ACCESS_REQUEST_IP_SALT', { infer: true }) ?? 'frixel-academy-dev-ip-salt'; }
   get trustProxyHops() { return this.config.get('TRUST_PROXY_HOPS', { infer: true }); }
   get authThrottleLimit() { return this.config.get('AUTH_THROTTLE_LIMIT', { infer: true }); }
+  get productAcademyHealthUrl(): string { return this.config.get('PRODUCT_ACADEMY_HEALTH_URL', { infer: true }) ?? `http://127.0.0.1:${this.port}/api/v1/health`; }
+  get productSiteHealthUrl(): string | undefined { return this.config.get('PRODUCT_SITE_HEALTH_URL', { infer: true }); }
   /** Null when MFA_ENCRYPTION_KEY is unset (staff MFA unavailable). */
   get mfaEncryptionKey(): Buffer | null {
     const value = this.config.get('MFA_ENCRYPTION_KEY', { infer: true });

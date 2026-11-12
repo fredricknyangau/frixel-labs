@@ -61,6 +61,14 @@ export async function acceptInviteLink(link: string, displayName = "E2E Learner"
   return status;
 }
 
+/** Issues the operator-issued enrolment code for a staff account through the CLI, exactly as an operator would. */
+export function issueEnrolmentCode(email: string): string {
+  const out = runCli(["issue-staff-enrolment", "--email", email]);
+  const code = /^\s{2}([A-Za-z0-9_-]{43})\s*$/m.exec(out)?.[1];
+  if (!code) throw new Error("could not read the enrolment code from the CLI output");
+  return code;
+}
+
 function runCli(args: string[]): string {
   assertLocal();
   const apiDir = path.resolve(__dirname, "../../../api");

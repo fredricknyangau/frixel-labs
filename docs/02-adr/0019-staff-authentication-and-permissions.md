@@ -1,6 +1,6 @@
 # ADR-0019: Staff MFA, staff sessions and the role-to-permission map
 
-**Status:** Proposed (decided unattended, pending Fred's review)
+**Status:** Accepted (decided by Fred 2026-11-08, after an unattended first draft). Session limits, step-up window, role-grant flow and manual setup key are approved. The permission table and the instructor scope in section 3 have not been explicitly confirmed yet.
 **Date:** 2026-11-08
 **Refines:** [ADR-0014](0014-authentication-implementation.md) (closes its "no MFA" gap for staff), [ADR-0006](0006-authentication-and-authorization-model.md)
 
@@ -18,8 +18,9 @@ Constraints: reuse Identity sessions (no second auth system); change nothing abo
 - **Replay protection:** `identity.mfa_factors.last_used_step` stores the highest accepted time step; a code is accepted only if its step is strictly greater. The check-and-update is one conditional `UPDATE ... WHERE last_used_step < :step`, so two concurrent submissions of the same code cannot both succeed.
 - **Secret at rest:** AES-256-GCM via `node:crypto`, key from configuration (`MFA_ENCRYPTION_KEY`, 32 random bytes, base64), stored as `v1:<iv>:<tag>:<ciphertext>` so the key can be rotated by version prefix. The secret never appears in logs, errors or audit JSON. Losing the key means re-enrolment, not a data leak.
 - **Recovery codes:** 10 single-use codes, 80 bits each, shown once at enrolment; stored only as SHA-256 hashes in `identity.mfa_recovery_codes` (`used_at` set by a conditional update). Using one is audited and prompts re-enrolment.
-- **Enrolment:** a password-authenticated session with no factor may enrol: server generates a secret, returns the `otpauth://` URI once, and the factor becomes active only after the user proves a valid code. Staff without an active factor can reach only the MFA enrolment endpoints.
-- **Bootstrap trust (accepted risk):** for a staff user with no factor yet, the password alone authorises first enrolment. An attacker who knows an un-enrolled admin's password could enrol their own authenticator. Mitigations: enrolment is rate-limited, requires re-entering the password, and is audited; the maintainer enrols the two or three staff accounts immediately after rollout. A stricter option (CLI-issued one-time enrolment token) was rejected for v1 as extra surface.
+- **Enrolment needs an operator-issued code (decided by Fred 2026-11-08).** A password alone must not be able to bind an authenticator: anyone who phished a staff password before the owner enrolled could otherwise add their own and hold the account. The operator runs `issue-staff-enrolment --email <address>` (CLI), which creates a **single-use, 24-hour** code (256-bit, only its SHA-256 stored in `identity.mfa_enrolment_tokens`, shown once, issuing again replaces the previous unused code, issuance audited without the code). Enrolment then takes four things: a staff session, the password again, that code, and a valid TOTP code. "Begin" only checks the code; "confirm" burns it in the same transaction that activates the factor. The same flow applies after an MFA reset.
+- **Setup key, no QR code (decided by Fred 2026-11-08).** The setup key is shown for manual entry, with the `otpauth://` link, which opens the authenticator directly on a phone. No QR library is added to the auth path.
+- **Staff onboarding (decided by Fred 2026-11-08):** grant a role to an existing account (console, step-up), then issue an enrolment code. Staff invites can wait until there is hiring.
 - **Reset:** only an `admin` can reset another staff member's factor, with step-up and a reason; audited.
 
 ### 2. Staff session policy
@@ -67,7 +68,7 @@ The `learner` role has no permissions; any admin route returns 403 for it.
 ## Consequences
 
 Positive: staff compromise needs password and device; short, bounded staff sessions; permission checks are explicit and testable.
-Negative: TOTP is phishable in real time; bootstrap enrolment trusts the password; staff who are also learners re-authenticate every 30 minutes idle; one more required secret (`MFA_ENCRYPTION_KEY`) to manage and back up.
+Negative: TOTP is phishable in real time; a new staff member needs an operator to run one CLI command; staff who are also learners re-authenticate every 30 minutes idle; one more required secret (`MFA_ENCRYPTION_KEY`) to manage and back up.
 Reversal cost: **low** for the map and session limits (code); **medium** for MFA (tables and flows).
 
 ## Review Conditions

@@ -3,6 +3,7 @@ import { AcademyModule } from '../academy/index.js';
 import { IdentityModule } from '../identity/index.js';
 import { PlatformModule } from '../platform/index.js';
 import { AdminAuditController } from './controllers/admin-audit.controller.js';
+import { AdminProductsController } from './controllers/admin-products.controller.js';
 import { AdminLearnersController } from './controllers/admin-learners.controller.js';
 import { AdminStaffController } from './controllers/admin-staff.controller.js';
 import { AdminSubmissionsController } from './controllers/admin-submissions.controller.js';
@@ -17,6 +18,6 @@ import { AdminSessionController } from './controllers/admin-session.controller.j
  */
 @Module({
   imports: [IdentityModule, PlatformModule, AcademyModule],
-  controllers: [AdminSessionController, AdminAuditController, AdminOnboardingController, AdminOverviewController, AdminLearnersController, AdminSubmissionsController, AdminStaffController],
+  controllers: [AdminSessionController, AdminAuditController, AdminOnboardingController, AdminOverviewController, AdminLearnersController, AdminSubmissionsController, AdminStaffController, AdminProductsController],
 })
 export class AdminModule {}

@@ -102,6 +102,7 @@ describe('learners', () => {
     await grant({ action: 'grant', courseSlug: 'demo-course', reason: 'again' }).expect(409);
     const enrolment = await t.prisma.enrolment.findFirstOrThrow({ where: { userId } });
     expect(enrolment.grantedBy).toBe(`admin:${admin.userId}`);
+    expect(enrolment.source).toBe('admin_grant'); // records HOW access was given
     const granted = await auditOf('academy.access.granted', userId);
     expect(granted?.reason).toBe('Enrolled by phone');
     expect(granted?.actorUserId).toBe(admin.userId);
@@ -349,7 +350,7 @@ describe('audit reader and ADR-0017', () => {
     const submissionId = (await as(admin, 'get', `${ADMIN}/submissions`).expect(200)).body.items[0].id as string;
     const paths = [
       '/overview', '/me', '/audit?limit=200', '/learners?limit=100', `/learners/${userId}`, '/submissions', '/submissions?status=reviewed',
-      `/submissions/${submissionId}`, '/projects', '/staff', '/sessions', '/access-requests?status=all', '/invites', '/courses',
+      `/submissions/${submissionId}`, '/projects', '/staff', '/sessions', '/products', '/access-requests?status=all', '/invites', '/courses',
     ];
     for (const path of paths) {
       const res = await as(admin, 'get', `${ADMIN}${path}`).expect(200);
