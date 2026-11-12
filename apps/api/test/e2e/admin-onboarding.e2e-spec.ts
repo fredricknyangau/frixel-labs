@@ -168,7 +168,10 @@ describe('access request decisions', () => {
 
   it('accepting the invite creates the account AND grants the requested course in the same transaction, with an audit row', async () => {
     const id = await submitRequest();
-    const link = (await approve(admin, id).expect(200)).body.invite.link as string;
+    const approved = (await approve(admin, id).expect(200)).body.invite;
+    expect(approved.email).toBeUndefined();
+    expect(approved.email_masked).toMatch(/•••••@example\.com$/);
+    const link = approved.link as string;
     const accepted = await post(t.app, `/api/v1/auth/invites/${tokenOf(link)}/accept`).send({ displayName: 'Amina', password: STRONG_PASSWORD }).expect(201);
     const userId = accepted.body.user.id as string;
 
@@ -252,6 +255,8 @@ describe('invites', () => {
 
   it('revoke: works once, needs a reason, then the link no longer works; second revoke is 409', async () => {
     const created = await createInvite(admin, { email: `rev-${run}@example.com` }).expect(201);
+    expect(created.body.invite).toMatchObject({ email_masked: `r•••••@example.com` });
+    expect(created.body.invite.email).toBeUndefined();
     const { id, link } = created.body.invite as { id: string; link: string };
     await asStaff(admin, 'post', `${ADMIN}/invites/${id}/revoke`).send({}).expect(400);
     await asStaff(admin, 'post', `${ADMIN}/invites/${id}/revoke`).send({ reason: 'Wrong person' }).expect(204);
@@ -264,7 +269,10 @@ describe('invites', () => {
   it('reissue: revokes an open invite, issues a new link for the same person and course; used invites cannot be reissued', async () => {
     const email = `re-${run}@example.com`;
     const first = (await createInvite(admin, { email, courseSlug: 'demo-course' }).expect(201)).body.invite as { id: string; link: string };
-    const second = (await asStaff(admin, 'post', `${ADMIN}/invites/${first.id}/reissue`).send({ reason: 'Link lost' }).expect(201)).body.invite as { id: string; link: string };
+    const reissued = (await asStaff(admin, 'post', `${ADMIN}/invites/${first.id}/reissue`).send({ reason: 'Link lost' }).expect(201)).body.invite as { id: string; link: string; email?: string; email_masked?: string };
+    expect(reissued.email).toBeUndefined();
+    expect(reissued.email_masked).toMatch(/•••••@example\.com$/);
+    const second = reissued;
     expect(second.id).not.toBe(first.id);
     expect(second.link).not.toBe(first.link);
     expect(await t.prisma.inviteCourseGrant.count({ where: { inviteId: second.id } })).toBe(1);
@@ -311,31 +319,14 @@ describe('courses for the invite form', () => {
   });
 });
 
-describe('overview queues and ADR-0017', () => {
-  it('shows pending requests and soon-to-expire invites to admins; an instructor sees neither queue', async () => {
-    const id = await submitRequest();
-    await asStaff(admin, 'post', `${ADMIN}/invites`).send({ email: `soon-${run}@example.com`, reason: 'x' }).expect(201);
-    await t.prisma.$executeRaw`UPDATE identity.invites SET expires_at = now() + interval '3 hours' WHERE email = ${`soon-${run}@example.com`}`;
-    const o = await asStaff(admin, 'get', `${ADMIN}/overview`).expect(200);
-    expect(o.body.pending_requests.count).toBe(1);
-    expect(o.body.pending_requests.latest[0].id).toBe(id);
-    expect(o.body.invites_expiring_24h).toBe(1);
-    await approve(admin, id).expect(200);
-    expect((await asStaff(admin, 'get', `${ADMIN}/overview`).expect(200)).body.pending_requests.count).toBe(0);
-
-    const instructor = await createStaff(t, `inst2-${run}@example.com`, 'instructor');
-    const mine = await asStaff(instructor, 'get', `${ADMIN}/overview`).expect(200);
-    // Instructors may read submissions, so they see that queue; requests and invites stay admin-only.
-    expect(mine.body).toEqual({ pending_requests: null, invites_expiring_24h: null, submissions_awaiting_review: 0 });
-  });
-
+describe('ADR-0017', () => {
   it('no onboarding route returns learner-private data (ADR-0017)', async () => {
     const { userId } = await createLearner(t, `private-${run}@example.com`);
     // Seed learner-private data that must never surface through any admin route.
     await t.prisma.$executeRaw`INSERT INTO academy.journal_entries (id, user_id, learned, hard, next, created_at, updated_at) VALUES (gen_random_uuid(), ${userId}::uuid, 'PRIVATE-JOURNAL-TEXT', 'PRIVATE-HARD', 'PRIVATE-NEXT', now(), now())`;
     expect(await t.prisma.$queryRaw`SELECT 1 FROM academy.journal_entries WHERE learned = 'PRIVATE-JOURNAL-TEXT'`).toHaveLength(1); // seeded for real
     await submitRequest();
-    for (const path of [`${ADMIN}/overview`, `${ADMIN}/access-requests?status=all`, `${ADMIN}/invites`, `${ADMIN}/courses`, `${ADMIN}/audit?limit=200`, `${ADMIN}/me`]) {
+    for (const path of [`${ADMIN}/access-requests?status=all`, `${ADMIN}/invites`, `${ADMIN}/courses`, `${ADMIN}/audit?limit=200`, `${ADMIN}/me`]) {
       const res = await asStaff(admin, 'get', path).expect(200);
       assertNoLearnerPrivateData(res.body, path);
       expect(JSON.stringify(res.body)).not.toMatch(/PRIVATE-(JOURNAL-TEXT|HARD|NEXT)/);

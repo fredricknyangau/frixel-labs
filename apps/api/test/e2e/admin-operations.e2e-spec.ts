@@ -163,7 +163,7 @@ describe('submissions, reviews and defences', () => {
     expect((submission as unknown as { learner: { id: string; displayName: string } }).learner).toMatchObject({ id: userId, displayName: 'Sub Mitter' });
     expect(rubric.length).toBeGreaterThan(0);
     expect(Object.keys(submission)).not.toContain('notes');
-    expect((await as(admin, 'get', `${ADMIN}/overview`).expect(200)).body.submissions_awaiting_review).toBe(1);
+    expect((await as(admin, 'get', `${ADMIN}/home`).expect(200)).body.badges.submissions_awaiting).toBe(1);
     await as(admin, 'get', `${ADMIN}/submissions/${submission.id}`).expect(200);
     await as(admin, 'get', `${ADMIN}/submissions?status=bogus`).expect(400);
   });
@@ -352,7 +352,7 @@ describe('audit reader and ADR-0017', () => {
 
     const submissionId = (await as(admin, 'get', `${ADMIN}/submissions`).expect(200)).body.items[0].id as string;
     const paths = [
-      '/overview', '/home', '/academy/funnel', '/registry', '/search?q=sub', '/me', '/audit?limit=200', '/learners?limit=100', `/learners/${userId}`, '/submissions', '/submissions?status=reviewed',
+      '/home', '/academy/funnel', '/registry', '/search?q=sub', '/me', '/audit?limit=200', '/learners?limit=100', `/learners/${userId}`, '/submissions', '/submissions?status=reviewed',
       `/submissions/${submissionId}`, '/projects', '/staff', '/sessions', '/products', '/access-requests?status=all', '/invites', '/courses',
     ];
     for (const path of paths) {

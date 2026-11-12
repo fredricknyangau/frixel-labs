@@ -135,5 +135,5 @@ export class AdminOnboardingController {
 }
 
 function inviteBody(invite: { id: string; email: string; expiresAt: Date; link: string }) {
-  return { id: invite.id, email: invite.email, expires_at: invite.expiresAt, link: invite.link };
+  return { id: invite.id, email_masked: maskEmail(invite.email), expires_at: invite.expiresAt, link: invite.link };
 }

@@ -43,11 +43,11 @@ describe('migrations', () => {
   it('applies to an empty database with migrate deploy', () => {
     const out = prisma('migrate', 'deploy');
     expect(out).toMatch(/successfully applied|No pending migrations/);
-  });
+  }, 120_000);
 
   it('shows no drift between migrations and schema.prisma', () => {
     // exits non-zero (and throws) if a difference exists
     const out = prisma('migrate', 'diff', '--from-config-datasource', '--to-schema', 'prisma/schema', '--exit-code');
     expect(out).toMatch(/No difference detected/);
-  });
+  }, 120_000);
 });

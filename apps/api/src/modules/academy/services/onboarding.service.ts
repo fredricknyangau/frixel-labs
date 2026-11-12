@@ -313,15 +313,7 @@ export class OnboardingService implements OnModuleInit {
     return this.prisma.course.findMany({ orderBy: { slug: 'asc' }, select: { slug: true, status: true } });
   }
 
-  // ---- overview -------------------------------------------------------------
-
-  async pendingRequestsSummary(limit = 5) {
-    const [count, latest] = await Promise.all([
-      this.prisma.accessRequest.count({ where: { decision: null } }),
-      this.listRequests({ status: 'pending', limit }),
-    ]);
-    return { count, latest: latest.items };
-  }
+  // ---- queue counts ---------------------------------------------------------
 
   async expiringInvitesCount(hours = 24): Promise<number> {
     return this.invites.countExpiringWithin(hours);

@@ -121,7 +121,8 @@ Navigation and action commands in ⌘K come from the registry, not from this end
 | `GET /admin/audit` | add `area` filter (`academy` \| `platform`; derived from the action prefix: `academy.*` → academy, `identity.*` / `platform.*` → platform). Each item adds `area`, `actor_display_name` and `target_label` (masked where it is an email). |
 | `GET /admin/products` | entries gain `stage: 'pre_launch'` for Frixel Connect and KukuFiti (health `not_configured`), and `brand`. Stage `internal` stays for the admin console row. |
 | `GET /admin/me` | unchanged shape; `permissions` now may include `academy.pii:reveal`. |
-| `GET /admin/overview` | **deprecated**, kept until the frontend no longer calls it, then removed in the backend's last slice. |
+| `GET /admin/overview` | **removed** in the backend's last slice (the frontend no longer calls it). Use `GET /admin/home`. |
+| `POST /admin/access-requests/:id/decision`, `POST /admin/invites`, `POST /admin/invites/:id/reissue` | the returned `invite` carries `email_masked` instead of `email` (contract-change 2026-11-12). |
 
 Unchanged and reused by the v2 UI: single decision, invites create/revoke/reissue, learner access grant/revoke, submissions list/review/defense, staff roles/status/MFA reset (step-up), own sessions, `POST /admin/users/:id/status` (also used to suspend a learner; already needs `identity.staff:write` + step-up).
 

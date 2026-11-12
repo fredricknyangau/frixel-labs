@@ -127,10 +127,5 @@ export class LearnerAdminService {
     await this.prisma.$transaction((tx) => this.audit.record(tx, { ...ctx, action: 'academy.learner.email_revealed', targetType: 'user', targetId: userId }));
     return account.email;
   }
-
-  /** Counts for the overview. */
-  async awaitingReviewCount(): Promise<number> {
-    return this.prisma.milestoneSubmission.count({ where: { review: null, milestone: { status: 'submitted' } } });
-  }
 }
 
