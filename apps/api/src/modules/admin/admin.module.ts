@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AcademyModule } from '../academy/index.js';
 import { IdentityModule } from '../identity/index.js';
 import { PlatformModule } from '../platform/index.js';
+import { SiteModule } from '../site/index.js';
 import { AdminAuditController } from './controllers/admin-audit.controller.js';
 import { AdminProductsController } from './controllers/admin-products.controller.js';
 import { AdminLearnersController } from './controllers/admin-learners.controller.js';
@@ -16,6 +17,8 @@ import { AdminAcademyCatalogueController } from './controllers/admin-academy-cat
 import { AdminPeopleController } from './controllers/admin-people.controller.js';
 import { AdminAcademyCommunityController } from './controllers/admin-academy-community.controller.js';
 import { AdminAcademyInsightsController } from './controllers/admin-academy-insights.controller.js';
+import { AdminLeadsController } from './controllers/admin-leads.controller.js';
+import { AdminMessagesController } from './controllers/admin-messages.controller.js';
 import { AdminSessionController } from './controllers/admin-session.controller.js';
 
 /**
@@ -24,7 +27,7 @@ import { AdminSessionController } from './controllers/admin-session.controller.j
  * It exists so Identity can depend on Platform (audit) without Platform depending on Identity.
  */
 @Module({
-  imports: [IdentityModule, PlatformModule, AcademyModule],
-  controllers: [AdminSessionController, AdminAuditController, AdminOnboardingController, AdminLearnersController, AdminSubmissionsController, AdminStaffController, AdminProductsController, AdminRegistryController, AdminHomeController, AdminFunnelController, AdminSearchController, AdminAcademyCatalogueController, AdminAcademyInsightsController, AdminAcademyCommunityController, AdminPeopleController],
+  imports: [IdentityModule, PlatformModule, AcademyModule, SiteModule],
+  controllers: [AdminSessionController, AdminAuditController, AdminOnboardingController, AdminLearnersController, AdminSubmissionsController, AdminStaffController, AdminProductsController, AdminRegistryController, AdminHomeController, AdminFunnelController, AdminSearchController, AdminAcademyCatalogueController, AdminAcademyInsightsController, AdminAcademyCommunityController, AdminPeopleController, AdminMessagesController, AdminLeadsController],
 })
 export class AdminModule {}

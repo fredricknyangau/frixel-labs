@@ -11,7 +11,7 @@ export function auditArea(action: string): AuditArea {
   return action.startsWith('academy.') ? 'academy' : 'platform';
 }
 
-const TYPE_LABELS: Record<string, string> = { user: 'User', invite: 'Invite', access_request: 'Access request', project: 'Project', submission: 'Submission' };
+const TYPE_LABELS: Record<string, string> = { user: 'User', invite: 'Invite', access_request: 'Access request', project: 'Project', submission: 'Submission', outbound_message: 'Message', lead: 'Lead' };
 
 function snapshotEmail(item: AuditEventRecord): string | null {
   for (const snap of [item.after, item.before]) {

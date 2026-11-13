@@ -6,7 +6,7 @@
  */
 export type ProductStage = 'live' | 'pilot' | 'pre_launch' | 'internal';
 export type AreaStage = 'platform' | 'live' | 'pilot' | 'pre_launch';
-export type NavBadge = 'pending_requests' | 'submissions_awaiting';
+export type NavBadge = 'pending_requests' | 'submissions_awaiting' | 'new_leads';
 
 export interface NavItemDefinition {
   key: string;
@@ -97,7 +97,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
       name: 'Website',
       mono: 'W',
       basePath: '/site',
-      nav: [item('leads', 'Leads', '/site/leads', 'platform.products:read', { available: false, unavailableReason: 'not collecting yet' })],
+      nav: [item('leads', 'Leads', '/site/leads', 'site.leads:read', { badge: 'new_leads' })],
     },
   },
   {
@@ -161,6 +161,7 @@ export const PLATFORM_AREA: AreaDefinition & { summary: string } = {
     item('team', 'Team & access', '/team', 'identity.staff:read'),
     item('people', 'People', '/people', 'platform.people:read'),
     item('audit', 'Audit log', '/audit', 'platform.audit:read'),
+    item('messages', 'Messages', '/messages', 'platform.messages:read'),
     item('settings', 'Settings', '/settings', null),
   ],
 };

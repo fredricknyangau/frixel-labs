@@ -2,12 +2,13 @@ import { Controller, Get, UseGuards } from '@nestjs/common';
 import { OnboardingService, PilotMetricsService } from '../../academy/index.js';
 import { CurrentUser, IdentityService, InviteAdminService, PermissionsGuard, permissionsFor, SessionGuard, StaffOnly, type AuthenticatedUser } from '../../identity/index.js';
 import { AuditService, waitingLabel, windowBounds } from '../../platform/index.js';
+import { LeadsService } from '../../site/index.js';
 import { toAuditView } from '../audit-view.js';
 
-type AttentionKey = 'pending_requests' | 'submissions_awaiting' | 'defenses_to_record' | 'invites_expiring_24h';
+type AttentionKey = 'pending_requests' | 'submissions_awaiting' | 'defenses_to_record' | 'invites_expiring_24h' | 'new_leads';
 interface AttentionItem {
   key: AttentionKey;
-  area: 'academy';
+  area: 'academy' | 'site';
   count: number;
   label: string;
   detail: string | null;
@@ -27,6 +28,7 @@ export class AdminHomeController {
     private readonly invites: InviteAdminService,
     private readonly audit: AuditService,
     private readonly identity: IdentityService,
+    private readonly leads: LeadsService,
   ) {}
 
   @Get()
@@ -35,12 +37,13 @@ export class AdminHomeController {
     const held = new Set<string>(permissionsFor(auth.roles));
     const now = new Date();
     const wantsQueues = held.has('academy.requests:read') || held.has('academy.submissions:read');
-    const [queues, expiring, pilot, inviteStats, recent] = await Promise.all([
+    const [queues, expiring, pilot, inviteStats, recent, newLeads] = await Promise.all([
       wantsQueues ? this.metrics.queues() : null,
       held.has('academy.invites:read') ? this.onboarding.expiringInvitesCount(24) : null,
       held.has('academy.learners:read') ? this.metrics.tiles(now) : null,
       held.has('academy.learners:read') ? this.inviteStats(now) : null,
       held.has('platform.audit:read') ? this.audit.list({ limit: 5 }) : null,
+      held.has('site.leads:read') ? this.leads.newCount() : null,
     ]);
 
     const attention: AttentionItem[] = [];
@@ -56,12 +59,15 @@ export class AdminHomeController {
       push({ key: 'invites_expiring_24h', area: 'academy', count: expiring, label: 'Invites expiring within 24 hours', detail: null, href: '/academy/invites' });
     }
 
+    if (newLeads !== null) push({ key: 'new_leads', area: 'site', count: newLeads, label: 'New website enquiries', detail: null, href: '/site/leads' });
+
     return {
       generated_at: now.toISOString(),
       attention,
       badges: {
         pending_requests: queues && held.has('academy.requests:read') ? queues.pendingRequests.count : null,
         submissions_awaiting: queues && held.has('academy.submissions:read') ? queues.submissionsAwaiting.count : null,
+        new_leads: newLeads,
       },
       academy_pilot:
         pilot && inviteStats

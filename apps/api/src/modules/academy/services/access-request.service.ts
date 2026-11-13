@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AppConfig } from '../../../core/config/app-config.js';
 import { PrismaService } from '../../../core/database/prisma.service.js';
 import { AppError } from '../../../core/errors/app-error.js';
+import { OutboxService, requestReceivedEmail, staffNewRequestText } from '../../platform/index.js';
 import { courseKey, csvRow, hashIp, IP_LIMIT, windowBucket } from '../domain/access-request.js';
 
 export interface AccessRequestInput {
@@ -11,7 +12,7 @@ export interface AccessRequestInput {
 
 @Injectable()
 export class AccessRequestService {
-  constructor(private readonly prisma: PrismaService, private readonly config: AppConfig) {}
+  constructor(private readonly prisma: PrismaService, private readonly config: AppConfig, private readonly outbox: OutboxService) {}
 
   /**
    * Always answers the same way (202) whether or not the email already exists, so the form cannot be used to
@@ -24,14 +25,32 @@ export class AccessRequestService {
     const ipHash = hashIp(ip, this.config.accessRequestIpSalt);
     const recent = await this.prisma.accessRequest.count({ where: { ipHash, createdAt: { gte: new Date(now.getTime() - IP_LIMIT.windowMs) } } });
     if (recent >= IP_LIMIT.max) throw new AppError(429, 'rate_limited', 'Too many requests. Please try again later.', undefined, { 'Retry-After': '3600' });
-    await this.prisma.accessRequest.createMany({
-      data: [{
-        name: input.name.trim(), email: input.email.trim(), courseSlug: input.courseSlug ?? null, courseKey: courseKey(input.courseSlug),
-        experienceLevel: input.experienceLevel, hoursPerWeek: input.hoursPerWeek, device: input.device, motivation: input.motivation.trim(),
-        consentAt: now, windowBucket: windowBucket(now), ipHash,
-      }],
-      skipDuplicates: true,
+    const name = input.name.trim();
+    const email = input.email.trim();
+    const bucket = windowBucket(now);
+    const key = courseKey(input.courseSlug);
+    const isNew = await this.prisma.$transaction(async (tx) => {
+      // `count` is the number of rows actually inserted: 0 means the unique key absorbed a duplicate.
+      const { count } = await tx.accessRequest.createMany({
+        data: [{
+          name, email, courseSlug: input.courseSlug ?? null, courseKey: key,
+          experienceLevel: input.experienceLevel, hoursPerWeek: input.hoursPerWeek, device: input.device, motivation: input.motivation.trim(),
+          consentAt: now, windowBucket: bucket, ipHash,
+        }],
+        skipDuplicates: true,
+      });
+      if (count !== 1) return false;
+      const row = await tx.accessRequest.findUniqueOrThrow({ where: { email_courseKey_windowBucket: { email, courseKey: key, windowBucket: bucket } }, select: { id: true } });
+      // Only a new row enqueues anything, in the same transaction, so a rollback leaves no message behind.
+      await this.outbox.enqueueEmail(tx, { kind: 'request_received', dedupeKey: `request_received:${row.id}`, to: email, build: (c) => requestReceivedEmail({ siteUrl: c.siteUrl, name }) });
+      await this.outbox.enqueueTelegram(tx, {
+        kind: 'staff_new_request',
+        dedupeKey: `staff_new_request:${row.id}`,
+        text: (c) => staffNewRequestText({ name, courseSlug: input.courseSlug ?? null, experienceLevel: input.experienceLevel, adminUrl: c.adminUrl }),
+      });
+      return true;
     });
+    if (isNew) this.outbox.kick();
     return { accepted: true };
   }
 

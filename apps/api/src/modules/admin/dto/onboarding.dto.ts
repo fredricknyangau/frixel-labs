@@ -132,3 +132,26 @@ export class ExportRequestsQueryDto {
   @IsOptional() @Transform(trim) @IsString() @MaxLength(100) search?: string;
   @IsOptional() @IsIn(['true', 'false']) include_emails?: 'true' | 'false';
 }
+
+export class MessagesQueryDto {
+  @IsOptional() @IsIn(['pending', 'sending', 'sent', 'dead', 'all']) status?: 'pending' | 'sending' | 'sent' | 'dead' | 'all';
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}
+
+export class TestMessageDto {
+  @IsIn(['email', 'telegram']) channel!: 'email' | 'telegram';
+}
+
+export class LeadsQueryDto {
+  @IsOptional() @IsIn(['new', 'contacted', 'closed', 'all']) status?: 'new' | 'contacted' | 'closed' | 'all';
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}
+
+export class LeadStatusDto {
+  @IsIn(['new', 'contacted', 'closed']) status!: 'new' | 'contacted' | 'closed';
+  /** Staff note, kept on the lead (not in the audit row). */
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(1000) note?: string;
+}
