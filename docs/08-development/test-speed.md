@@ -53,3 +53,33 @@ The schema has no sequences or identity columns, so `RESTART IDENTITY` does noth
 ## Targets
 
 - Laptop: under 15 minutes. GitHub: under 10 minutes.
+
+## After (T2), laptop
+
+Each step re-ran the full suite; the test count never changed.
+
+| Step | Wall clock | Tests |
+|---|---|---|
+| Baseline | 4,579 s (76 min) | 330 |
+| 1. `resetDatabase()` deletes only non-empty tables instead of TRUNCATE of all 57 | 510 s (8.5 min) | 330 |
+| 2. One database per worker, `fileParallelism` on, 3 workers (4 CPUs - 1) | **201 s (3.4 min)** | 330 |
+
+### What changed and why
+
+1. **`resetDatabase()`** (`test/support/app.ts`). One read-only probe finds the tables that hold rows, and only those are
+   `DELETE`d, in one transaction. `SET LOCAL session_replication_role = replica` skips the FK and immutability triggers, so
+   delete order does not matter and append-only tables clear exactly as TRUNCATE did. It is test-helper code, runs only against a
+   `_test` database (`assertIsTestDatabase`), and is transaction-local. The same rows are removed as before (`study_methods` is
+   still kept), and the schemas have no sequences, so nothing else resets.
+2. **One database per worker.** `global-setup.ts` migrates `frixel_academy_test` once, then runs
+   `CREATE DATABASE frixel_academy_w<N>_test TEMPLATE frixel_academy_test` per worker and drops them at teardown. A setup file
+   (`test/support/worker-env.ts`) points `DATABASE_URL` at the worker's copy by `VITEST_POOL_ID`. Names end in `_test`, so
+   `assertIsTestDatabase` still applies. Workers: `FRIXEL_TEST_WORKERS`, else CPUs - 1 capped at 4.
+   `migrations` creates its own scratch database and `auth-throttle` sets its env per file, so both run safely in the pool.
+
+### Not done, on purpose
+
+- **Cheaper password hashing (T2 item 2).** Measured at about 45 ms per hash, it is not a bottleneck, so production
+  hashing and config validation are untouched.
+- **Cheaper fixtures (T2 item 3).** Not needed to meet the targets; the suite stays independent per test.
+- The migration check stays in the suite, unchanged.

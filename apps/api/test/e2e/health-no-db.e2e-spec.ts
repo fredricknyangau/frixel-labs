@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../../src/app.factory.js';
 import { AppModule } from '../../src/app.module.js';
 import { PrismaService } from '../../src/core/database/prisma.service.js';
-import { assertIsTestDatabase, TEST_DATABASE_URL } from '../support/test-env.js';
+import { assertIsTestDatabase } from '../support/test-env.js';
 
 /**
  * Regression guard for hosting on Neon: the compute suspends after idle time, and
@@ -20,7 +20,7 @@ describe('liveness does not touch the database', () => {
   const touched: string[] = [];
 
   beforeAll(async () => {
-    assertIsTestDatabase(TEST_DATABASE_URL);
+    assertIsTestDatabase(process.env.DATABASE_URL ?? '');
     const unreachable = new Proxy(
       {},
       {
