@@ -13,3 +13,13 @@ export { windowBounds, zeroFill, waitingLabel, nairobiDayStart } from './domain/
 export type { WindowBounds, DayRow } from './domain/nairobi-days.js';
 export { PRODUCTS, PLATFORM_AREA } from './products.config.js';
 export type { ProductDefinition, AreaDefinition, NavItemDefinition } from './products.config.js';
+export { OutboxService, MESSAGE_KINDS } from './services/outbox.service.js';
+export type { MessageKind, EnqueueResult, TemplateContext, TickResult } from './services/outbox.service.js';
+export { OutboxWorker } from './services/outbox.worker.js';
+export type { MaintenanceTask } from './services/outbox.worker.js';
+export { MessagesAdminService } from './services/messages-admin.service.js';
+export type { MessageView, MessageStatusFilter } from './services/messages-admin.service.js';
+export { EMAIL_PROVIDER, TELEGRAM_PROVIDER } from './providers/types.js';
+export type { EmailProvider, TelegramProvider, EmailMessage, SendMeta, SendResult } from './providers/types.js';
+export * from './templates/index.js';
+export { firstName } from './templates/html.js';

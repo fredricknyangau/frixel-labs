@@ -32,6 +32,17 @@ export class AppConfig {
     const value = this.config.get('MFA_ENCRYPTION_KEY', { infer: true });
     return value ? Buffer.from(value, 'base64') : null;
   }
+  /** ADR-0023. Defaults: `log` outside production, `none` in production. */
+  get emailProvider(): 'gmail' | 'log' | 'none' {
+    return this.config.get('EMAIL_PROVIDER', { infer: true }) ?? (this.isProduction ? 'none' : 'log');
+  }
+  get gmailSender(): string | undefined { return this.config.get('GMAIL_SENDER', { infer: true }); }
+  get gmailClientId(): string | undefined { return this.config.get('GMAIL_CLIENT_ID', { infer: true }); }
+  get gmailClientSecret(): string | undefined { return this.config.get('GMAIL_CLIENT_SECRET', { infer: true }); }
+  get gmailRefreshToken(): string | undefined { return this.config.get('GMAIL_REFRESH_TOKEN', { infer: true }); }
+  get telegramBotToken(): string | undefined { return this.config.get('TELEGRAM_BOT_TOKEN', { infer: true }); }
+  get telegramChatId(): string | undefined { return this.config.get('TELEGRAM_CHAT_ID', { infer: true }); }
+  get adminUrl(): string | undefined { return this.config.get('ACADEMY_ADMIN_URL', { infer: true })?.replace(/\/$/, ''); }
   get sessionCookieName() { return this.config.get('SESSION_COOKIE_NAME', { infer: true }); }
 
   /**

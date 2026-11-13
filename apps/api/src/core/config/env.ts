@@ -14,6 +14,9 @@ const csvOfOrigins = z
   .transform((value) => value.split(',').map((origin) => origin.trim().replace(/\/$/, '')))
   .pipe(z.array(z.url()).min(1));
 
+/** An empty line in .env counts as unset. */
+const blankIsUnset = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v);
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
@@ -51,7 +54,25 @@ export const envSchema = z.object({
    */
   PRODUCT_ACADEMY_HEALTH_URL: z.url().optional(),
   PRODUCT_SITE_HEALTH_URL: z.url().optional(),
+  /** Outbound email (ADR-0023). `log` writes only kind and masked recipient. Default: `log` outside production, `none` in production. */
+  EMAIL_PROVIDER: z.preprocess(blankIsUnset, z.enum(['gmail', 'log', 'none']).optional()),
+  /** The From address (the Frixel Gmail). Display name comes from the message brand. */
+  GMAIL_SENDER: z.preprocess(blankIsUnset, z.email().optional()),
+  GMAIL_CLIENT_ID: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+  GMAIL_CLIENT_SECRET: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+  GMAIL_REFRESH_TOKEN: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+  /** Staff alerts. Both unset => Telegram messages are not enqueued. */
+  TELEGRAM_BOT_TOKEN: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+  TELEGRAM_CHAT_ID: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+  /** Admin origin used for links in Telegram alerts. */
+  ACADEMY_ADMIN_URL: z.preprocess(blankIsUnset, z.url().optional()),
   SESSION_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).default('frixel_session'),
+}).superRefine((env, ctx) => {
+  if (env.EMAIL_PROVIDER !== 'gmail') return;
+  // Names only, never values.
+  for (const name of ['GMAIL_SENDER', 'GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN'] as const) {
+    if (!env[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'is required when EMAIL_PROVIDER=gmail' });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

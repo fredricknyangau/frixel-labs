@@ -1,0 +1,37 @@
+// SITE domain: enquiries from the company website, owned by src/modules/site (ADR-0023).
+// Other modules never touch these tables. No foreign keys to other schemas.
+
+model Lead {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// CHECK (char_length(name) BETWEEN 1 AND 120)
+  name         String
+  /// CHECK (char_length(email::text) <= 254)
+  email        String   @db.Citext
+  /// CHECK (organisation IS NULL OR char_length(organisation) <= 120)
+  organisation String?
+  /// CHECK (char_length(building) BETWEEN 10 AND 2000)
+  building     String
+  /// CHECK (stage IN ('exploring','planning','building','production','not_sure'))
+  stage        String
+  /// CHECK (char_length(need) BETWEEN 10 AND 2000)
+  need         String
+  /// The ?engagement= slug. CHECK (context IS NULL OR char_length(context) <= 60)
+  context      String?
+  consentAt    DateTime @map("consent_at") @db.Timestamptz(6)
+  /// Salted SHA-256 of the client IP (same helper and salt as access requests). Rate limiting only.
+  ipHash       String   @map("ip_hash")
+  /// floor(epoch / 30 days), computed by the app.
+  windowBucket Int      @map("window_bucket")
+  /// CHECK (status IN ('new','contacted','closed'))
+  status       String   @default("new")
+  /// CHECK (char_length(staff_note) <= 1000)
+  staffNote    String   @default("") @map("staff_note")
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// The unique (email, window_bucket, md5(building || need)) index is hand-written in the migration (expression index).
+  @@index([status, createdAt(sort: Desc)])
+  @@index([ipHash, createdAt])
+  @@map("leads")
+  @@schema("site")
+}
