@@ -126,9 +126,15 @@ test("guided steps: future steps are locked, the server refuses to skip, and a r
 });
 
 test("Check yourself shares the Plan and Reflect styling in both paper themes, and passes axe", async ({ page }) => {
-  test.skip(!hasDb, "continues the session from the previous test");
-  await signIn(page, L);
+  test.skip(!hasDb, "needs E2E_DATABASE_URL to put a session at the Check step");
+  await signIn(page, L); await onboard(page);
   await page.setViewportSize({ width: 1440, height: 900 });
+  // A fresh browser context has no remembered session, so build one at the Check step: Plan and Focus done on the server.
+  const me = await api<{ user: { id: string } }>(page, "/auth/me");
+  const made = await page.request.post("/api/v1/academy/me/sessions", { data: { goalText: "Practise joins" }, headers: CSRF });
+  const session = (await made.json()) as { id: string };
+  sql("UPDATE academy.study_sessions SET plan_done_at = now(), focus_done_at = now() WHERE id = :'id';", { id: session.id });
+  await page.addInitScript(([key, id]) => window.localStorage.setItem(key!, id!), [`frixel.${me.user.id}.session`, session.id]);
   for (const theme of ["cream", "graph"] as const) {
     await page.request.fetch("/api/v1/academy/me/preferences", { method: "PATCH", data: { paperTheme: theme, plainReading: false }, headers: CSRF });
     await page.goto("/learn/plan?own=1");
