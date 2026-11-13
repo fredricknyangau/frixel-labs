@@ -67,3 +67,9 @@ Branch: feat/academy-admin-b
 What: full checks. api typecheck, lint pass; unit 188/188; full e2e 24 files, 272/272 (first full run had 1 failure: the admin masking walk hit the new query-only insights routes with a 400; fixed in the test, the file re-run 9/9, then the full suite re-run 272/272). admin typecheck, lint pass. Playwright `academy-b.spec.ts` 6/6. Attribution check printed nothing.
 Next: slice C backend (branch feat/academy-admin-c from feat/academy-admin-b).
 Needs from Fred: none
+
+## 2026-11-13 · slice B · pr · done (PR number)
+Branch: feat/academy-admin-b
+What: PR #15 https://github.com/fredricknyangau/frixel-labs/pull/15 (base feat/academy-admin-a). PR body attribution check printed 0.
+Next: slice C backend.
+Needs from Fred: none
