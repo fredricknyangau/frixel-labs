@@ -255,7 +255,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
         <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="hidden min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none medium:flex medium:[&[hidden]]:hidden">
         <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
 
-        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-[22px]">
+        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
           <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
@@ -265,7 +265,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           </ol>
         </section>
 
-        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-[22px]">
+        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-5 medium:p-6">
           <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-fx-muted">PLANNED</span></div>
           <p className="m-0 text-[0.8125rem] leading-normal text-fx-muted">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
         </section>
@@ -276,7 +276,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
             <div className="flex items-center justify-between"><span aria-hidden="true" className="h-1 w-10 rounded-full bg-neutral-4" /><button type="button" autoFocus onClick={() => setSheetOpen(false)} className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-4 text-sm font-medium">Close</button></div>
         <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
 
-        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-[22px]">
+        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
           <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
@@ -286,7 +286,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           </ol>
         </section>
 
-        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-[22px]">
+        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-5 medium:p-6">
           <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-fx-muted">PLANNED</span></div>
           <p className="m-0 text-[0.8125rem] leading-normal text-fx-muted">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
         </section>

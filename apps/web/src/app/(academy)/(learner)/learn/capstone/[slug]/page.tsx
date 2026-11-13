@@ -45,9 +45,9 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
   const accepted = c.project?.milestones.filter((m) => m.status === "accepted").length ?? 0;
 
   return (
-    <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-4xl flex-1 py-8 focus:outline-none md:py-12">
+    <main id="main-content" tabIndex={-1} className="fx-page fx-page-narrow">
       <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Dashboard</Link> / Capstone</nav>
-      <h1 className="mt-3 text-h2 font-medium text-balance">{c.definition.title}</h1>
+      <h1 className="fx-title mt-3">{c.definition.title}</h1>
       <div className="mt-3 space-y-3"><DraftBanner reviewStatus="draft" />
         <p role="note" className="rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm">Capstone pilot: reviewed by hand by the Academy team, with no fixed timeline. Level: {c.definition.level}. Completing it does not guarantee employment, commercial success, or production readiness.</p>
       </div>

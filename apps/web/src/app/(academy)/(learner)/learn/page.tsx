@@ -10,7 +10,7 @@ import type { Overview, PathMap, Prefs, ReviewItem, Week } from "@/features/stud
 export const metadata = { title: "Dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const card = "rounded-xl border border-border p-6";
+const card = "fx-card";
 const mono = "font-mono text-xs text-fx-subtle";
 const cta = "inline-flex min-h-11 items-center rounded-md bg-accent px-[18px] py-3 font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 /** "3 of 5 sessions" with a target, "3 sessions this week" without one (ADR-0024). More than 14 sessions shows a bar, not 28 cells. */
@@ -81,11 +81,11 @@ export default async function LearnDashboard() {
   const upNext = course && nextLesson ? course.lessons.slice(course.lessons.indexOf(nextLesson) + 1).filter((l) => l.state !== "completed").slice(0, 3) : [];
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 focus:outline-none medium:px-5 medium:pb-16 medium:pt-8">
+    <main id="main-content" tabIndex={-1} className="fx-page gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <p className={mono}>{dateLabel}</p>
-          <h1 className="text-[2rem] font-semibold leading-tight tracking-tight">
+          <h1 className="fx-title">
             {isNew ? `Karibu, ${first}.` : `Habari, ${first}.`} <span className="font-normal italic text-accent">{isNew ? "Let’s set up your workbench." : "One session today?"}</span>
           </h1>
         </div>

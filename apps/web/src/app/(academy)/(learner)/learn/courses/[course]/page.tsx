@@ -30,9 +30,9 @@ export default async function CourseRoadmapPage({ params }: { params: Promise<{ 
   const cap = path?.capstone;
 
   return (
-    <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-8 focus:outline-none md:py-12">
+    <main id="main-content" tabIndex={-1} className="fx-page">
       <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Dashboard</Link> / {o.course.title}</nav>
-      <h1 className="mt-3 text-h2 font-medium text-balance">{o.course.title}</h1>
+      <h1 className="fx-title mt-3">{o.course.title}</h1>
       <p className="mt-3 max-w-2xl text-lead text-text-secondary text-pretty">{o.course.summary}</p>
       <div className="mt-4 max-w-2xl space-y-3">
         {o.course.statusLabel && <p className="text-sm font-medium">{o.course.statusLabel}</p>}

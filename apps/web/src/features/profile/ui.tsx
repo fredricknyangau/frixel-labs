@@ -9,7 +9,7 @@ export const ghostBtn = "inline-flex min-h-11 items-center justify-center rounde
 /** A profile section: the same card as every other learner page (rounded-xl border p-6), one heading scale. */
 export function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-h`} id={id} className="flex flex-col gap-5 rounded-xl border border-border p-5 medium:p-6">
+    <section aria-labelledby={`${id}-h`} id={id} className="fx-card flex flex-col gap-5">
       <div>
         <h2 id={`${id}-h`} className="text-lg font-semibold">{title}</h2>
         {intro && <p className="mt-1 text-sm text-text-secondary">{intro}</p>}

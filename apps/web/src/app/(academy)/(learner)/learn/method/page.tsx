@@ -10,5 +10,5 @@ export default async function MethodPage() {
   const methods = (unwrap(m, "/learn/method") as { items: Method[] }).items;
   const trials = (unwrap(t, "/learn/method") as { items: Trial[] }).items;
   const prefs = unwrap(p, "/learn/method") as Prefs;
-  return <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-8 focus:outline-none md:py-10"><MethodBoard methods={methods} trials={trials} defaultMethod={prefs.defaultMethod} /></main>;
+  return <main id="main-content" tabIndex={-1} className="fx-page"><MethodBoard methods={methods} trials={trials} defaultMethod={prefs.defaultMethod} /></main>;
 }

@@ -96,7 +96,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
       <div className="min-w-0">
         <NotebookPanel as="header" variant="ruled" className="mb-4 p-4 pl-12 sm:p-6 sm:pl-14">
           <p className="eyebrow">{data.course.title} · {data.module.title} · Lesson {lesson.position.index} of {lesson.position.total}</p>
-          <h1 id="lesson-title" className="mt-3 text-h2 font-medium text-balance">{lesson.title}</h1>
+          <h1 id="lesson-title" className="fx-title mt-3">{lesson.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             <ProgressRing value={current + 1} max={steps.length} label={`Step ${current + 1} of ${steps.length}: ${sectionNow.text}`} />
             <p className="text-sm text-text-secondary">About {lesson.estimatedMinutes} minutes (an estimate)</p>

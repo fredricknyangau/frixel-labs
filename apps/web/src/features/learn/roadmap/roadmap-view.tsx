@@ -39,7 +39,7 @@ export function RoadmapView({ title, modules, capstone, current }: RoadmapProps)
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="flex max-w-[620px] flex-col gap-2.5">
           <p className="font-mono text-xs tracking-[0.12em] text-fx-subtle">PILOT PATH</p>
-          <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight">{title}, <span className="font-normal italic text-accent">the whole map.</span></h1>
+          <h1 className="fx-title">{title}, <span className="font-normal italic text-accent">the whole map.</span></h1>
           <p className="text-[0.9375rem] leading-relaxed text-fx-muted">{modules.length} modules{capstone ? ", then a capstone" : ""}. Select a module to see its lessons. Your progress is shown as you complete lessons.</p>
         </div>
         <div className="flex flex-col items-end gap-3">

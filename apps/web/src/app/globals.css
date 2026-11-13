@@ -90,6 +90,21 @@
 @media (min-width: 600px) {
   :root { --app-bar-h: 56px; --bottom-nav-h: 0px; }
 }
+/*
+ * Learner page frame (slice E4): ONE container, gutter, page title and card for the learner app, so every page matches.
+ * `.fx-page` is the wide frame (dashboard, roadmap, boards); `.fx-page-narrow` is for forms and reading. Notebook pages keep
+ * their hand-written title (`HandTitle`) as the documented paper variant. New classes only; no existing rule changed.
+ */
+.fx-page { margin-inline: auto; display: flex; width: 100%; max-width: 1120px; flex: 1 1 0%; flex-direction: column; padding: 1.5rem 1rem 2.5rem; }
+.fx-page:focus { outline: none; }
+.fx-page-narrow { max-width: 768px; }
+.fx-title { font-size: 2rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.025em; text-wrap: balance; }
+.fx-card { border-radius: 0.75rem; border: 1px solid var(--color-border); padding: 1.25rem; }
+@media (min-width: 600px) {
+  .fx-page { padding: 2rem 1.25rem 4rem; }
+  .fx-card { padding: 1.5rem; }
+}
+
 /* Only where the learner shell is mounted, so the marketing site keeps its own scroll-padding (WCAG 2.4.11). */
 :root:has(.fx-shell) {
   scroll-padding-top: calc(var(--app-bar-h) + env(safe-area-inset-top) + 8px);

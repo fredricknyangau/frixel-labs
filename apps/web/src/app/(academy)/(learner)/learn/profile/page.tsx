@@ -29,9 +29,9 @@ export default async function ProfilePage() {
   const pf = portfolio.ok ? portfolio.data.portfolio : null;
   const summary: PortfolioSummary = !pf ? { state: "none", publicUrl: null } : { state: pf.hidden ? "hidden" : pf.isPublic ? "public" : "private", publicUrl: publicAddress(pf.slug), hiddenReason: pf.hidden?.reason };
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pb-16 pt-6 focus:outline-none medium:px-5 medium:pt-8">
+    <main id="main-content" tabIndex={-1} className="fx-page fx-page-narrow gap-6">
       <div>
-        <h1 className="text-[2rem] font-semibold leading-tight tracking-tight">Your profile</h1>
+        <h1 className="fx-title">Your profile</h1>
         <p className="mt-2 max-w-prose text-text-secondary">Only you can see this. Staff never read your profile or study times.</p>
       </div>
       <SummaryCard s={p.summary} />
