@@ -157,3 +157,9 @@ Branch: feat/academy-admin-d
 What: the second full run showed the API lint step failing (my admin-people spec used `$queryRawUnsafe`, forbidden by ADR-0012). I had not caught it earlier because I only read the tail of each step's output. The helper now uses a tagged template over a hard-coded, `information_schema`-checked list of the user-keyed tables (a new such table fails the test until the erasure and the list are updated). `eslint .` passes, `admin-people` 21/21. That run's e2e result was discarded and the full suite is restarted, with every step's exit status recorded.
 Note: a machine restart wiped /tmp (and the running test) once during this slice; the run was restarted from the committed branch.
 Needs from Fred: none
+
+## 2026-11-14 · slice D · pr · done
+Branch: feat/academy-admin-d
+What: final full checks, every step's exit status read: api typecheck 0, lint 0, unit 194/194; admin typecheck 0, lint 0, build 0; full api e2e 26 files, 312/312. Playwright `academy-d.spec.ts` 9/9. Attribution check on the 10 commits printed nothing; author is Fred. origin/main is merged into the branch.
+Next: PR D number, then fix/admin-e2e-legacy and fix/admin-decisions.
+Needs from Fred: none
