@@ -111,3 +111,24 @@ export class CapstoneProjectsQueryDto {
   @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
   @IsOptional() @IsString() @MaxLength(200) cursor?: string;
 }
+
+/** GET /admin/people */
+export class PeopleQueryDto {
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @IsIn(['learner', 'instructor', 'admin']) role?: 'learner' | 'instructor' | 'admin';
+  @IsOptional() @IsIn(['active', 'disabled']) status?: 'active' | 'disabled';
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}
+
+/** POST /admin/people/:id/erase: the typed address is compared on the server and never echoed. */
+export class EraseDto extends ReasonDto {
+  @Transform(trim) @IsString() @MinLength(3) @MaxLength(254) confirm_email!: string;
+}
+
+/** GET /admin/access-requests/export */
+export class ExportRequestsQueryDto {
+  @IsOptional() @IsIn(['pending', 'approved', 'rejected', 'decided', 'all']) status?: 'pending' | 'approved' | 'rejected' | 'decided' | 'all';
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(100) search?: string;
+  @IsOptional() @IsIn(['true', 'false']) include_emails?: 'true' | 'false';
+}

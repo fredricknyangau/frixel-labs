@@ -137,6 +137,7 @@ export interface ProductRow {
   name: string;
   stage: "live" | "pilot" | "pre_launch" | "internal";
   summary: string;
+  publicUrl: string | null;
   checkedAt: string;
   healthResult: { state: "up" | "down" | "not_configured"; httpStatus: number | null; latencyMs: number | null; reason: string | null };
 }
@@ -404,4 +405,25 @@ export interface OutcomesPreview {
   minimumLearnersPerFigure: number;
   figures: Record<string, OutcomeFigure>;
   notes: string[];
+}
+
+/* ---- Academy management, slice D ---- */
+export interface PersonRow {
+  id: string;
+  display_name: string;
+  email_masked: string;
+  roles: string[];
+  status: "active" | "disabled";
+  created_at: string;
+  areas: Array<"academy">;
+}
+
+export interface PersonDetail {
+  id: string;
+  display_name: string;
+  email_masked: string;
+  roles: string[];
+  status: "active" | "disabled";
+  created_at: string;
+  academy: null | { enrolments: number; access_requests: number; invites: number; has_portfolio: boolean };
 }

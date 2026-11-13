@@ -6,6 +6,8 @@ import { PrismaService } from '../../../core/database/prisma.service.js';
 const latest = { orderBy: { version: 'desc' as const }, take: 1 };
 
 /** Learner-facing reads and writes. All methods that must join a transaction take `db`. */
+export type EnrolmentSource = 'cli_grant' | 'self_enrol' | 'admin_grant' | 'invite_grant';
+
 @Injectable()
 export class LearnerRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -27,12 +29,13 @@ export class LearnerRepository {
     });
   }
 
-  grant(courseId: string, userId: string, grantedBy: string, db: DbClient = this.prisma) {
-    // Upsert: re-granting after a revoke reactivates the SAME enrolment (history kept).
+  /** `source` says HOW access was given (CHECK: cli_grant | self_enrol | admin_grant | invite_grant). */
+  grant(courseId: string, userId: string, grantedBy: string, db: DbClient = this.prisma, source: EnrolmentSource = 'cli_grant') {
+    // Upsert: re-granting after a revoke reactivates the SAME enrolment (history kept); the source then records the latest grant.
     return db.enrolment.upsert({
       where: { userId_courseId: { userId, courseId } },
-      create: { userId, courseId, source: 'cli_grant', grantedBy },
-      update: { revokedAt: null, grantedBy },
+      create: { userId, courseId, source, grantedBy },
+      update: { revokedAt: null, grantedBy, source },
     });
   }
 

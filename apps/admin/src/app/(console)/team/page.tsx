@@ -21,11 +21,20 @@ const ROWS: Array<{ permission: string; what: string; instructor: boolean }> = [
   { permission: "academy.submissions:read", what: "See submissions", instructor: true },
   { permission: "academy.submissions:review", what: "Review submissions", instructor: true },
   { permission: "academy.submissions:defense", what: "Record project defences", instructor: true },
+  { permission: "academy.catalogue:read", what: "See courses, enrolment counts, capstones and content publishing", instructor: true },
+  { permission: "academy.insights:read", what: "See learning signals and the outcomes preview", instructor: true },
+  { permission: "academy.feedback:read", what: "Read learner feedback", instructor: false },
+  { permission: "academy.feedback:triage", what: "Triage learner feedback", instructor: false },
+  { permission: "academy.portfolios:read", what: "See public portfolios", instructor: false },
+  { permission: "academy.portfolios:moderate", what: "Hide or unhide a public portfolio", instructor: false },
+  { permission: "academy.requests:export", what: "Export access requests as CSV", instructor: false },
   { permission: "identity.staff:read", what: "See the team", instructor: false },
   { permission: "identity.staff:write", what: "Change roles, suspend, reset authenticators", instructor: false },
   { permission: "identity.sessions:revoke-own", what: "Revoke your own sessions", instructor: true },
   { permission: "platform.audit:read", what: "Read the audit log", instructor: false },
   { permission: "platform.products:read", what: "See product health", instructor: false },
+  { permission: "platform.people:read", what: "See every account", instructor: false },
+  { permission: "platform.dsar:write", what: "Export a person's data and erase a learner's personal data", instructor: false },
 ];
 
 export default async function TeamPage() {
@@ -36,7 +45,7 @@ export default async function TeamPage() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1>
-        <p className="text-sm text-text-secondary">Staff need an authenticator app. Role changes, suspensions and authenticator resets ask for a fresh code. To make a learner staff, open them under Learners.</p>
+        <p className="text-sm text-text-secondary">Staff need an authenticator app. Role changes, suspensions and authenticator resets ask for a fresh code. After a reset, or for a new staff member, the operator issues a single-use enrolment code with the CLI (issue-staff-enrolment). To make a learner staff, open them under Learners.</p>
       </div>
       <TeamTable items={res.data.items} selfId={me.ok ? me.data.user.id : null} canWrite={canWrite} />
       <section aria-labelledby="perm-heading" className="space-y-3">

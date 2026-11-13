@@ -38,6 +38,8 @@ export interface ProductDefinition {
   health: 'academy' | 'site' | null;
   /** The console area this product opens; null for the internal admin console row (not an area). */
   area: AreaDefinition | null;
+  /** Where people reach it. Interim Vercel URLs until frixellabs.com exists (Fred, 2026-11-08); null when there is none. */
+  publicUrl: string | null;
 }
 
 type NavExtra = Partial<Pick<NavItemDefinition, 'available' | 'unavailableReason' | 'badge'>>;
@@ -64,6 +66,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
     stage: 'pilot',
     summary: 'Invite-only developer academy: learner app and API (apps/web, apps/api).',
     health: 'academy',
+    publicUrl: 'https://frixellabs.vercel.app/academy',
     area: {
       name: 'Academy',
       mono: 'A',
@@ -89,6 +92,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
     stage: 'live',
     summary: 'frixellabs.com marketing site (apps/web, company host).',
     health: 'site',
+    publicUrl: 'https://frixellabs.vercel.app',
     area: {
       name: 'Website',
       mono: 'W',
@@ -102,6 +106,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
     stage: 'live',
     summary: 'Brand assets and visual reference (docs/05-design).',
     health: null,
+    publicUrl: null,
     area: { name: 'Brand', mono: 'B', basePath: '/brand', nav: [item('assets', 'Assets & tokens', '/brand', null)] },
   },
   {
@@ -110,6 +115,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
     stage: 'pre_launch',
     summary: 'Built, not in use yet: no tenants.',
     health: null,
+    publicUrl: null,
     area: {
       name: 'Frixel Connect',
       mono: 'C',
@@ -128,6 +134,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
     stage: 'pre_launch',
     summary: 'Built, not in use yet: no farms.',
     health: null,
+    publicUrl: null,
     area: {
       name: 'KukuFiti',
       mono: 'K',
@@ -139,7 +146,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
       ],
     },
   },
-  { id: 'admin', name: 'Admin console', stage: 'internal', summary: 'This console (apps/admin). Its backend is the API checked under Frixel Academy.', health: null, area: null },
+  { id: 'admin', name: 'Admin console', stage: 'internal', summary: 'This console (apps/admin). Its backend is the API checked under Frixel Academy.', health: null, area: null, publicUrl: null },
 ];
 
 /** The fixed platform area. Always first in the registry response. */
@@ -152,6 +159,7 @@ export const PLATFORM_AREA: AreaDefinition & { summary: string } = {
     item('home', 'Home', '/', null),
     item('products', 'Products', '/products', 'platform.products:read'),
     item('team', 'Team & access', '/team', 'identity.staff:read'),
+    item('people', 'People', '/people', 'platform.people:read'),
     item('audit', 'Audit log', '/audit', 'platform.audit:read'),
     item('settings', 'Settings', '/settings', null),
   ],

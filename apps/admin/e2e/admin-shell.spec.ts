@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, PASSWORD } from "./support/accounts";
+import { createAccount, issueEnrolmentCode, PASSWORD } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { totp } from "./support/totp";
 
 /** Any CSP violation or console error on a page is a failure: the nonce-based policy must not break the UI. */
 function watchConsole(page: Page) {
   const problems: string[] = [];
-  // The browser logs every non-2xx fetch as a console error. A 401 here is an EXPECTED API answer
-  // (we submit a wrong code on purpose); the UI assertions cover it. Everything else still fails.
-  const expected401 = /Failed to load resource: the server responded with a status of 401/;
+  // The browser logs every non-2xx fetch as a console error. A 401/403 here is an EXPECTED API answer
+  // (we submit a wrong code or enrolment code on purpose); the UI assertions cover it. Everything else still fails.
+  const expected401 = /Failed to load resource: the server responded with a status of (401|403)/;
   page.on("console", (m) => {
     if (expected401.test(m.text())) return;
     if (m.type() === "error" || /content security policy/i.test(m.text())) problems.push(m.text());
@@ -67,6 +67,7 @@ test.describe("admin shell", () => {
   test("staff: enrol an authenticator, reach the console, sign out, sign back in with a code", async ({ page }) => {
     const problems = watchConsole(page);
     const { email } = await createAccount("admin");
+    const enrolmentCode = issueEnrolmentCode(email);
 
     // 1. Password step, then forced to enrol (no authenticator yet).
     await signIn(page, email);
@@ -74,6 +75,11 @@ test.describe("admin shell", () => {
     await expect(page.getByRole("heading", { name: "Set up your authenticator" })).toBeVisible();
     await expectNoAxeViolations(page);
     await page.getByLabel("Password").fill(PASSWORD);
+    // A wrong enrolment code is refused: the password alone is not enough.
+    await page.getByLabel("Enrolment code").fill("A".repeat(43));
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(appAlert(page)).toContainText(/enrolment code is not valid/i);
+    await page.getByLabel("Enrolment code").fill(enrolmentCode);
     await page.getByRole("button", { name: "Continue" }).click();
 
     // 2. Secret shown; prove a code (previous step: the next sign-in will use the current one).

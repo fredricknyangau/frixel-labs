@@ -1,5 +1,5 @@
 /**
- * Masks an email for admin responses (ADR-0021, Kenya DPA 2022 s.41 data minimisation):
+ * Masks an email for admin responses (ADR-0021, Kenya Data Protection Act, 2019 s.41 data minimisation):
  * first character of the local part + five bullets + "@domain", e.g. "a•••••@example.com".
  * Anything without a usable "@" is masked completely, so a malformed value can never leak.
  * Plain TypeScript.

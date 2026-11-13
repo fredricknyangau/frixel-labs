@@ -79,6 +79,19 @@ export default async function AccessRequestsPage({ searchParams }: { searchParam
           <button type="submit" className="min-h-8 rounded-md border border-border bg-surface-1 px-3 text-xs hover:bg-surface-2">Search</button>
         </form>
       </div>
+      {perms.includes("academy.requests:export") ? (
+        // A plain GET form: the browser downloads the CSV (the server sends Content-Disposition). No client code needed.
+        <form method="get" action="/api/v1/admin/access-requests/export" aria-label="Export requests as CSV" className="flex flex-wrap items-center gap-3">
+          <input type="hidden" name="status" value={status} />
+          {search ? <input type="hidden" name="search" value={search} /> : null}
+          <button type="submit" className="min-h-8 rounded-md border border-border bg-surface-1 px-3 text-xs hover:bg-surface-2">Export CSV</button>
+          <label className="inline-flex min-h-8 items-center gap-2 text-xs text-text-secondary">
+            <input type="checkbox" name="include_emails" value="true" className="h-4 w-4 accent-accent" />
+            Include full emails
+          </label>
+          <span className="text-xs text-text-meta">Same filters as this list, up to 5,000 rows. Emails are masked unless ticked. Logged.</span>
+        </form>
+      ) : null}
       {review && !reviewItem ? <Alert tone="info">That request is not in the latest 50. Search for it by name.</Alert> : null}
       <RequestsTable
         key={`${status}|${search}|${params.cursor ?? ""}`}

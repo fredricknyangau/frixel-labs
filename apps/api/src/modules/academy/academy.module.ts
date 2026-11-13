@@ -25,6 +25,7 @@ import { ReviewService } from './services/study/review.service.js';
 import { SessionService } from './services/study/session.service.js';
 import { SetupService, WeekService } from './services/study/setup-week.service.js';
 import { PublicController } from './controllers/public.controller.js';
+import { LearnerExportController } from './controllers/learner-export.controller.js';
 import { PortfolioController } from './controllers/portfolio.controller.js';
 import { AccessRequestService } from './services/access-request.service.js';
 import { OutcomesService } from './services/outcomes.service.js';
@@ -35,6 +36,7 @@ import { OnboardingService } from './services/onboarding.service.js';
 import { PilotMetricsService } from './services/pilot-metrics.service.js';
 import { PublishService } from './services/publish.service.js';
 import { PublishRunService } from './services/publish-run.service.js';
+import { DataRightsService } from './services/data-rights.service.js';
 import { FeedbackAdminService } from './services/feedback-admin.service.js';
 import { PortfolioAdminService } from './services/portfolio-admin.service.js';
 import { InsightsService } from './services/insights.service.js';
@@ -47,8 +49,8 @@ import { CatalogueAdminService } from './services/catalogue-admin.service.js';
  */
 @Module({
   imports: [IdentityModule, PlatformModule],
-  controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService, OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService, FeedbackAdminService, PortfolioAdminService],
-  exports: [OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService, FeedbackAdminService, PortfolioAdminService, OutcomesService],
+  controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController, LearnerExportController],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService, OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService, FeedbackAdminService, PortfolioAdminService, DataRightsService],
+  exports: [OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService, FeedbackAdminService, PortfolioAdminService, OutcomesService, DataRightsService],
 })
 export class AcademyModule {}

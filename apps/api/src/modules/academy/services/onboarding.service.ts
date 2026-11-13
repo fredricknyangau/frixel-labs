@@ -8,7 +8,8 @@ import { AppError } from '../../../core/errors/app-error.js';
 import { clampLimit, decodeCursor, encodeCursor } from '../../../core/pagination/keyset.js';
 import { likePrefix } from '../../../core/search/like-prefix.js';
 import { InviteAcceptedHooks, InviteAdminService, inviteStatus, type InviteAcceptedEvent, type InviteStatus } from '../../identity/index.js';
-import { AuditContext, AuditService } from '../../platform/index.js';
+import { AuditContext, AuditService, maskEmail } from '../../platform/index.js';
+import { csvRow } from '../domain/access-request.js';
 import { LearnerRepository } from '../repositories/learner.repository.js';
 
 export type RequestStatus = 'pending' | 'approved' | 'rejected';
@@ -114,6 +115,45 @@ export class OnboardingService implements OnModuleInit {
       items: page.map(toRequestView),
       nextCursor: rows.length > limit && last ? encodeCursor(last.created_at_iso, last.id) : null,
     };
+  }
+
+  /** Rows an export may contain: one CSV is capped so it cannot become a bulk dump. */
+  static readonly EXPORT_MAX_ROWS = 5000;
+
+  /**
+   * CSV of access requests with the same filters as the list (ADR-0022). Emails are MASKED unless `includeEmails`.
+   * Never selects ip_hash. The audit row is written BEFORE the file is returned and records the row count, the status
+   * filter, whether a search was used (not its text, which can be an address) and `include_emails`.
+   */
+  async exportCsv(ctx: AuditContext, query: { status?: RequestStatus | 'decided' | 'all'; search?: string; includeEmails: boolean }): Promise<{ csv: string; rows: number }> {
+    const conditions: Prisma.Sql[] = [];
+    if (query.status === 'pending') conditions.push(Prisma.sql`d.id IS NULL`);
+    else if (query.status === 'decided') conditions.push(Prisma.sql`d.id IS NOT NULL`);
+    else if (query.status === 'approved') conditions.push(Prisma.sql`d.decision = 'approved'`);
+    else if (query.status === 'rejected') conditions.push(Prisma.sql`d.decision = 'rejected'`);
+    const prefix = likePrefix(query.search);
+    if (prefix) conditions.push(Prisma.sql`(lower(r.name) LIKE ${prefix} OR lower(r.email::text) LIKE ${prefix})`);
+    const where = conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<{ created_at_iso: string; name: string; email: string; course: string | null; experience_level: string; hours_per_week: string; device: string; motivation: string; decision: string | null; decided_at_iso: string | null }[]>`
+      SELECT to_char(r.created_at AT TIME ZONE 'UTC', ${TS_FORMAT}) AS created_at_iso, r.name, r.email::text AS email, r.course_slug AS course,
+             r.experience_level, r.hours_per_week, r.device, r.motivation, d.decision,
+             to_char(d.decided_at AT TIME ZONE 'UTC', ${TS_FORMAT}) AS decided_at_iso
+      FROM academy.access_requests r
+      LEFT JOIN academy.access_request_decisions d ON d.request_id = r.id
+      ${where}
+      ORDER BY r.created_at DESC, r.id DESC
+      LIMIT ${OnboardingService.EXPORT_MAX_ROWS}`;
+    await this.prisma.$transaction((tx) =>
+      this.audit.record(tx, {
+        ...ctx,
+        action: 'academy.requests.exported',
+        targetType: 'access_requests',
+        after: { row_count: rows.length, status: query.status ?? 'all', search_used: Boolean(prefix), include_emails: query.includeEmails, capped: rows.length === OnboardingService.EXPORT_MAX_ROWS },
+      }),
+    );
+    const header = ['created_at', 'name', 'email', 'course', 'experience_level', 'hours_per_week', 'device', 'motivation', 'status', 'decided_at'];
+    const lines = rows.map((r) => csvRow([r.created_at_iso, r.name, query.includeEmails ? r.email : maskEmail(r.email), r.course, r.experience_level, r.hours_per_week, r.device, r.motivation, r.decision ?? 'pending', r.decided_at_iso]));
+    return { csv: `${[csvRow(header), ...lines].join('\n')}\n`, rows: rows.length };
   }
 
   /**
@@ -326,9 +366,7 @@ export class OnboardingService implements OnModuleInit {
     if (!grant) return;
     // Claim atomically so a retry can never grant twice.
     if ((await tx.inviteCourseGrant.updateMany({ where: { inviteId: event.inviteId, appliedAt: null }, data: { appliedAt: new Date() } })).count !== 1) return;
-    // NOTE: enrolments.source keeps its existing allowed value ('cli_grant'): widening that CHECK needs Fred's
-    // approval (UNATTENDED-LOG D20). Provenance is carried by granted_by and by the audit row below.
-    await this.learners.grant(grant.courseId, event.userId, `invite:${event.inviteId}`, tx);
+    await this.learners.grant(grant.courseId, event.userId, `invite:${event.inviteId}`, tx, 'invite_grant');
     await this.audit.record(tx, {
       actor: null,
       action: 'academy.access.granted',

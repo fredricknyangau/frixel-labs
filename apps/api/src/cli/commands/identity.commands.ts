@@ -1,5 +1,6 @@
 import { AppConfig } from '../../core/config/app-config.js';
 import { ROLES, isRole } from '../../modules/identity/domain/roles.js';
+import { EnrolmentTokenService } from '../../modules/identity/services/enrolment-token.service.js';
 import { InviteService } from '../../modules/identity/services/invite.service.js';
 import { CliUsageError, requireOption, type CliCommand } from '../types.js';
 
@@ -31,5 +32,18 @@ export const listUsers: CliCommand = {
     console.table(
       users.map((u) => ({ id: u.id, email: u.email, name: u.displayName, status: u.status, roles: u.roles.join(','), created: u.createdAt.toISOString() })),
     );
+  },
+};
+
+export const issueStaffEnrolment: CliCommand = {
+  name: 'issue-staff-enrolment',
+  summary: 'Issue a single-use, 24-hour code that lets a staff member set up their authenticator (first enrolment or after a reset)',
+  usage: 'issue-staff-enrolment --email <address>',
+  async run({ app, options }) {
+    const email = requireOption({ app, options }, 'email');
+    const issued = await app.get(EnrolmentTokenService).issue({ email, createdBy: `cli:${process.env.USER ?? 'unknown'}` });
+    console.log(`\nEnrolment code created for ${issued.email}. Expires: ${issued.expiresAt.toISOString()}`);
+    console.log('\nGive it to them through a channel you trust (not the same one as their password). It is shown ONLY ONCE:\n');
+    console.log(`  ${issued.token}\n`);
   },
 };

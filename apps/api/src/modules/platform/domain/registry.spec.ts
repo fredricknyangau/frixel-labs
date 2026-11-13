@@ -5,7 +5,7 @@ import { PRODUCTS, PLATFORM_AREA } from '../products.config.js';
 const ids = (held: string[]) => buildRegistry(new Set(held)).areas.map((a) => a.id);
 const nav = (held: string[], area: string) => buildRegistry(new Set(held)).areas.find((a) => a.id === area)?.nav.map((n) => n.key);
 
-const ADMIN = ['academy.requests:read', 'academy.invites:read', 'academy.learners:read', 'academy.submissions:read', 'academy.catalogue:read', 'academy.insights:read', 'academy.feedback:read', 'academy.portfolios:read', 'identity.staff:read', 'platform.audit:read', 'platform.products:read'];
+const ADMIN = ['academy.requests:read', 'academy.invites:read', 'academy.learners:read', 'academy.submissions:read', 'academy.catalogue:read', 'academy.insights:read', 'academy.feedback:read', 'academy.portfolios:read', 'platform.people:read', 'identity.staff:read', 'platform.audit:read', 'platform.products:read'];
 const INSTRUCTOR = ['academy.learners:read', 'academy.submissions:read', 'academy.catalogue:read', 'academy.insights:read'];
 
 describe('buildRegistry', () => {

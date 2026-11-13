@@ -7,7 +7,7 @@ import { AuditService } from '../../src/modules/platform/index.js';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { cookieFrom, createLearner, get, login, loginCookie, post, STRONG_PASSWORD } from '../support/http.js';
 import { assertNoLearnerPrivateData } from '../support/learner-private.js';
-import { codeFor, createStaff, signInWithRecovery } from '../support/staff.js';
+import { codeFor, createStaff, issueEnrolmentToken, signInWithRecovery } from '../support/staff.js';
 
 let t: TestApp;
 beforeAll(async () => {
@@ -88,17 +88,18 @@ describe('admin routes: authentication and authorization', () => {
 describe('staff MFA', () => {
   it('enrolment: wrong password / wrong code are refused; success rotates the session and returns 10 recovery codes', async () => {
     const { userId } = await createLearner(t, 'a@example.com', { role: 'admin' });
+    const enrolmentToken = await issueEnrolmentToken(t, 'a@example.com');
     const first = cookieFrom(await login(t, 'a@example.com'));
-    await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', first).send({ password: 'not-the-password!!' }).expect(401);
-    const begin = await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', first).send({ password: STRONG_PASSWORD }).expect(200);
+    await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', first).send({ password: 'not-the-password!!', enrolmentToken }).expect(401);
+    const begin = await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', first).send({ password: STRONG_PASSWORD, enrolmentToken }).expect(200);
     expect(begin.body.otpauthUri).toMatch(/^otpauth:\/\/totp\//);
     const secret = Buffer.from((await import('../../src/modules/identity/domain/totp.js')).base32Decode(begin.body.secret));
 
-    const bad = await post(t.app, '/api/v1/auth/mfa/enrol/confirm').set('Cookie', first).send({ code: '000000' });
+    const bad = await post(t.app, '/api/v1/auth/mfa/enrol/confirm').set('Cookie', first).send({ code: '000000', enrolmentToken });
     expect(bad.status).toBe(401);
     expect(bad.body.error.code).toBe('invalid_mfa_code');
 
-    const ok = await post(t.app, '/api/v1/auth/mfa/enrol/confirm').set('Cookie', first).send({ code: codeFor(secret, -1) }).expect(200);
+    const ok = await post(t.app, '/api/v1/auth/mfa/enrol/confirm').set('Cookie', first).send({ code: codeFor(secret, -1), enrolmentToken }).expect(200);
     expect(ok.body.recoveryCodes).toHaveLength(10);
     const second = cookieFrom(ok);
     expect(second).not.toBe(first);
@@ -119,7 +120,7 @@ describe('staff MFA', () => {
     for (const code of ok.body.recoveryCodes as string[]) expect(blob).not.toContain(code);
 
     // Already enrolled: begin again is a conflict.
-    await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', second).send({ password: STRONG_PASSWORD }).expect(409);
+    await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', second).send({ password: STRONG_PASSWORD, enrolmentToken }).expect(409);
   });
 
   it('sign-in: verify_required -> TOTP verify works once; replaying the same code fails', async () => {
@@ -174,7 +175,7 @@ describe('staff MFA', () => {
     await post(t.app, '/api/v1/auth/mfa/verify').set('Cookie', cookie).send({ code: '123456', recoveryCode: 'AAAA-AAAA-AAAA-AAAA' }).expect(400);
     await createLearner(t, 'l@example.com');
     const learner = await loginCookie(t, 'l@example.com');
-    await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', learner).send({ password: STRONG_PASSWORD }).expect(403);
+    await post(t.app, '/api/v1/auth/mfa/enrol/begin').set('Cookie', learner).send({ password: STRONG_PASSWORD, enrolmentToken: 'A'.repeat(43) }).expect(403);
     const status = await withCookie('/api/v1/auth/mfa/status', learner).expect(200);
     expect(status.body.required).toBe(false);
   });
