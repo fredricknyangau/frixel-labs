@@ -242,7 +242,7 @@ jobs:
         env:
           # The throwaway in-job database: lets the slice E spec put rows in states only staff tools reach (hidden portfolio, triaged note).
           E2E_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
-        run: npm -w web run e2e -- e2e/session-switching.spec.ts e2e/learner-e.spec.ts
+        run: npm -w web run e2e -- e2e/session-switching.spec.ts e2e/learner-e.spec.ts e2e/learner-journey.spec.ts
       - name: Service logs (on failure)
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log" || true
