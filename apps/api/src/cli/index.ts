@@ -7,13 +7,13 @@ import { migrateStatus } from './commands/migrate-status.command.js';
 import { CliUsageError, type CliCommand } from './types.js';
 
 /**
- * Operator CLI (v1 has no admin UI; admin operations live here).
+ * Operator CLI: local development and emergencies only. Day-to-day jobs are done in the admin console.
  *   npm run build && npm run cli -- <command> [--option value]
  */
 const commands: CliCommand[] = [migrateStatus, publishContent, grantAccess, revokeAccess, seedCapstone, listSubmissions, reviewSubmission, createInvite, listUsers, issueStaffEnrolment, listAccessRequests, exportAccessRequests, recordDefense];
 
 function help(): void {
-  console.log('Frixel API operator CLI\n\nUsage: npm run cli -- <command> [options]\n');
+  console.log('Frixel API operator CLI (local development and emergencies; use the admin console for day-to-day jobs)\n\nUsage: npm run cli -- <command> [options]\n');
   for (const c of commands) console.log(`  ${c.name.padEnd(18)} ${c.summary}\n  ${' '.repeat(18)} ${c.usage}`);
 }
 

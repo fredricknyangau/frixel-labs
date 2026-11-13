@@ -3,7 +3,7 @@ import type { CliCommand } from '../types.js';
 
 export const migrateStatus: CliCommand = {
   name: 'migrate-status',
-  summary: 'Show which migrations are applied (wraps `prisma migrate status`)',
+  summary: '[dev-only] Show which migrations are applied (wraps `prisma migrate status`)',
   usage: 'migrate-status',
   needsApp: false,
   async run() {

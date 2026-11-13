@@ -2,7 +2,7 @@
 
 **Status:** Accepted (Fred, 2026-11-11; drafted unattended 2026-11-08)
 **Date:** 2026-11-08
-**Amended by:** [ADR-0022](0022-academy-management-in-admin.md) (new academy and platform permissions)
+**Amended by:** [ADR-0022](0022-academy-management-in-admin.md) (new academy and platform permissions); admin parity (2026-11-13): the enrolment code is also issued from the admin Team page, `POST /admin/staff/:id/enrolment-code` (identity.staff:write plus step-up, audit `identity.staff.enrolment_code_issued`, never for yourself). The CLI command stays for local development and emergencies.
 **Refines:** [ADR-0014](0014-authentication-implementation.md) (closes its "no MFA" gap for staff), [ADR-0006](0006-authentication-and-authorization-model.md)
 
 ## Context

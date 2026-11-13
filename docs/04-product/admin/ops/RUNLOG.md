@@ -44,3 +44,12 @@ Parity table (every CLI command read in `apps/api/src/cli/commands/**`):
 Gaps: exactly one (`issue-staff-enrolment`). No new table, column, constraint or index needed (`identity.mfa_enrolment_tokens` already exists).
 Next: P2, enrolment code endpoint (refactor `EnrolmentTokenService` so CLI and admin share one implementation), Team UI, tests, dev-only marks.
 Needs from Fred: none
+
+## 2026-11-13 · G1 · build + checks · done
+Branch: feat/admin-parity
+What: `POST /admin/staff/:id/enrolment-code` (identity.staff:write + step-up, 201, no-store, `{code, expires_at}`); `EnrolmentTokenService` now has one private `issueIn` shared by the CLI `issue` and the new `issueForStaff` (user row locked first, so concurrent issues leave exactly one unused code); audit `identity.staff.enrolment_code_issued` in the same transaction, never the code; 409 for self, non-staff, disabled, already enrolled. Team row action "Enrolment code…" (level-3 ConfirmDialog, result Modal with mono code, Copy, Nairobi expiry, "will not be shown again"). Team/learner/MFA-reset texts no longer point at the CLI. Dev-only marks in `apps/api/README.md` (new "Operator CLI" table) and CLI help. ADR-0019 amended.
+Checks (real results): api typecheck, lint pass; unit 194/194. api e2e `admin-staff-enrolment-code` 10/10 (401, 403 learner, 403 instructor, stale step-up, happy path + code really enrols, validation, 404, 409s, concurrency, audit rolled back on failure with the earlier code still valid, code absent from audit rows, audit API and stdout logs). api e2e `admin-enrolment-token`, `admin-operations` (matrix gained the route), `identity`, `admin-registry`: 4 files, 53/53. admin typecheck, lint, build pass. Playwright `admin-parity.spec.ts` 5/5 (issue + copy + new hire enrols with the code, audit shows it without the code, own row has none, wrong code refused, axe on both dialogs at 1440 and 390). Playwright `operations.spec.ts` + `v2.spec.ts`: 9 pass, 3 fail, the three legacy tests tied to P3/P4/P5 (G2 fixes them).
+Not run, by Fred's instruction ("cut it down"): the full api e2e suite and the full admin Playwright suite. Only the files that share code with this change were run.
+Process note: my first `pkill -f vitest` killed its own shell (exit 144), so that run was repeated.
+Next: attribution check, push, PR, then G2.
+Needs from Fred: none

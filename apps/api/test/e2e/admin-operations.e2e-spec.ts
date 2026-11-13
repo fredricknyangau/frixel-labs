@@ -46,7 +46,7 @@ describe('authorization matrix', () => {
       ['get', `${ADMIN}/submissions`, true], ['get', `${ADMIN}/submissions/${id}`, true], ['post', `${ADMIN}/submissions/${id}/review`, true],
       ['get', `${ADMIN}/projects`, true], ['post', `${ADMIN}/projects/${id}/defense`, true],
       ['get', `${ADMIN}/staff`, false], ['post', `${ADMIN}/staff/${id}/roles`, false], ['post', `${ADMIN}/users/${id}/status`, false],
-      ['post', `${ADMIN}/staff/${id}/mfa/reset`, false], ['get', `${ADMIN}/sessions`, true], ['post', `${ADMIN}/sessions/${id}/revoke`, true],
+      ['post', `${ADMIN}/staff/${id}/mfa/reset`, false], ['post', `${ADMIN}/staff/${id}/enrolment-code`, false], ['get', `${ADMIN}/sessions`, true], ['post', `${ADMIN}/sessions/${id}/revoke`, true],
     ];
     for (const [method, path, instructorMay] of routes) {
       const anon = method === 'get' ? get(t.app, path) : post(t.app, path).send({});

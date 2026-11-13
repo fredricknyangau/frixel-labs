@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import {
   CurrentUser,
   PermissionsGuard,
   RequirePermissions,
+  EnrolmentTokenService,
   RequireStepUp,
   SessionGuard,
   StaffAdminService,
@@ -21,7 +22,10 @@ import { ChangeRoleDto, SetStatusDto } from '../dto/staff.dto.js';
 @Controller({ path: 'admin', version: '1' })
 @UseGuards(SessionGuard, PermissionsGuard)
 export class AdminStaffController {
-  constructor(private readonly staff: StaffAdminService) {}
+  constructor(
+    private readonly staff: StaffAdminService,
+    private readonly enrolment: EnrolmentTokenService,
+  ) {}
 
   @Get('staff')
   @RequirePermissions('identity.staff:read')
@@ -68,6 +72,26 @@ export class AdminStaffController {
     @Req() req: AuthenticatedRequest,
   ) {
     await this.staff.resetMfa(auditContextFor(req, auth), id, body.reason);
+  }
+
+  /**
+   * Issues the single-use, 24-hour code a staff member needs to set up their authenticator (first enrolment or
+   * after a reset). Replaces the CLI's `issue-staff-enrolment`; same service. The code is returned ONCE here and
+   * is never stored (only its hash) or written to the audit row or the logs.
+   */
+  @Post('staff/:id/enrolment-code')
+  @RequirePermissions('identity.staff:write')
+  @RequireStepUp()
+  @HttpCode(201)
+  @Header('Cache-Control', 'no-store')
+  async issueEnrolmentCode(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ReasonDto,
+    @CurrentUser() auth: AuthenticatedUser,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const issued = await this.enrolment.issueForStaff(auditContextFor(req, auth), id, body.reason);
+    return { code: issued.token, expires_at: issued.expiresAt };
   }
 
   @Get('sessions')

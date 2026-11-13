@@ -37,7 +37,7 @@ export const listUsers: CliCommand = {
 
 export const issueStaffEnrolment: CliCommand = {
   name: 'issue-staff-enrolment',
-  summary: 'Issue a single-use, 24-hour code that lets a staff member set up their authenticator (first enrolment or after a reset)',
+  summary: '[emergency: admin Team page does this] Issue a single-use, 24-hour code that lets a staff member set up their authenticator (first enrolment or after a reset)',
   usage: 'issue-staff-enrolment --email <address>',
   async run({ app, options }) {
     const email = requireOption({ app, options }, 'email');

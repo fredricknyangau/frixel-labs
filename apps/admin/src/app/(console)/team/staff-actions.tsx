@@ -7,6 +7,7 @@ import { ReasonForm } from "@/components/reason-form";
 import { Button, Select } from "@/components/ui";
 import { apiSend } from "@/lib/client-api";
 import type { StaffMember } from "@/lib/types";
+import { EnrolmentCodeAction } from "./enrolment-code";
 
 type Mode = null | "role" | "status" | "mfa";
 
@@ -30,6 +31,7 @@ export function StaffActions({ member, selfId }: { member: StaffMember; selfId: 
       <Button variant="secondary" onClick={() => setMode("role")} aria-label={`Change roles for ${member.displayName}`}>Roles…</Button>
       {!isSelf ? <Button variant="secondary" onClick={() => setMode("status")} aria-label={`${member.status === "active" ? "Disable" : "Enable"} ${member.displayName}`}>{member.status === "active" ? "Disable…" : "Enable…"}</Button> : null}
       {!isSelf && member.mfaEnrolled ? <Button variant="secondary" onClick={() => setMode("mfa")} aria-label={`Reset MFA for ${member.displayName}`}>Reset MFA…</Button> : null}
+      {!isSelf && !member.mfaEnrolled && member.status === "active" ? <EnrolmentCodeAction member={member} /> : null}
       <Modal open={mode !== null} onClose={() => setMode(null)} title={title}>
         {mode === "role" ? (
           <ReasonForm
@@ -57,7 +59,7 @@ export function StaffActions({ member, selfId }: { member: StaffMember; selfId: 
         ) : null}
         {mode === "mfa" ? (
           <ReasonForm submit={(reason) => apiSend("POST", `/admin/staff/${member.id}/mfa/reset`, { reason })} confirmLabel="Reset authenticator" tone="secondary" onSuccess={done}>
-            <p className="text-sm text-text-secondary">Removes their authenticator and recovery codes and signs them out. They set up a new one at next sign-in using a new enrolment code you issue with the CLI. Confirm their identity first.</p>
+            <p className="text-sm text-text-secondary">Removes their authenticator and recovery codes and signs them out. They set up a new one at next sign-in using a new enrolment code: issue it from this page (Enrolment code…) after the reset. Confirm their identity first.</p>
           </ReasonForm>
         ) : null}
       </Modal>
