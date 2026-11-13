@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { Prisma } from '../../src/generated/prisma/client.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CapstoneService } from '../../src/modules/academy/services/capstone.service.js';
 import { AuditService } from '../../src/modules/platform/index.js';
@@ -86,14 +87,25 @@ async function seedFullLearner(email: string, name: string, slug: string) {
   return { ...l, email, name, slug, projectId: project.id, requestId: request_.id };
 }
 
-/** Every academy table with a user_id column, with the number of rows that user has in it. */
+/**
+ * Every academy table that has a `user_id` column. The list is HARD-CODED on purpose and checked against
+ * information_schema: when someone adds a table keyed by user, this test fails until the erasure (and this list) is
+ * updated, so a new private table can never be forgotten. Identifiers come from this constant, never from a request.
+ */
+const USER_TABLES = [
+  'assessment_attempts', 'attempt_reveals', 'enrolments', 'focus_blocks', 'journal_entries', 'learner_preferences', 'learner_projects',
+  'lesson_notes', 'lesson_progress', 'map_twigs', 'method_trials', 'pilot_feedback', 'portfolios', 'progress_events',
+  'reflection_responses', 'review_items', 'setup_progress', 'study_sessions',
+] as const;
+
+/** The number of rows the user has in each of those tables. */
 async function rowsPerTable(userId: string): Promise<Record<string, number>> {
-  const tables = await t.prisma.$queryRaw<{ table_name: string }[]>`SELECT table_name FROM information_schema.columns WHERE table_schema = 'academy' AND column_name = 'user_id' ORDER BY 1`;
+  const found = await t.prisma.$queryRaw<{ table_name: string }[]>`SELECT table_name FROM information_schema.columns WHERE table_schema = 'academy' AND column_name = 'user_id' ORDER BY 1`;
+  expect(found.map((r) => r.table_name), 'a table with a user_id column was added: extend the erasure and USER_TABLES').toEqual([...USER_TABLES]);
   const out: Record<string, number> = {};
-  for (const { table_name } of tables) {
-    // identifiers come from information_schema, never from a request
-    const [row] = await t.prisma.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM academy."${table_name.replace(/"/g, '')}" WHERE user_id = $1::uuid`, userId);
-    out[table_name] = row!.n;
+  for (const name of USER_TABLES) {
+    const [row] = await t.prisma.$queryRaw<{ n: number }[]>(Prisma.sql`SELECT count(*)::int AS n FROM ${Prisma.raw(`academy.${name}`)} WHERE user_id = ${userId}::uuid`);
+    out[name] = row!.n;
   }
   return out;
 }

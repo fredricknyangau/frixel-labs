@@ -151,3 +151,9 @@ Needs from Fred: none
 Branch: feat/academy-admin-d
 What: the first full e2e run had 3 failing tests (admin-pii masking walk, admin-foundation, admin-people), all caused by my audit rows for `academy.learner.self_exported` and `platform.dsar.erased`, which listed counts under category names such as `journal_entries` and `lesson_notes`. The audit log is readable by staff, so those names (and the per-category amounts) contradict ADR-0017, and the privacy tripwire correctly rejected them. Both audit rows now record ONE total (`private_rows`, `private_rows_deleted`) next to the non-private counts, and the tests assert that no private category name appears in either row. admin-pii, admin-foundation and admin-people re-run: 3 files, 53/53. The full suite is re-run next.
 Needs from Fred: none
+
+## 2026-11-14 · slice D · backend · lint fix
+Branch: feat/academy-admin-d
+What: the second full run showed the API lint step failing (my admin-people spec used `$queryRawUnsafe`, forbidden by ADR-0012). I had not caught it earlier because I only read the tail of each step's output. The helper now uses a tagged template over a hard-coded, `information_schema`-checked list of the user-keyed tables (a new such table fails the test until the erasure and the list are updated). `eslint .` passes, `admin-people` 21/21. That run's e2e result was discarded and the full suite is restarted, with every step's exit status recorded.
+Note: a machine restart wiped /tmp (and the running test) once during this slice; the run was restarted from the committed branch.
+Needs from Fred: none
