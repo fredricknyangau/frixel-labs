@@ -254,6 +254,61 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Slice E4: screenshots and layout metrics of every learner page, uploaded as an artifact (evidence, not a gate: it is not in ci-ok).
+  web-audit:
+    needs: detect
+    if: needs.detect.outputs.web == 'true' && startsWith(github.head_ref, 'feat/academy-learner')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: frixel
+          POSTGRES_PASSWORD: ci_throwaway_only
+          POSTGRES_DB: frixel_web_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U frixel -d frixel_web_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
+      ALLOWED_ORIGINS: http://academy.localhost:3000
+      AUTH_THROTTLE_LIMIT: 1000
+      LOG_LEVEL: error
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run db:migrate:deploy
+      - run: npm -w @frixel/api run build
+      - run: npm -w web run build
+      - name: Start the API and the web app
+        run: |
+          set -euo pipefail
+          (cd apps/api && nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          nohup npm -w web run start > "$RUNNER_TEMP/web.log" 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:4000/api/v1/health
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000/login -H 'Host: academy.localhost:3000'
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Capture the audit
+        env:
+          AUDIT: "1"
+          AUDIT_DIR: ${{ github.workspace }}/audit-out
+        run: npm -w web run e2e -- e2e/ui-audit.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-audit
+          path: audit-out/
+          if-no-files-found: ignore
+          retention-days: 14
+
   web-static:
     needs: detect
     if: needs.detect.outputs.web == 'true'
