@@ -53,3 +53,9 @@ Not run, by Fred's instruction ("cut it down"): the full api e2e suite and the f
 Process note: my first `pkill -f vitest` killed its own shell (exit 144), so that run was repeated.
 Next: attribution check, push, PR, then G2.
 Needs from Fred: none
+
+## 2026-11-13 · G1 · pr · done
+Branch: feat/admin-parity
+What: PR #21 https://github.com/fredricknyangau/frixel-labs/pull/21 (base main). Commit attribution check printed nothing; PR body check printed 0.
+Next: G2 (README P3) on fix/admin-defects; origin/fix/admin-defects did not exist when checked.
+Needs from Fred: none
