@@ -21,7 +21,7 @@ export const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
 export const FEEDBACK_D = "M4 5h16v11H9l-5 4z";
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const itemClass = (on: boolean) => `fx-item flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-[#B5B5B5] hover:text-text-primary"}`;
+const itemClass = (on: boolean) => `fx-item flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-fx-muted hover:text-text-primary"}`;
 
 /**
  * The learner nav list, used by the sidebar (full or rail by CSS) and by the medium drawer (always full).

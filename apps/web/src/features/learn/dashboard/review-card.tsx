@@ -50,23 +50,23 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
     <section id="review" aria-labelledby="review-h" className="flex scroll-mt-4 flex-col gap-4 rounded-xl border border-border p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="review-h" className="text-lg font-semibold">Due for review</h2>
-        <span className="font-mono text-xs text-[#8A8A8A]">{phase === "done" || total === 0 ? "NOTHING DUE" : `${total} DUE TODAY`}</span>
+        <span className="font-mono text-xs text-fx-subtle">{phase === "done" || total === 0 ? "NOTHING DUE" : `${total} DUE TODAY`}</span>
       </div>
-      <p className="text-sm leading-relaxed text-[#B5B5B5]">Questions you missed come back a few days later. Answer them again before they fade.</p>
+      <p className="text-sm leading-relaxed text-fx-muted">Questions you missed come back a few days later. Answer them again before they fade.</p>
 
-      {total === 0 && phase !== "done" && <p className="text-sm text-[#B5B5B5]">Nothing is due. Questions you miss on a first attempt will appear here after a day, then after 3, 7, 14 and 30 days.</p>}
+      {total === 0 && phase !== "done" && <p className="text-sm text-fx-muted">Nothing is due. Questions you miss on a first attempt will appear here after a day, then after 3, 7, 14 and 30 days.</p>}
 
       {total > 0 && phase === "idle" && (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => setPhase("active")} className={`${btn} border border-neutral-4 hover:border-text-secondary`}>Review {items.length} question{items.length === 1 ? "" : "s"} · about {minutes} min</button>
-          {items[0] && <span className="text-[0.8125rem] text-[#8A8A8A]">From {[...new Set(items.map((x) => x.lesson.title))].slice(0, 2).join(" and ")}</span>}
+          {items[0] && <span className="text-[0.8125rem] text-fx-subtle">From {[...new Set(items.map((x) => x.lesson.title))].slice(0, 2).join(" and ")}</span>}
         </div>
       )}
 
       {phase === "active" && item && (
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-2.5 text-[0.9375rem] font-semibold leading-normal">
-            <span className="block font-mono text-[0.6875rem] font-medium uppercase text-[#8A8A8A]">From {item.lesson.title} · {i + 1} of {items.length}</span>
+            <span className="block font-mono text-[0.6875rem] font-medium uppercase text-fx-subtle">From {item.lesson.title} · {i + 1} of {items.length}</span>
             <Html html={item.question.promptHtml} />
           </legend>
           {item.question.options.map((o, oi) => {
@@ -83,7 +83,7 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
           })}
           <div aria-live="polite" className="min-h-[22px] text-sm leading-normal text-[#E5E5E5]">
             {resp?.correct && <>Right. {resp.explanationHtml && <Html html={resp.explanationHtml} />}</>}
-            {resp && !resp.correct && !revealed && <>{resp.hintHtml ? <>Hint: <Html html={resp.hintHtml} /></> : "Not this one."} Try again.{resp.whyHtml?.map((w, k) => <span key={k} className="block text-[#B5B5B5]"><Html html={w} /></span>)}</>}
+            {resp && !resp.correct && !revealed && <>{resp.hintHtml ? <>Hint: <Html html={resp.hintHtml} /></> : "Not this one."} Try again.{resp.whyHtml?.map((w, k) => <span key={k} className="block text-fx-muted"><Html html={w} /></span>)}</>}
             {revealed && !resp!.correct && <>The answer is marked above. {resp!.explanationHtml && <Html html={resp!.explanationHtml} />}</>}
             {error && <span role="alert" className="text-[#F2A07B]">{error}</span>}
           </div>
@@ -97,7 +97,7 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
       {phase === "done" && (
         <div role="status" className="flex flex-col gap-1">
           <span className="font-semibold">Review done: {first.filter(Boolean).length} of {first.length} right first time.</span>
-          <span className="text-sm text-[#B5B5B5]">Right answers come back later, misses come back tomorrow.</span>
+          <span className="text-sm text-fx-muted">Right answers come back later, misses come back tomorrow.</span>
         </div>
       )}
     </section>

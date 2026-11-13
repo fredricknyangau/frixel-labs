@@ -19,7 +19,7 @@ export function TimerPanel({ minutes, formBusy, step, msg, onStart, onStartBreak
   async function confirmDone() { setConfirming(false); await finish(); }
   return (
     <section aria-labelledby="timer-h" className={`flex flex-col gap-3.5 rounded-xl border bg-[#0A0A0A] p-[22px] ${isBreak ? "border-accent" : "border-neutral-4"}`}>
-      <div className="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.1em] text-[#8A8A8A]">
+      <div className="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.1em] text-fx-subtle">
         <h2 id="timer-h" className="m-0 text-[0.6875rem] font-medium">{isBreak ? "BREAK" : "FOCUS BLOCK"}</h2>
         <span className={block?.state === "running" ? "text-accent" : ""}>{block?.state === "running" ? "● RUNNING" : block?.state === "paused" ? "PAUSED" : offerBreak ? "DONE" : "READY"}</span>
       </div>
@@ -35,7 +35,7 @@ export function TimerPanel({ minutes, formBusy, step, msg, onStart, onStartBreak
           <p className="m-0 text-sm" aria-live="polite">{focusedMinutes < 1 ? "Less than a minute so far, so it won’t count. Stop anyway?" : `Log ${focusedMinutes} min and finish?`}</p>
           <div className="flex gap-2">
             <button type="button" autoFocus disabled={busy} onClick={confirmDone} className="min-h-11 flex-1 rounded-md bg-accent px-3 font-semibold text-canvas">{focusedMinutes < 1 ? "Stop" : "Log and finish"}</button>
-            <button type="button" onClick={() => setConfirming(false)} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-[#B5B5B5]">Keep going</button>
+            <button type="button" onClick={() => setConfirming(false)} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-fx-muted">Keep going</button>
           </div>
         </div>
       )}
@@ -45,7 +45,7 @@ export function TimerPanel({ minutes, formBusy, step, msg, onStart, onStartBreak
           <DurationControl label="Break length" value={breakMinutes} onChange={onBreakMinutes} range={BREAK} />
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={onStartBreak} className="min-h-11 flex-1 rounded-md border border-accent px-2.5 py-2.5 font-semibold">Start {breakMinutes}-min break</button>
-            <button type="button" onClick={() => { setOfferBreak(false); setAnnounce("Break skipped."); }} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-[#B5B5B5]">Skip</button>
+            <button type="button" onClick={() => { setOfferBreak(false); setAnnounce("Break skipped."); }} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-fx-muted">Skip</button>
           </div>
         </div>
       )}

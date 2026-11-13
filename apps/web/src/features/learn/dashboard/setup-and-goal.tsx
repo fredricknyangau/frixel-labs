@@ -27,22 +27,22 @@ export function SetupChecklist({ done: initial, firstSessionDone }: { done: stri
         <h2 id="setup-h" className="text-xl font-semibold">Module 00 · Setup checklist</h2>
         <span role="status" className="font-mono text-xs text-accent">{count} of {STEPS.length + 1} done</span>
       </div>
-      <p className="max-w-[620px] text-sm leading-relaxed text-[#B5B5B5]">Never used an API playground or a terminal? Start here. Tick each step off when it&rsquo;s done.</p>
+      <p className="max-w-[620px] text-sm leading-relaxed text-fx-muted">Never used an API playground or a terminal? Start here. Tick each step off when it&rsquo;s done.</p>
       <ol className="flex flex-col gap-2">
         {STEPS.map((s) => {
           const on = done.has(s.id);
           return (
             <li key={s.id}>
               <button type="button" aria-pressed={on} onClick={() => toggle(s.id)} className={`flex min-h-11 w-full items-start gap-3.5 rounded-lg border bg-black p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? "border-[#6F8A1A]" : "border-neutral-4"}`}>
-                <span aria-hidden="true" className={`inline-flex size-[22px] flex-none items-center justify-center rounded border-[1.5px] text-sm font-bold text-canvas ${on ? "border-accent bg-accent" : "border-[#8A8A8A]"}`}>{on ? "✓" : ""}</span>
-                <span className="flex flex-col gap-0.5"><span className="text-[0.9375rem] font-semibold">{s.title}</span><span className="text-[0.8125rem] text-[#B5B5B5]">{s.desc}</span></span>
+                <span aria-hidden="true" className={`inline-flex size-[22px] flex-none items-center justify-center rounded border-[1.5px] text-sm font-bold text-canvas ${on ? "border-accent bg-accent" : "border-fx-subtle"}`}>{on ? "✓" : ""}</span>
+                <span className="flex flex-col gap-0.5"><span className="text-[0.9375rem] font-semibold">{s.title}</span><span className="text-[0.8125rem] text-fx-muted">{s.desc}</span></span>
               </button>
             </li>
           );
         })}
         <li className="flex items-start gap-3.5 rounded-lg border border-border p-3.5">
-          <span aria-hidden="true" className={`inline-flex size-[22px] flex-none items-center justify-center rounded border-[1.5px] text-sm font-bold text-canvas ${firstSessionDone ? "border-accent bg-accent" : "border-[#8A8A8A]"}`}>{firstSessionDone ? "✓" : ""}</span>
-          <span className="flex flex-col gap-0.5"><span className="text-[0.9375rem] font-semibold">Do your first session</span><span className="text-[0.8125rem] text-[#B5B5B5]">Ticks itself when you log it. 25 minutes.</span></span>
+          <span aria-hidden="true" className={`inline-flex size-[22px] flex-none items-center justify-center rounded border-[1.5px] text-sm font-bold text-canvas ${firstSessionDone ? "border-accent bg-accent" : "border-fx-subtle"}`}>{firstSessionDone ? "✓" : ""}</span>
+          <span className="flex flex-col gap-0.5"><span className="text-[0.9375rem] font-semibold">Do your first session</span><span className="text-[0.8125rem] text-fx-muted">Ticks itself when you log it. 25 minutes.</span></span>
         </li>
       </ol>
       <p role="alert" className="text-sm text-[#F2A07B]">{msg}</p>

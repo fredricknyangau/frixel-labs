@@ -7,10 +7,10 @@ export function SummaryCard({ s }: { s: Profile["summary"] }) {
   return (
     <section aria-label="Your learning summary" className="rounded-xl border border-[#2F3B10] bg-[#0B0E05] p-5 medium:p-6">
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-4 medium:grid-cols-4">
-        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-[#8A8A8A]">COURSES</dt><dd className="m-0 font-mono text-2xl">{s.courses}</dd></div>
-        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-[#8A8A8A]">LESSONS DONE</dt><dd className="m-0 font-mono text-2xl">{s.lessonsCompleted}</dd></div>
-        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-[#8A8A8A]">FOCUS THIS WEEK</dt><dd className="m-0 font-mono text-2xl">{s.focusMinutesThisWeek}<span className="text-sm text-[#B5B5B5]"> min</span></dd></div>
-        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-[#8A8A8A]">SESSIONS</dt><dd className="m-0 text-sm text-[#E5E5E5]">{week}</dd></div>
+        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-fx-subtle">COURSES</dt><dd className="m-0 font-mono text-2xl">{s.courses}</dd></div>
+        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-fx-subtle">LESSONS DONE</dt><dd className="m-0 font-mono text-2xl">{s.lessonsCompleted}</dd></div>
+        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-fx-subtle">FOCUS THIS WEEK</dt><dd className="m-0 font-mono text-2xl">{s.focusMinutesThisWeek}<span className="text-sm text-fx-muted"> min</span></dd></div>
+        <div className={cell}><dt className="font-mono text-[0.6875rem] tracking-[0.08em] text-fx-subtle">SESSIONS</dt><dd className="m-0 text-sm text-[#E5E5E5]">{week}</dd></div>
       </dl>
     </section>
   );

@@ -15,6 +15,9 @@
   --color-warning: #F2B84B;
   --color-danger: #F0554C;
   --color-info: #5B9BF0;
+  /* Learner app text tones (slice E4): the two greys the learner pages hard-coded as #B5B5B5 and #8A8A8A. New tokens, same values; no existing token changed. */
+  --color-fx-muted: #B5B5B5;
+  --color-fx-subtle: #8A8A8A;
 
   --font-sans: var(--font-inter), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
