@@ -85,3 +85,29 @@ export class QuestionInsightsQueryDto {
   @IsString() @Matches(slugPattern) course!: string;
   @IsOptional() @Matches(/^\d{1,2}$/, { message: 'limit must be 1-25' }) limit?: string;
 }
+
+/** GET /admin/academy/feedback */
+export class FeedbackQueryDto {
+  @IsOptional() @IsIn(['new', 'planned', 'done', 'wont_do', 'all']) status?: 'new' | 'planned' | 'done' | 'wont_do' | 'all';
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}
+
+/** POST /admin/academy/feedback/:id/triage */
+export class TriageDto {
+  @IsIn(['new', 'planned', 'done', 'wont_do']) status!: 'new' | 'planned' | 'done' | 'wont_do';
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(1000) note?: string;
+}
+
+/** GET /admin/academy/portfolios */
+export class PortfoliosQueryDto {
+  @IsOptional() @IsIn(['public', 'hidden', 'all']) state?: 'public' | 'hidden' | 'all';
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}
+
+/** GET /admin/academy/capstones/:slug/projects */
+export class CapstoneProjectsQueryDto {
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}

@@ -111,6 +111,13 @@ describe('permissions (ADR-0019)', () => {
     expect(permissionsFor(['instructor'])).toContain('academy.insights:read');
     expect(permissionsFor(['learner'])).not.toContain('academy.insights:read');
   });
+  it('feedback and portfolio permissions are admin-only (ADR-0022)', () => {
+    for (const permission of ['academy.feedback:read', 'academy.feedback:triage', 'academy.portfolios:read', 'academy.portfolios:moderate'] as const) {
+      expect(permissionsFor(['admin'])).toContain(permission);
+      expect(permissionsFor(['instructor'])).not.toContain(permission);
+      expect(permissionsFor(['learner'])).not.toContain(permission);
+    }
+  });
   it('academy.pii:reveal is admin-only (ADR-0021)', () => {
     expect(permissionsFor(['admin'])).toContain('academy.pii:reveal');
     expect(permissionsFor(['instructor'])).not.toContain('academy.pii:reveal');
