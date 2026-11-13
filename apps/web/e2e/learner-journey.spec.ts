@@ -173,6 +173,9 @@ test("lessons unlock in path order: lesson 2 is locked with a link to lesson 1, 
   expect(post.status()).toBe(403);
 
   test.skip(!hasDb, "needs E2E_DATABASE_URL to give a learner progress past the lock");
+  // The real course authors its own prerequisites; remove them (the test database is throwaway) so only path order is in play.
+  sql("DELETE FROM academy.prerequisites WHERE lesson_id IS NOT NULL AND course_id = (SELECT id FROM academy.courses WHERE slug = :'course');", { course: course.slug });
+  expect((await page.request.get(`/api/v1/learn/courses/${course.slug}/lessons/${two!.slug}`)).status(), "no progress: still locked by path order").toBe(403);
   const other = await createLearner(`Past ${tag}`); grantAccess(other.email);
   sql(`INSERT INTO academy.lesson_progress (id, user_id, lesson_id, status, first_viewed_at, last_viewed_at, updated_at) SELECT gen_random_uuid(), ${UID}, l.id, 'in_progress', now(), now(), now() FROM academy.lessons l JOIN academy.courses c ON c.id = l.course_id WHERE c.slug = :'course' AND l.slug = :'lesson';`, { email: other.email, course: course.slug, lesson: three!.slug });
   const ctx = await browser.newContext(); const p2 = await ctx.newPage();
