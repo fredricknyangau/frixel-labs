@@ -106,3 +106,17 @@ Branch: feat/academy-admin-c
 What: PR #16 https://github.com/fredricknyangau/frixel-labs/pull/16 (base feat/academy-admin-b). PR body attribution check printed 0.
 Next: slice D backend.
 Needs from Fred: none
+
+## 2026-11-13 · slice D · backend · question
+Branch: feat/academy-admin-d (created from feat/academy-admin-c; no slice D code written yet)
+What: Slices A, B and C are done and open as stacked PRs #14 (A, base main), #15 (B, base A), #16 (C, base B). I stopped at the start of slice D because of a conflict the contract does not settle (STOP rule: contract, ADRs and code disagree).
+The conflict: the erasure in api-contract.md says "delete every ADR-0017 private row for the user", and ADR-0017 lists **decision records** (and AI-use disclosures) as private categories. But `academy.decision_records` has the trigger `decision_records_immutable BEFORE UPDATE OR DELETE ... EXECUTE FUNCTION academy.forbid_modification()` (migration 20261106154405_academy_v2_study). It raises on every DELETE and UPDATE, including the cascade from `learner_projects`, for every role. So erasure cannot delete (or anonymise) decision records today, and the slice D e2e requirement "rows in EVERY private table ... all gone" cannot be met. Everything else the erasure needs is deletable: journal, study sessions, focus blocks, method trials, review items, map twigs, preferences, setup progress, lesson notes, reflections, AI-use disclosures (no trigger), portfolio items and the portfolio. Rows that stay by design (immutable, kept for aggregates): enrolments, progress and progress events, assessment attempts, attempt reveals, milestone submissions and reviews, capstone defences.
+Why I did not just fix it: the fix changes an existing integrity guard (a trigger) in a migration, which is outside what you approved (additive migrations only; STOP on altering existing constraints).
+Options:
+ 1. (Recommended) One additive migration that replaces ONLY `decision_records_immutable`: a dedicated function that still forbids UPDATE and forbids DELETE unless the transaction has set `SET LOCAL frixel.erasure = 'on'`. Only the erasure transaction sets it. The shared `forbid_modification()` and every other immutable table stay untouched. A test proves a plain DELETE and a plain UPDATE are still refused and that only the erasure path can delete. Cost: the guard is now bypassable by any code that can run `SET LOCAL`, i.e. by the application itself; DB access control is unchanged.
+ 2. Keep decision records on erasure and say so in the ADR and the UI ("capstone writing you chose to keep is retained"). Weaker for the Data Protection Act 2022 erasure story, because they are free text the learner wrote.
+ 3. Change the product rule: decision records are not private once submitted. That contradicts ADR-0017 item 1 and needs an ADR amendment.
+Also decided by default unless you say otherwise: erasure will also delete the learner's pilot feedback text (personal free text; not in the contract list, deleting more is the safe side), and the staff export includes the feedback text.
+Checks: none run for slice D.
+Next: when you answer (1, 2 or 3), I continue slice D from `GET /admin/people` onwards. Slices A to C need no change.
+Needs from Fred: choose option 1, 2 or 3 for decision records on erasure.
