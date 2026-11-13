@@ -130,13 +130,17 @@ test("Check yourself shares the Plan and Reflect styling in both paper themes, a
   await signIn(page, L); await onboard(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   // A fresh browser context has no remembered session, so build one at the Check step: Plan and Focus done on the server.
+  // Each theme gets its own session, because walking Check -> Reflect marks Check done for good.
   const me = await api<{ user: { id: string } }>(page, "/auth/me");
-  const made = await page.request.post("/api/v1/academy/me/sessions", { data: { goalText: "Practise joins" }, headers: CSRF });
-  const session = (await made.json()) as { id: string };
-  sql("UPDATE academy.study_sessions SET plan_done_at = now(), focus_done_at = now() WHERE id = :'id';", { id: session.id });
-  await page.addInitScript(([key, id]) => window.localStorage.setItem(key!, id!), [`frixel.${me.user.id}.session`, session.id]);
+  async function sessionAtCheck() {
+    const made = await page.request.post("/api/v1/academy/me/sessions", { data: { goalText: "Practise joins" }, headers: CSRF });
+    const session = (await made.json()) as { id: string };
+    sql("UPDATE academy.study_sessions SET plan_done_at = now(), focus_done_at = now() WHERE id = :'id';", { id: session.id });
+    await page.addInitScript(([key, id]) => window.localStorage.setItem(key!, id!), [`frixel.${me.user.id}.session`, session.id]);
+  }
   for (const theme of ["cream", "graph"] as const) {
     await page.request.fetch("/api/v1/academy/me/preferences", { method: "PATCH", data: { paperTheme: theme, plainReading: false }, headers: CSRF });
+    await sessionAtCheck();
     await page.goto("/learn/plan?own=1");
     await expect(page.getByRole("heading", { level: 1, name: "Check yourself" })).toBeVisible(); // restored from the server
     const style = (name: string) => page.getByRole("heading", { level: 1, name }).evaluate((e) => { const s = getComputedStyle(e); return `${s.fontFamily}|${s.fontSize}|${s.fontWeight}|${s.color}`; });
@@ -149,8 +153,6 @@ test("Check yourself shares the Plan and Reflect styling in both paper themes, a
     expect(await btn(), `${theme}: Reflect button`).toBe(checkBtn);
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(r.violations.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
-    // go back to Check for the next theme (steps already done, so earlier steps are clickable)
-    await page.getByRole("navigation", { name: "Session steps" }).getByRole("button", { name: /Check/ }).click();
   }
   await page.request.fetch("/api/v1/academy/me/preferences", { method: "PATCH", data: { paperTheme: "cream" }, headers: CSRF });
 });
