@@ -154,6 +154,8 @@ jobs:
       DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_admin_e2e
       ALLOWED_ORIGINS: http://admin.localhost:3001
       AUTH_THROTTLE_LIMIT: 1000
+      # The e2e helpers send a random X-Forwarded-For to stay clear of the per-IP access-request limit (local API only).
+      TRUST_PROXY_HOPS: 1
       LOG_LEVEL: error
     steps:
       - uses: actions/checkout@v5
@@ -165,6 +167,9 @@ jobs:
       - run: npm -w @frixel/api run db:migrate:deploy
       - run: npm -w @frixel/api run build
       - run: npm -w @frixel/admin run build
+      - name: Publish the Academy content into the throwaway database (the specs need the courses)
+        working-directory: apps/api
+        run: node dist/cli/index.js publish-content --dir ../../content/academy
       - name: Start the API and the admin console
         run: |
           set -euo pipefail

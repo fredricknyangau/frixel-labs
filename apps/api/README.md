@@ -25,12 +25,27 @@ Run from the repo root with `npm -w @frixel/api run <script>` if you prefer.
 | Script | What it does |
 |---|---|
 | `npm test` | Unit tests (Vitest): domain logic, env validation, lint-rule test |
-| `npm run test:e2e` | e2e against the **real** Postgres test DB (migrates first, truncates between tests) |
+| `npm run test:e2e` | e2e against the **real** Postgres test DB (migrates first, one database copy per worker, files run in parallel) |
 | `npm run lint` / `typecheck` | ESLint (incl. module-boundary rule) / `tsc --noEmit` |
 | `npm run db:migrate:create -- --name x` | Create a migration **without applying** it so you can review and hand-edit the SQL |
 | `npm run db:migrate:deploy` | Apply pending migrations (the only command to use outside local dev) |
 | `npm run db:studio` | Open Prisma Studio |
 | `npm run cli -- <command>` | Operator CLI for **local development and emergencies only** (needs `npm run build` first). `--help` lists commands. Day-to-day jobs are done in the admin console, see below |
+
+## Running the e2e suite
+
+The full suite (330 tests) takes about 3.5 minutes on a 4-CPU laptop. Timings and the reasoning are in `docs/08-development/test-speed.md`.
+
+```bash
+npm -w @frixel/api run test:e2e                                   # everything, in parallel
+FRIXEL_TEST_WORKERS=2 npm -w @frixel/api run test:e2e             # fix the worker count (default: CPUs - 1, max 4)
+npm -w @frixel/api run test:e2e -- test/e2e/identity.e2e-spec.ts  # one file (use this while developing)
+npm -w @frixel/api run test:e2e -- -t "name of the test"          # one test by name
+```
+
+How it works: `test/global-setup.ts` migrates `frixel_academy_test` once, then copies it per worker (`frixel_academy_w<N>_test`, dropped at the end). Each worker points `DATABASE_URL` at its own copy, so files never share rows. If a run is killed, the next run drops any leftover copies. Do not run two e2e runs at once against the same server.
+
+CI runs the full suite on GitHub (`.github/workflows/ci.yml`), so you do not need to run all of it locally.
 
 ## Layout
 
