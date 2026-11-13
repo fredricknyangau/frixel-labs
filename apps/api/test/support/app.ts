@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.factory.js';
 import { PrismaService } from '../../src/core/database/prisma.service.js';
-import { assertIsTestDatabase, TEST_DATABASE_URL } from './test-env.js';
+import { assertIsTestDatabase } from './test-env.js';
 
 export interface TestApp {
   app: NestExpressApplication;
@@ -12,7 +12,7 @@ export interface TestApp {
 
 /** Boots the real AppModule (real Postgres) with the same HTTP config as main.ts. */
 export async function createTestApp(): Promise<TestApp> {
-  assertIsTestDatabase(TEST_DATABASE_URL);
+  assertIsTestDatabase(process.env.DATABASE_URL ?? '');
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bufferLogs: true });
   configureApp(app);
@@ -21,20 +21,32 @@ export async function createTestApp(): Promise<TestApp> {
 }
 
 /**
- * Empties every table in the domain schemas between tests.
- * The identifiers come from the catalog and are quoted with format('%I'); no
- * caller-supplied value is ever interpolated into SQL.
+ * Empties every table in the domain schemas between tests (study_methods is seeded reference data).
+ *
+ * Why not TRUNCATE: it creates new relation files and fsyncs for EVERY table, which cost 20+ s per call
+ * on the laptop (docs/08-development/test-speed.md). Instead, probe which tables actually hold rows (one
+ * round trip, no writes) and DELETE only those, in one transaction. `session_replication_role = replica`
+ * (transaction-local, test database only) skips the FK and immutability triggers, so delete order does not
+ * matter and append-only tables can be cleared, exactly as TRUNCATE did. The schemas have no sequences.
+ * Identifiers come from the catalog and are quoted with format('%I'); no caller-supplied value is ever
+ * interpolated into SQL.
  */
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
-  await prisma.$executeRaw`
-    DO $$
-    DECLARE tables text;
-    BEGIN
-      SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') INTO tables
-      FROM pg_tables WHERE schemaname IN ('identity', 'academy')
-        AND NOT (schemaname = 'academy' AND tablename = 'study_methods'); -- seeded reference data
-      IF tables IS NOT NULL THEN
-        EXECUTE 'TRUNCATE ' || tables || ' RESTART IDENTITY CASCADE';
-      END IF;
-    END $$;`;
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SET LOCAL session_replication_role = replica`;
+    await tx.$executeRaw`
+      DO $$
+      DECLARE r record;
+      BEGIN
+        FOR r IN
+          SELECT schemaname, tablename FROM pg_tables
+          WHERE schemaname IN ('identity', 'academy')
+            AND NOT (schemaname = 'academy' AND tablename = 'study_methods')
+            AND (xpath('/row/c/text()', query_to_xml(
+                  format('SELECT EXISTS (SELECT 1 FROM %I.%I) AS c', schemaname, tablename), false, true, '')))[1]::text::boolean
+        LOOP
+          EXECUTE format('DELETE FROM %I.%I', r.schemaname, r.tablename);
+        END LOOP;
+      END $$;`;
+  });
 }

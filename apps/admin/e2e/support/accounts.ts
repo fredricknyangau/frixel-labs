@@ -97,7 +97,7 @@ export function ageStepUp(email: string): void {
   assertLocal();
   execFileSync(
     "psql",
-    ["-h", "127.0.0.1", "-p", "5433", "-U", "frixel", "-d", "frixel_academy", "-v", "ON_ERROR_STOP=1", "-v", `email=${email}`, "-f", "-"],
+    ["-h", "127.0.0.1", "-p", process.env.E2E_DB_PORT ?? "5433", "-U", "frixel", "-d", process.env.E2E_DB_NAME ?? "frixel_academy", "-v", "ON_ERROR_STOP=1", "-v", `email=${email}`, "-f", "-"],
     {
       input: `UPDATE identity.session_mfa SET step_up_at = now() - interval '11 minutes' WHERE session_id IN (SELECT s.id FROM identity.sessions s JOIN identity.users u ON u.id = s.user_id WHERE u.email = :'email');`,
       env: { ...process.env, PGPASSWORD: process.env.E2E_DB_PASSWORD ?? "frixel_dev_only" },

@@ -1,0 +1,230 @@
+# CI: static checks and tests for apps/api, apps/admin and apps/web.
+# - `detect` decides which jobs run from the changed paths (plain `git diff`, no third-party action).
+#   Docs-only changes run nothing else. Pushes to main always run everything.
+# - `ci-ok` always runs and is the ONE check to require in a branch rule: it passes when every job that
+#   ran passed (skipped jobs are fine), and fails if any job failed or was cancelled.
+# - No secrets. Every credential below is a throwaway value for a database that exists only inside the job.
+#   CI never reaches production or Neon.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Throwaway, in-job values (not secrets).
+  PG_PASSWORD: ci_throwaway_only
+  # 32 bytes of 0x07, base64: the same key apps/api/test/support/test-env.ts uses.
+  MFA_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.scope.outputs.api }}
+      admin: ${{ steps.scope.outputs.admin }}
+      web: ${{ steps.scope.outputs.web }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "Not a pull request: run everything."
+            printf 'api=true\nadmin=true\nweb=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BASE_SHA"...HEAD)
+          echo "Changed files:"; echo "$changed"
+          # Anything that is not docs and not inside one app: shared inputs, run everything.
+          shared=$(echo "$changed" | grep -vE '^(docs/|apps/(api|admin|web)/)|\.md$' || true)
+          api=false; admin=false; web=false
+          if [ -n "$shared" ]; then api=true; admin=true; web=true; fi
+          if echo "$changed" | grep -q '^apps/api/'; then api=true; admin=true; fi   # admin e2e runs against the API
+          if echo "$changed" | grep -q '^apps/admin/'; then admin=true; fi
+          if echo "$changed" | grep -q '^apps/web/'; then web=true; fi
+          printf 'api=%s\nadmin=%s\nweb=%s\n' "$api" "$admin" "$web" >> "$GITHUB_OUTPUT"
+
+  api-static:
+    needs: detect
+    if: needs.detect.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run db:generate
+      - run: npm -w @frixel/api run typecheck
+      - run: npm -w @frixel/api run lint
+      - run: npm -w @frixel/api test
+
+  api-e2e:
+    needs: detect
+    if: needs.detect.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: frixel
+          POSTGRES_PASSWORD: ci_throwaway_only
+          POSTGRES_DB: frixel_academy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U frixel -d frixel_academy"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_academy_test
+      # GitHub-hosted runners have 2 vCPUs: two workers, each with its own database (see test-speed.md).
+      FRIXEL_TEST_WORKERS: 2
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Create the test database (same script as docker-compose)
+        env:
+          PGPASSWORD: ci_throwaway_only
+        run: psql -h 127.0.0.1 -U frixel -d frixel_academy -v ON_ERROR_STOP=1 -f apps/api/docker/initdb/01-create-test-db.sql
+      - name: API e2e, shard ${{ matrix.shard }} of 3
+        run: npm -w @frixel/api run test:e2e -- --shard=${{ matrix.shard }}/3
+
+  admin-static:
+    needs: detect
+    if: needs.detect.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/admin run typecheck
+      - run: npm -w @frixel/admin run lint
+      - run: npm -w @frixel/admin run build
+
+  admin-e2e:
+    needs: detect
+    if: needs.detect.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: frixel
+          POSTGRES_PASSWORD: ci_throwaway_only
+          POSTGRES_DB: frixel_admin_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U frixel -d frixel_admin_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Read by the API, by the operator CLI that the Playwright helpers spawn, and by prisma.
+      DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_admin_e2e
+      ALLOWED_ORIGINS: http://admin.localhost:3001
+      AUTH_THROTTLE_LIMIT: 1000
+      # The e2e helpers send a random X-Forwarded-For to stay clear of the per-IP access-request limit (local API only).
+      TRUST_PROXY_HOPS: 1
+      # Used by the Playwright helper that ages a step-up with psql (defaults point at the local docker database).
+      E2E_DB_PORT: 5432
+      E2E_DB_NAME: frixel_admin_e2e
+      E2E_DB_PASSWORD: ci_throwaway_only
+      LOG_LEVEL: error
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run db:migrate:deploy
+      - run: npm -w @frixel/api run build
+      - run: npm -w @frixel/admin run build
+      - name: Publish the Academy content into the throwaway database (the specs need the courses)
+        working-directory: apps/api
+        run: node dist/cli/index.js publish-content --dir ../../content/academy
+      - name: Start the API and the admin console
+        run: |
+          set -euo pipefail
+          (cd apps/api && nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          nohup npm -w @frixel/admin run start > "$RUNNER_TEMP/admin.log" 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:4000/api/v1/health
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3001/sign-in -H 'Host: admin.localhost:3001'
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/admin
+      - run: npm -w @frixel/admin run e2e
+      - name: Service logs (on failure)
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/admin.log" || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: admin-playwright-report
+          path: |
+            apps/admin/test-results/
+            apps/admin/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  web-static:
+    needs: detect
+    if: needs.detect.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # apps/web has no typecheck script; `next build` type-checks it.
+      - run: npm -w web run lint
+      - run: npm -w web test
+      - run: npm -w web run build
+
+  ci-ok:
+    needs: [detect, api-static, api-e2e, admin-static, admin-e2e, web-static]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job that ran must have passed (skipped is fine)
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "A job finished as: $r"; exit 1 ;; esac
+          done

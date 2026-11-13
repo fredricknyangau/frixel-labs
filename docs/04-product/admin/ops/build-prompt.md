@@ -60,7 +60,9 @@ G1 (P1 + P2)
   happy path, validation, 404, 409, audit row written and rolled back on failure, secrets/codes absent from audit
   rows and logs). Playwright for each new action with axe at 1440 and 390.
 - Mark dev-only commands in apps/api/README.md and the CLI help text.
-- Full checks once (api typecheck, lint, test, test:e2e; admin typecheck, lint, build, e2e), then the PR.
+- While developing, run only the e2e specs you touched. Before the PR: api typecheck, lint, test; admin typecheck,
+  lint, build. The full API e2e and admin e2e suites run on GitHub (ci.yml): read the PR's CI result with `gh pr checks`
+  and fix until green, instead of running hour-long suites locally.
 
 G2 (P3)
 - Fix P1-P5 in apps/admin (registry config in apps/api only if needed). The legacy Playwright tests that failed
