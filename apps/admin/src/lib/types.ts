@@ -349,3 +349,59 @@ export interface LearnerAttemptRow {
   passed: boolean;
   created_at: string;
 }
+
+/* ---- Academy management, slice C ---- */
+export type FeedbackStatus = "new" | "planned" | "done" | "wont_do";
+
+export interface FeedbackItem {
+  id: string;
+  created_at: string;
+  page: string;
+  text: string;
+  status: FeedbackStatus;
+  staff_note: string;
+  triaged_at: string | null;
+  learner: { user_id: string; display_name: string; email_masked: string };
+}
+
+export interface PortfolioRow {
+  id: string;
+  slug: string;
+  headline: string;
+  item_count: number;
+  consented_at: string | null;
+  hidden_at: string | null;
+  hidden_reason: string | null;
+  public_url: string;
+  learner: { user_id: string; display_name: string; email_masked: string };
+}
+
+export interface CapstoneDefinitionRow {
+  slug: string;
+  title: string;
+  level: string;
+  path_slug: string;
+  projects: number;
+  by_stage: Array<{ stage: number; stage_key: string; in_progress: number; submitted: number; accepted: number }>;
+}
+
+export interface CapstoneProjectRow {
+  project_id: string;
+  title: string;
+  learner: { user_id: string; display_name: string; email_masked: string };
+  current_stage: number;
+  current_stage_key: string;
+  status: string;
+  last_submission_at: string | null;
+}
+
+export type OutcomeFigure = { status: "ok"; value: number; learners: number } | { status: "not_enough_data"; message: string };
+
+export interface OutcomesPreview {
+  asOf: string;
+  as_of: string;
+  suppressed: number;
+  minimumLearnersPerFigure: number;
+  figures: Record<string, OutcomeFigure>;
+  notes: string[];
+}

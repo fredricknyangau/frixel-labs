@@ -35,6 +35,8 @@ import { OnboardingService } from './services/onboarding.service.js';
 import { PilotMetricsService } from './services/pilot-metrics.service.js';
 import { PublishService } from './services/publish.service.js';
 import { PublishRunService } from './services/publish-run.service.js';
+import { FeedbackAdminService } from './services/feedback-admin.service.js';
+import { PortfolioAdminService } from './services/portfolio-admin.service.js';
 import { InsightsService } from './services/insights.service.js';
 import { CatalogueAdminService } from './services/catalogue-admin.service.js';
 
@@ -46,7 +48,7 @@ import { CatalogueAdminService } from './services/catalogue-admin.service.js';
 @Module({
   imports: [IdentityModule, PlatformModule],
   controllers: [CatalogueController, LearnController, CapstoneController, StudyController, PublicController, PortfolioController],
-  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService, OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService],
-  exports: [OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService],
+  providers: [CatalogueService, CatalogueRepository, PublishService, PublishRepository, LearnerRepository, LearnerContextService, LearnerService, AssessmentService, AccessAdminService, CapstoneService, PreferencesService, SessionService, MethodService, JournalService, ReviewService, MapService, SetupService, WeekService, NotesService, FeedbackService, OverviewService, AccessRequestService, OutcomesService, PortfolioService, OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService, FeedbackAdminService, PortfolioAdminService],
+  exports: [OnboardingService, LearnerAdminService, CapstoneAdminService, PilotMetricsService, PublishRunService, CatalogueAdminService, InsightsService, FeedbackAdminService, PortfolioAdminService, OutcomesService],
 })
 export class AcademyModule {}

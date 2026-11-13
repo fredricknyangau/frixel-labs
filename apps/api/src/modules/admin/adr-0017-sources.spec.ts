@@ -21,7 +21,7 @@ function sources(dir: string): string[] {
 }
 
 describe('ADR-0017 source scan', () => {
-  const files = [...sources(here), join(modules, 'academy/services/pilot-metrics.service.ts'), join(modules, 'academy/services/learner-admin.service.ts'), join(modules, 'academy/services/capstone-admin.service.ts'), join(modules, 'academy/services/insights.service.ts'), join(modules, 'academy/services/catalogue-admin.service.ts')];
+  const files = [...sources(here), join(modules, 'academy/services/pilot-metrics.service.ts'), join(modules, 'academy/services/learner-admin.service.ts'), join(modules, 'academy/services/capstone-admin.service.ts'), join(modules, 'academy/services/insights.service.ts'), join(modules, 'academy/services/catalogue-admin.service.ts'), join(modules, 'academy/services/feedback-admin.service.ts'), join(modules, 'academy/services/portfolio-admin.service.ts')];
 
   it('scans a non-trivial set of files', () => {
     expect(files.length).toBeGreaterThan(10);

@@ -73,3 +73,36 @@ Branch: feat/academy-admin-b
 What: PR #15 https://github.com/fredricknyangau/frixel-labs/pull/15 (base feat/academy-admin-a). PR body attribution check printed 0.
 Next: slice C backend.
 Needs from Fred: none
+
+## 2026-11-13 · slice C · backend · done
+Branch: feat/academy-admin-c
+What: three additive migrations (`academy_feedback_triage` with status/staff_note CHECKs and a status index; `academy_portfolio_hide` with the hidden_reason CHECK; `academy_community_list_indexes`); permissions `academy.feedback:read|triage`, `academy.portfolios:read|moderate` (admin only); nav Capstones (catalogue:read), Feedback, Portfolios; GET/POST feedback + triage (audit `academy.feedback.triaged`, status change and note LENGTH only); portfolios list + hide/unhide (audit, reason required, 409/404; public route 404 while hidden; `GET /academy/me/portfolio` returns `portfolio.hidden` = `{reason, at}` or null); GET capstones (stage counts) and capstones/:slug/projects; GET outcomes-preview = public outcomes + `suppressed` + `as_of`.
+Checks: unit (175) pass; e2e `admin-academy-community` 19/19 (after fixing two test bugs of mine: cookie resolved before building the request; a duplicate learner email) and `admin-registry` pass. Full suite runs once in the slice's checks step.
+EXPLAIN (ANALYZE, BUFFERS), rolled back, 100k feedback rows / 50k portfolios: feedback status='new' Index Only Scan 0.1 ms (existing new index); status='all' Parallel Seq Scan + sort 1,227 buffers 22 ms -> Index Scan 0.065 ms; portfolios list Seq Scan + sort 625 buffers -> Index Scan 0.14 ms. Both ordering indexes are in `academy_community_list_indexes`.
+Contract notes / deviations:
+ - `staff_note` and the outcomes `notes` array trip the ADR-0017 key tripwire in `test/support/learner-private.ts` by name. They are not learner-private data. I added an exact-path allow-list there (`$.items[].staff_note`, `$.notes`), nothing allowed by pattern.
+ - `hidden` is returned inside `portfolio` of GET /academy/me/portfolio (the response is `{portfolio, choices}`), so it is null when there is no portfolio.
+ - `public_url` = `<INVITE_BASE_URL or first allowed origin>/academy/p/<slug>` (the learner-facing route in apps/web).
+ - Capstone `by_stage.in_progress` = revision_requested, or not_started where every earlier stage is accepted. A project's current stage is its first stage not yet accepted.
+ - Hide/unhide answer 204.
+Next: slice C frontend.
+Needs from Fred: none
+
+## 2026-11-13 · slice C · frontend · done
+Branch: feat/academy-admin-c
+What: /academy/feedback (status tabs, triage drawer with status and note), /academy/portfolios (Public and Hidden tabs, link to the public page, "Hide for review" and "Unhide" as ConfirmDialog level 2 with a reason), /academy/capstones (definitions with per-stage counts) and /academy/capstones/[slug] (project list linking to Submissions), and an "Outcomes" tab on /academy (public figures, suppressed count, notes). Instructors see Capstones only; Feedback and Portfolios pages refuse with a clear message.
+Checks: admin typecheck, lint pass; Playwright `academy-c.spec.ts` 7/7 (triage, hide + unhide, capstones, outcomes tab, instructor view, axe at 1440 and 390). Screenshots reviewed. Two real accessibility problems found by axe and fixed in my own code (an aria-label that did not contain the visible text; a link distinguished only by colour).
+Next: full checks, PR C.
+Needs from Fred: none
+
+## 2026-11-13 · slice C · pr · done
+Branch: feat/academy-admin-c
+What: full checks. api typecheck, lint pass; unit 192/192; full e2e 25 files, 291/291 (first run, no failures). admin typecheck, lint pass. Playwright `academy-c.spec.ts` 7/7. Attribution check printed nothing.
+Next: PR C number, then slice D backend.
+Needs from Fred: none
+
+## 2026-11-13 · slice C · pr · done (PR number)
+Branch: feat/academy-admin-c
+What: PR #16 https://github.com/fredricknyangau/frixel-labs/pull/16 (base feat/academy-admin-b). PR body attribution check printed 0.
+Next: slice D backend.
+Needs from Fred: none

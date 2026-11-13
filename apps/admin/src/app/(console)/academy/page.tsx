@@ -3,17 +3,22 @@ import Link from "next/link";
 import { StatusPill } from "@/components/ui";
 import { apiGet } from "@/lib/api";
 import { eatDateTime } from "@/lib/format";
-import type { FunnelResponse, HomeResponse, Me } from "@/lib/types";
+import type { FunnelResponse, HomeResponse, Me, OutcomesPreview } from "@/lib/types";
+import { OutcomesPanel } from "./outcomes-panel";
 
 export const metadata: Metadata = { title: "Academy" };
 
-export default async function AcademyOverviewPage() {
+export default async function AcademyOverviewPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: tabParam } = await searchParams;
   const [me, home, funnel] = await Promise.all([
     apiGet<Me>("/admin/me"),
     apiGet<HomeResponse>("/admin/home"),
     apiGet<FunnelResponse>("/admin/academy/funnel"),
   ]);
   if (!me.ok) return null;
+  const canOutcomes = me.data.permissions.includes("academy.insights:read");
+  const tab = tabParam === "outcomes" && canOutcomes ? "outcomes" : "overview";
+  const outcomes = tab === "outcomes" ? await apiGet<OutcomesPreview>("/admin/academy/outcomes-preview") : null;
 
   const attention = (key: string) => home.ok ? home.data.attention.find((a) => a.key === key) : undefined;
   const requests = home.ok ? home.data.badges.pending_requests : null;
@@ -41,6 +46,22 @@ export default async function AcademyOverviewPage() {
         </p>
       </div>
 
+      {canOutcomes ? (
+        <nav aria-label="Academy overview tabs" className="flex gap-6 border-b border-border-card text-sm">
+          {([["overview", "Overview"], ["outcomes", "Outcomes"]] as const).map(([key, label]) => (
+            <Link key={key} href={key === "overview" ? "/academy" : "/academy?tab=outcomes"} aria-current={tab === key ? "page" : undefined}
+              className={`-mb-px border-b-2 pb-2.5 font-medium ${tab === key ? "border-accent text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary"}`}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+
+      {tab === "outcomes" ? (
+        outcomes && outcomes.ok ? <OutcomesPanel data={outcomes.data} /> : <p className="text-sm text-text-secondary m-0">Outcomes could not be loaded.</p>
+      ) : null}
+
+      {tab === "outcomes" ? null : <>
       {queues.length > 0 ? (
         <section aria-labelledby="h-queues" className="flex flex-col gap-2.5">
           <h2 id="h-queues" className="m-0 text-[15px] font-semibold">Queues</h2>
@@ -86,6 +107,7 @@ export default async function AcademyOverviewPage() {
       ) : funnel.status === 403 ? null : (
         <p className="text-sm text-text-secondary m-0">The funnel could not be loaded.</p>
       )}
+      </>}
     </div>
   );
 }

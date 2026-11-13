@@ -30,7 +30,7 @@ describe('GET /admin/registry', () => {
     const areas = res.body.areas as Area[];
     expect(areas.map((a) => a.id)).toEqual(['platform', 'academy', 'site', 'brand', 'connect', 'kukufiti']);
     expect(areas.find((a) => a.id === 'connect')?.stage).toBe('pre_launch');
-    expect(areas.find((a) => a.id === 'academy')?.nav.map((n) => n.key)).toEqual(['overview', 'requests', 'invites', 'learners', 'courses', 'learning', 'submissions', 'content']);
+    expect(areas.find((a) => a.id === 'academy')?.nav.map((n) => n.key)).toEqual(['overview', 'requests', 'invites', 'learners', 'courses', 'learning', 'submissions', 'capstones', 'feedback', 'portfolios', 'content']);
     expect(areas.find((a) => a.id === 'site')?.nav[0]).toMatchObject({ key: 'leads', available: false, unavailable_reason: 'not collecting yet' });
     expect(JSON.stringify(res.body)).not.toMatch(/permission|:read|:write/);
   });
@@ -41,7 +41,7 @@ describe('GET /admin/registry', () => {
     const areas = res.body.areas as Area[];
     expect(areas.map((a) => a.id)).toEqual(['platform', 'academy', 'brand']);
     expect(areas[0]!.nav.map((n) => n.key)).toEqual(['home', 'settings']);
-    expect(areas[1]!.nav.map((n) => n.key)).toEqual(['overview', 'learners', 'courses', 'learning', 'submissions', 'content']);
+    expect(areas[1]!.nav.map((n) => n.key)).toEqual(['overview', 'learners', 'courses', 'learning', 'submissions', 'capstones', 'content']);
   });
 
   it('GET /admin/me lists academy.pii:reveal for admin only', async () => {

@@ -13,3 +13,8 @@ export { CatalogueAdminService } from './services/catalogue-admin.service.js';
 export type { CourseSummaryView, CourseDetailView, PathSummaryView, EnrolmentRowView } from './services/catalogue-admin.service.js';
 export { InsightsService } from './services/insights.service.js';
 export type { LessonInsightView, QuestionInsightView } from './services/insights.service.js';
+export { FeedbackAdminService, FEEDBACK_STATUSES } from './services/feedback-admin.service.js';
+export type { FeedbackItemView, FeedbackStatus } from './services/feedback-admin.service.js';
+export { PortfolioAdminService } from './services/portfolio-admin.service.js';
+export type { PortfolioRowView, PortfolioState } from './services/portfolio-admin.service.js';
+export { OutcomesService } from './services/outcomes.service.js';
