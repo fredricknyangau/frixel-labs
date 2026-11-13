@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { Modal } from "./modal";
-import { FEEDBACK_D, focusRing, Icon, NAV_ITEMS, type NavCounts } from "./nav-items";
+import { FEEDBACK_D, focusRing, Icon, LinkPending, NAV_ITEMS, type NavCounts } from "./nav-items";
 
 const MORE_D = "M5 12h.01M12 12h.01M19 12h.01";
 const BOTTOM = ["dashboard", "session", "review", "roadmap"] as const;
@@ -41,6 +41,7 @@ export function BottomNav({ counts, onFeedback }: { counts: NavCounts; onFeedbac
             return (
               <li key={it.id} className="contents">
                 <Link href={it.href} aria-current={on ? "page" : undefined} className={cell(on)}>
+                  <LinkPending />
                   <span className="relative"><Icon d={it.d} size={22} />{dot && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2 rounded-full bg-accent" />}</span>
                   <span>{SHORT[it.id] ?? it.label}</span>
                   {it.id === "session" && counts.lessonCode && <span className="absolute right-1 top-1 rounded bg-surface-2 px-1 font-mono text-[0.5625rem] text-accent">{counts.lessonCode}</span>}

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 
 export type NavCounts = { reviewDue: number; lessonCode: string | null };
 export type NavItem = { id: string; label: string; href: string; d: string; match: (p: string) => boolean };
@@ -15,13 +15,22 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "trial", label: "Method trial", href: "/learn/method", d: "M9 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L15 9V3M8 3h8M7 15h10", match: eq("/learn/method") },
 ];
 
+/**
+ * Answers a tap at once (slice E8): while the destination loads, the tapped item gets a pressed wash. Must be rendered
+ * INSIDE the Link it reports on (useLinkStatus reads the nearest Link). Decorative; the page change is announced by the page.
+ */
+export function LinkPending() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden="true" data-pending={pending ? "true" : undefined} className={`pointer-events-none absolute inset-0 rounded-lg bg-accent/10 transition-opacity duration-100 motion-reduce:transition-none ${pending ? "opacity-100" : "opacity-0"}`} />;
+}
+
 export const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none"><path d={d} /></svg>
 );
 export const FEEDBACK_D = "M4 5h16v11H9l-5 4z";
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const itemClass = (on: boolean) => `fx-item flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-fx-muted hover:text-text-primary"}`;
+const itemClass = (on: boolean) => `fx-item relative flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-fx-muted hover:text-text-primary"}`;
 
 /**
  * The learner nav list, used by the sidebar (full or rail by CSS) and by the medium drawer (always full).
@@ -38,6 +47,7 @@ export function NavList({ path, counts, onNavigate }: { path: string; counts: Na
         return (
           <li key={it.id}>
             <Link href={it.href} data-tip={it.label} aria-current={on ? "page" : undefined} onClick={onNavigate} className={itemClass(on)}>
+              <LinkPending />
               <Icon d={it.d} />
               <span className="fx-label flex-1">{it.label}</span>
               {badge && <span className="fx-full font-mono text-[0.6875rem] text-accent">{badge}</span>}
