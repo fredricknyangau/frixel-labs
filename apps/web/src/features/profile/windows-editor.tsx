@@ -91,7 +91,7 @@ export function WindowsEditor({ initial, timeZone }: { initial: StudyWindow[]; t
                     </div>
                   );
                 })}
-                <div><button type="button" className={secondaryBtn} disabled={rows.length >= MAX} onClick={() => add(d)} aria-label={`Add a ${name} window`}>Add window</button></div>
+                <div><button type="button" className={secondaryBtn} disabled={rows.length >= MAX} onClick={() => add(d)} aria-label={`Add window, ${name}`}>Add window</button></div>
               </div>
             </li>
           );

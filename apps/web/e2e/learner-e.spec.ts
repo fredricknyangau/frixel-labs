@@ -80,8 +80,8 @@ test("study times: add, overlap error, fix, save, reload; the dashboard shows th
   await at(page, 1440);
   await page.goto("/learn/profile");
   const times = page.locator("#times");
-  await times.getByRole("button", { name: "Add a Monday window" }).click();
-  await times.getByRole("button", { name: "Add a Monday window" }).click(); // starts where the first ends
+  await times.getByRole("button", { name: "Add window, Monday" }).click();
+  await times.getByRole("button", { name: "Add window, Monday" }).click(); // starts where the first ends
   await times.getByLabel("Monday window start").nth(1).selectOption("20:00");
   await expect(times.getByText("Overlaps another window on this day.")).toBeVisible();
   await expect(times.getByRole("button", { name: "Save study times" })).toBeDisabled();
