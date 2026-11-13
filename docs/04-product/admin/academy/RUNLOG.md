@@ -107,6 +107,21 @@ What: PR #16 https://github.com/fredricknyangau/frixel-labs/pull/16 (base feat/a
 Next: slice D backend.
 Needs from Fred: none
 
+## 2026-11-14 · follow-up · fix/admin-e2e-legacy · done
+Branch: fix/admin-e2e-legacy (from main)
+What: investigated the 8 older admin Playwright specs that fail on main. Reproduced all 8 on a clean main stack, then separated test causes from product causes as instructed. Fixed the three that were test-side. Left the product-side ones failing and describe them here (I changed no product code). Also bumped actions/checkout and actions/setup-node to @v5 in .github/workflows/academy-content.yml (YAML parses; the workflow itself has not been run on GitHub).
+Fixed (tests or test setup):
+ 1. admin-shell "staff: enrol an authenticator..." first failed on `getByRole('link', {name:'Audit log'})` matching two links (the sidebar and the "Recent activity" card on the home page): scoped the click to the sidebar. (The test then reaches a product defect, see P1.)
+ 2. operations "learners: search, grant and revoke": `getByRole('button', {name:'Search'})` matched the shell's later-added "Search or jump to..." button: now `exact: true`.
+ 3. operations "a risky action asks for a fresh authenticator code": every E2E account has the same masked email (`e•••••@example.com`) and the development database accumulates them, so the Team row for the promoted learner matched 37 rows. `createAccount` now takes an optional display name; the test uses a unique one and finds the row by name.
+Still failing, caused by product code (not changed; each needs a product fix and then the existing test passes without edits):
+ P1. admin-shell "staff: enrol an authenticator...": the home page product list and the product switcher link to `/site` (`base_path` of the Website area), but only `/site/leads` exists (`apps/admin/src/app/(console)/site/` has no page.tsx), so the link and its Next.js prefetch answer 404. The test fails on its console-error check ("Failed to load resource: 404"). Fix: add a `/site` page (or redirect) or link areas to their first nav item.
+ P2. onboarding "approve a request in the drawer..." and "a second decision on the same request is refused...": axe `label-content-name-mismatch`. `apps/admin/src/app/(console)/academy/requests/requests-table.tsx:124` gives the applicant-name button `aria-label={`Review request from ${r.name}`}`, which does not contain its visible text (WCAG 2.5.3 Label in Name). Fix: drop the aria-label or make it start with the visible name.
+ P3. v2 "shell comes from the registry: ... instructor does not see ... audit": `apps/admin/src/components/console-shell.tsx` (the "Platform" quick links shown inside product areas, around line 255-285) hard-codes "Home" and "Audit log" for every staff member. An instructor, who lacks `platform.audit:read`, therefore sees an "Audit log" link to a page that refuses them, and the navigation is not purely registry-driven as ADR-0021 and the brief say. Fix: build those links from the registry response and its permission filtering.
+ P4. v2 "axe passes on the main screens at 1440px": the same label-in-name defect as P2, on /academy/requests (13 buttons).
+ P5. v2 "axe passes on the main screens at 390px": axe `scrollable-region-focusable` on horizontally scrolling tables that are not keyboard focusable: the permission table on /team (`team/page.tsx:45`), the table on /settings (`settings/page.tsx:30`) and a table on /products. A complete axe probe of the 14 pages in that test found exactly these (plus P4); nothing else. Fix: give each scroll container `tabIndex={0}`, `role="region"` and an accessible name (DataTable already does since slice A).
+Result: after the test fixes, the full admin Playwright suite on main code is 38 passed, 6 failed (all in the list above). The tests for slices A to D all pass.
+Needs from Fred: decide whether to fix P1 to P5 in product code (small; I can do it on a branch).
 fix/admin-decisions
 ## 2026-11-15 · follow-up · fix/admin-decisions · done
 Branch: fix/admin-decisions (from main)

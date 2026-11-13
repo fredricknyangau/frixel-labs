@@ -104,7 +104,8 @@ test.describe("admin shell", () => {
     await expectNoAxeViolations(page);
 
     // 5. The audit page lists the enrolment event written by the API.
-    await page.getByRole("link", { name: "Audit log" }).click();
+    // Scoped to the sidebar: the home page also has an "Audit log" link in its Recent activity card.
+    await page.getByRole("navigation", { name: "Frixel Labs" }).getByRole("link", { name: "Audit log" }).click();
     await expect(page.getByRole("heading", { name: "Audit log" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "identity.mfa.enrolled" }).first()).toBeVisible();
     await expectNoAxeViolations(page);
