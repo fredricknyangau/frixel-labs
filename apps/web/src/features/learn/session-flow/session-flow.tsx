@@ -109,7 +109,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const h1 = "hand m-0 text-[2.5rem] font-bold leading-[72px]";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
+    <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
       <header className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
           <Link href="/learn/map" className="inline-flex min-h-11 items-center text-fx-muted no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
@@ -144,7 +144,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
             <div className="flex flex-col">
               <h1 className={h1}>Today&rsquo;s plan</h1>
               <label className="flex flex-col text-[0.9375rem]">Goal for this session
-                <input type="text" value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder="Turn a vague instruction into one I can check." className={`hand border-0 border-b-[1.5px] border-dashed border-[#8C8676] bg-transparent p-0 text-[1.625rem] leading-9 ${ink}`} />
+                <input type="text" value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder="Turn a vague instruction into one I can check." className={`hand min-h-11 border-0 border-b-[1.5px] border-dashed border-[#8C8676] bg-transparent p-0 text-[1.625rem] leading-9 ${ink}`} />
               </label>
               <div id="method-label" className="mt-7 text-[0.9375rem]">How do you want to study it today?</div>
               <div role="group" aria-labelledby="method-label" className="my-2 mb-6 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 leading-snug">

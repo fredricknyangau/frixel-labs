@@ -32,7 +32,7 @@ export function RoadmapView({ title, modules, capstone, current }: RoadmapProps)
 
   const btnBase = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   const ring = (on: boolean) => on ? "shadow-[0_0_0_3px_#000,0_0_0_5px_#F5F5F5]" : "";
-  const seg = (on: boolean) => `min-h-10 rounded-md px-4 text-[0.8125rem] ${on ? "bg-[#F5F5F5] font-semibold text-black" : "bg-transparent font-medium text-[#D4D4D4]"} ${btnBase}`;
+  const seg = (on: boolean) => `min-h-11 min-w-11 rounded-md px-4 text-[0.8125rem] ${on ? "bg-[#F5F5F5] font-semibold text-black" : "bg-transparent font-medium text-[#D4D4D4]"} ${btnBase}`;
 
   return (
     <div className="flex flex-col gap-6">

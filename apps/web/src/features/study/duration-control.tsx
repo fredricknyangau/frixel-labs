@@ -21,8 +21,8 @@ export function DurationControl({ label, value, onChange, range, unit = "min", t
   const [error, setError] = useState("");
   const paper = tone === "paper";
   const chip = (on: boolean) => paper
-    ? `min-h-11 rounded-full border-[1.5px] border-[#1C1B19] px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${on ? "bg-[#1C1B19] text-[#F3EFE4]" : "bg-transparent text-[#1C1B19]"}`
-    : `min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? "border-accent bg-accent text-canvas" : "border-neutral-4 text-text-primary"}`;
+    ? `min-h-11 min-w-11 rounded-full border-[1.5px] border-[#1C1B19] px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${on ? "bg-[#1C1B19] text-[#F3EFE4]" : "bg-transparent text-[#1C1B19]"}`
+    : `min-h-11 min-w-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? "border-accent bg-accent text-canvas" : "border-neutral-4 text-text-primary"}`;
 
   function check(raw: string) {
     setText(raw);
