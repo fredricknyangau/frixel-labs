@@ -44,3 +44,32 @@ Branch: feat/academy-admin-a
 What: PR #14 https://github.com/fredricknyangau/frixel-labs/pull/14 (base main). Attribution check on commits printed nothing; PR body check printed 0.
 Next: slice B backend (branch feat/academy-admin-b from feat/academy-admin-a).
 Needs from Fred: none
+
+## 2026-11-13 · slice B · backend · done
+Branch: feat/academy-admin-b
+What: `academy.insights:read` (admin + instructor); nav item Learning; GET /admin/academy/insights/lessons (window in Nairobi days, default 30, max 366) and /insights/questions (limit 1..25); GET /admin/learners/:id now also returns `progress` and `attempts` (existing fields untouched, never answers). Sources: lesson_progress and assessment_attempts only (progress_events not needed). Output is aggregates: no learner id, name or email. The ADR-0017 source-scan test now also covers insights.service.ts and catalogue-admin.service.ts.
+Checks: unit (171 in src) pass incl. new insights domain tests; e2e `admin-academy-insights` 9/9 and `admin-registry` pass (after the index change, insights re-run 9/9). Full suite runs once in the slice's checks step.
+EXPLAIN (ANALYZE, BUFFERS), rolled back: lesson_progress per lesson uses lesson_progress_lesson_id_idx (100k rows, 1,661 buffers, no seq scan). assessment_attempts per lesson in a window did a Seq Scan x20, 32,840 buffers -> new additive index (lesson_version_id, created_at), Bitmap Index Scan, 71 ms for 100k matching rows. The questions query now joins attempts on lesson_version_id to use the same index.
+Contract notes: no deviation. `learners_started` = learners whose first_viewed_at is in the window; `learners_completed` = of those, who have finished (so completion_rate <= 1); pass_rate = learners who passed / learners attempted in the window; the questions endpoint lists only questions that were missed at least once.
+Next: slice B frontend.
+Needs from Fred: none
+
+## 2026-11-13 · slice B · frontend · done
+Branch: feat/academy-admin-b
+What: /academy/learning (course picker and from/to in the URL, per-lesson table with inline-SVG bars for completion and pass rate, "Most-missed questions" table, no per-learner drill-down); learner detail gains Progress (lesson by lesson) and Attempts tabs; the ADR-0017 panel on Overview stays. New `RateBar` (inline SVG, value always printed as text).
+Checks: admin typecheck and lint pass; Playwright `academy-b.spec.ts` 6/6 (admin, instructor, URL-driven window, invalid range, learner tabs, axe at 1440 and 390). Screenshots reviewed. Full checks (api typecheck, lint, test, test:e2e; admin typecheck, lint, build) are recorded in the PR entry.
+Note: Playwright quiz helper uses the prompt-engineering course (`what-a-model-reads-and-writes` has no prerequisite; the pilot course's quiz lesson does and answers 409 out of order).
+Next: full checks, PR B.
+Needs from Fred: none
+
+## 2026-11-13 · slice B · pr · done
+Branch: feat/academy-admin-b
+What: full checks. api typecheck, lint pass; unit 188/188; full e2e 24 files, 272/272 (first full run had 1 failure: the admin masking walk hit the new query-only insights routes with a 400; fixed in the test, the file re-run 9/9, then the full suite re-run 272/272). admin typecheck, lint pass. Playwright `academy-b.spec.ts` 6/6. Attribution check printed nothing.
+Next: slice C backend (branch feat/academy-admin-c from feat/academy-admin-b).
+Needs from Fred: none
+
+## 2026-11-13 · slice B · pr · done (PR number)
+Branch: feat/academy-admin-b
+What: PR #15 https://github.com/fredricknyangau/frixel-labs/pull/15 (base feat/academy-admin-a). PR body attribution check printed 0.
+Next: slice C backend.
+Needs from Fred: none

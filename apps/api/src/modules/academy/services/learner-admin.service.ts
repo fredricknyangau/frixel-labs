@@ -76,6 +76,50 @@ export class LearnerAdminService {
     }));
   }
 
+  /**
+   * Lesson-by-lesson progress for one learner (ADR-0017: progress only). Lessons the learner never opened have no row
+   * and are not listed. Newest activity first.
+   */
+  async progressFor(userId: string) {
+    const rows = await this.prisma.$queryRaw<
+      { course_slug: string; lesson_slug: string; lesson_title: string; module_title: string; status: string; first_viewed_at: Date | null; first_completed_at: Date | null }[]
+    >`
+      SELECT c.slug AS course_slug, l.slug AS lesson_slug, l.title AS lesson_title, m.title AS module_title,
+             lp.status, lp.first_viewed_at, lp.first_completed_at
+      FROM academy.lesson_progress lp
+      JOIN academy.lessons l ON l.id = lp.lesson_id
+      JOIN academy.modules m ON m.id = l.module_id
+      JOIN academy.courses c ON c.id = l.course_id
+      WHERE lp.user_id = ${userId}::uuid
+      ORDER BY coalesce(lp.last_viewed_at, lp.updated_at) DESC, l.position`;
+    return rows.map((r) => ({
+      course_slug: r.course_slug,
+      lesson_slug: r.lesson_slug,
+      lesson_title: r.lesson_title,
+      module_title: r.module_title,
+      status: r.status,
+      first_viewed_at: r.first_viewed_at?.toISOString() ?? null,
+      first_completed_at: r.first_completed_at?.toISOString() ?? null,
+    }));
+  }
+
+  /** Quiz attempts for one learner, newest first: score and outcome only. Never the answers or per-question results. */
+  async attemptsFor(userId: string) {
+    const rows = await this.prisma.$queryRaw<
+      { course_slug: string; lesson_slug: string; attempt_number: number; percent: number; passed: boolean; created_at: Date }[]
+    >`
+      SELECT c.slug AS course_slug, l.slug AS lesson_slug,
+             (row_number() OVER (PARTITION BY lv.lesson_id ORDER BY aa.created_at, aa.id))::int AS attempt_number,
+             aa.percent, aa.passed, aa.created_at
+      FROM academy.assessment_attempts aa
+      JOIN academy.lesson_versions lv ON lv.id = aa.lesson_version_id
+      JOIN academy.lessons l ON l.id = lv.lesson_id
+      JOIN academy.courses c ON c.id = l.course_id
+      WHERE aa.user_id = ${userId}::uuid
+      ORDER BY aa.created_at DESC, aa.id DESC`;
+    return rows.map((r) => ({ course_slug: r.course_slug, lesson_slug: r.lesson_slug, attempt_number: r.attempt_number, percent: r.percent, passed: r.passed, created_at: r.created_at.toISOString() }));
+  }
+
   async grant(ctx: AuditContext, userId: string, courseSlug: string, reason: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const course = await this.learners.findCourseBySlug(courseSlug, tx);

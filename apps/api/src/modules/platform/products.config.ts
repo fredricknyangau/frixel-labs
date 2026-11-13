@@ -74,6 +74,7 @@ export const PRODUCTS: readonly ProductDefinition[] = [
         item('invites', 'Invites', '/academy/invites', 'academy.invites:read'),
         item('learners', 'Learners', '/academy/learners', 'academy.learners:read'),
         item('courses', 'Courses', '/academy/courses', 'academy.catalogue:read'),
+        item('learning', 'Learning', '/academy/learning', 'academy.insights:read'),
         item('submissions', 'Submissions', '/academy/submissions', 'academy.submissions:read', { badge: 'submissions_awaiting' }),
         item('content', 'Content', '/academy/content', 'academy.catalogue:read'),
       ],

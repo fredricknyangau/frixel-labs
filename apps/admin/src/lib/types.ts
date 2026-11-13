@@ -300,3 +300,52 @@ export interface ContentStatus {
   latest_run: null | { id: string; status: PublishRunStatus; started_at: string; git_sha: string | null; error: string | null };
   stale_running: boolean;
 }
+
+/* ---- Academy management, slice B ---- */
+export interface LessonInsight {
+  lesson_slug: string;
+  title: string;
+  module_title: string;
+  position: number;
+  learners_started: number;
+  learners_completed: number;
+  completion_rate: number | null;
+  median_minutes_to_complete: number | null;
+  attempts: number;
+  learners_attempted: number;
+  pass_rate: number | null;
+}
+
+export interface LessonInsightsResponse {
+  course: { slug: string; title: string };
+  window: { from: string; to: string };
+  lessons: LessonInsight[];
+}
+
+export interface QuestionInsight {
+  lesson_slug: string;
+  lesson_title: string;
+  question_position: number;
+  prompt_excerpt: string;
+  answered: number;
+  wrong_rate: number;
+}
+
+export interface LearnerProgressRow {
+  course_slug: string;
+  lesson_slug: string;
+  lesson_title: string;
+  module_title: string;
+  status: "not_started" | "in_progress" | "completed";
+  first_viewed_at: string | null;
+  first_completed_at: string | null;
+}
+
+export interface LearnerAttemptRow {
+  course_slug: string;
+  lesson_slug: string;
+  attempt_number: number;
+  percent: number;
+  passed: boolean;
+  created_at: string;
+}

@@ -97,3 +97,22 @@ export function ageStepUp(email: string): void {
     },
   );
 }
+
+/**
+ * A learner with access to the prompt-engineering course who opened one lesson and submitted one quiz attempt (all through the real API,
+ * choosing the first option of every question, so the attempt is usually not passed). Returns the learner's display name.
+ */
+export async function createLearnerWithQuizAttempt(): Promise<{ email: string; displayName: string }> {
+  const { email } = await createAccount("learner");
+  runCli(["grant-access", "--email", email, "--course", "prompt-engineering"]);
+  const api = await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Origin: origin, "X-Frixel-Request": "1" } });
+  expect((await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status()).toBe(200);
+  const lesson = "/api/v1/learn/courses/prompt-engineering/lessons/what-a-model-reads-and-writes";
+  expect((await api.post(`${lesson}/progress`, { data: { action: "viewed" } })).status()).toBe(200);
+  const quiz = (await (await api.get(`${lesson}/assessment`)).json()) as { lessonVersionId: string; questions: { id: string; type: string; options: { id: string }[] }[] };
+  // explain_why is reflection evidence, never part of an attempt.
+  const answers = Object.fromEntries(quiz.questions.filter((q) => q.type !== "explain_why").map((q) => [q.id, [q.options[0]!.id]]));
+  expect((await api.post(`${lesson}/assessment/attempts`, { data: { id: crypto.randomUUID(), lessonVersionId: quiz.lessonVersionId, answers } })).status()).toBe(201);
+  await api.dispose();
+  return { email, displayName: "E2E learner" };
+}

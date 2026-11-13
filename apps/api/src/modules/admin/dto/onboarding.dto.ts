@@ -70,3 +70,18 @@ export class PublishRunsQueryDto {
   @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
   @IsOptional() @IsString() @MaxLength(200) cursor?: string;
 }
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** GET /admin/academy/insights/lessons */
+export class LessonInsightsQueryDto {
+  @IsString() @Matches(slugPattern) course!: string;
+  @IsOptional() @Matches(DAY, { message: 'from must be YYYY-MM-DD' }) from?: string;
+  @IsOptional() @Matches(DAY, { message: 'to must be YYYY-MM-DD' }) to?: string;
+}
+
+/** GET /admin/academy/insights/questions */
+export class QuestionInsightsQueryDto {
+  @IsString() @Matches(slugPattern) course!: string;
+  @IsOptional() @Matches(/^\d{1,2}$/, { message: 'limit must be 1-25' }) limit?: string;
+}
