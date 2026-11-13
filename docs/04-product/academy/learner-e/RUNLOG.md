@@ -55,3 +55,12 @@ Evidence: CI job `web-audit` (artifact `ui-audit`, 225 screenshots: 15 pages x 5
 | 9 | 20 learner files | all | 15 `lg:`, 10 `md:`, 32 `sm:` mixed with the learner `medium` / `expanded` variants | learner breakpoints only | `lg:` becomes `expanded:` (same 1024); `sm:` and `md:` deferred (need a visual review per page, 640 and 768 have no learner equivalent) |
 | 10 | all | all | No shared loading / error pattern (no `loading.tsx` under learner routes) | one state pattern | deferred to E8 (PR 2), which adds loading boundaries |
 | 11 | all | all | Focus ring and reduced motion: shared `focusRing`, 7 `prefers-reduced-motion` rules | focus, motion | no change needed |
+
+## 2026-11-14 · E4 · done
+
+- **Counts:** 11 findings. Fixed 7 (#2 titles, #3 container, #4 cards, #5, #6, #7 tap targets, #8 colours). Partly fixed 1 (#9: `lg:` became `expanded:`, same 1024 px). No change needed 2 (#1 overflow, #11 focus and motion). Deferred 1 (#10 loading/error pattern: E8 in PR 2 adds the loading boundaries).
+- **Deferred inside #9:** 32 `sm:` and 10 `md:` uses. They are 640 and 768 px, which have no learner equivalent; moving them to 600 or 1024 changes layouts and needs a per-page visual review.
+- **After-audit (run 43513700896):** 0 of 225 captures overflow. Page titles on app pages are all 32 px / 600. Containers are 1120 or 768 px with 20 px padding (notebook pages and the session workspace keep their own frame: documented variants). The remaining small targets at 360 are two native checkbox inputs inside 44 px labels (the label is the target). Card shapes still vary by border colour (hero and tool panels use accent or neutral tints on purpose); padding is now 20 / 24 px everywhere except two paper boards.
+- **Still hand-titled (documented variant, not a defect):** study, plan, journal, method, welcome use the notebook `HandTitle` (40-48 px, 700).
+- **(site) untouched:** `git diff origin/main...HEAD` over `app/(site)`, `components` and `config` is 0 lines; `globals.css` only gained new tokens (`--color-fx-muted`, `--color-fx-subtle`) and new classes (`.fx-page`, `.fx-page-narrow`, `.fx-title`, `.fx-card`). The homepage captures before and after have identical dimensions (390 x 20186) and the same layout when viewed; the PNG bytes differ, which I could not pixel-diff (no image library here), most likely the animated hero. Not proven byte-identical.
+- **Checks:** ci-ok green on 50cc035 (web-static, web-e2e incl. axe at 390 and 1440 and the 360 no-scroll assertion on 14 pages, web-audit, api-e2e 1-3, admin).
