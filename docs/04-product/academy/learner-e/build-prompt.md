@@ -12,12 +12,9 @@ Read with: [`README.md`](README.md) (brief and decisions) and [`api-contract.md`
 
 ## 0. Fred: before launching (about 5 minutes)
 
-1. **Wait for the earlier work.** PR D, `fix/admin-e2e-legacy` and `fix/admin-decisions` must be merged into `main`, and their migrations applied to production. Slice E extends D's export and erasure code.
-2. **No attribution.** Run the same three checks as the Academy admin build (§0.3): the `~/.claude/settings.json` attribution block, the `commit-msg` hook, and `git config user.email`.
-3. **Local database.** `docker compose up -d` and your local `apps/api/.env`, never production values.
-4. **Clean start.** `git status` must be clean (website work committed or stashed). Then `git switch main && git pull --ff-only`.
-5. **Place the docs.** The folder `docs/04-product/academy/learner-e/` should be in place, untracked; the agent commits it.
-6. **Launch.** Run `claude` in the repo, switch to auto mode, and paste §2.
+1. **Wait for the earlier work.** #18, #19, #20 and the admin parity PRs (G1, G2) must be merged, and their migrations applied to production. Slice E extends D's export and erasure code.
+2. **The docs are in place.** The folder `docs/04-product/academy/learner-e/` is already there, untracked; the agent commits it.
+3. **Launch.** Run `claude` in the repo, switch to auto mode, and paste §2. The agent does the attribution, clean-tree and local-database checks itself.
 
 **If the Pro usage limit stops it:** after the reset, type:
 
@@ -83,16 +80,19 @@ READ FIRST, IN ORDER
 If RUNLOG.md shows work already done, RESUME from its last entry. Never redo a finished part.
 
 STEP 0 (only if RUNLOG.md does not exist)
+- Do Fred's setup checks yourself: git config user.email is set; the commit-msg hook exists in
+  "$(git rev-parse --git-path hooks)"; ~/.claude/settings.json has empty commit and pr attribution; the local
+  database is up (docker compose up -d if not; apps/api/.env must point at localhost, and you must not print it).
+  If a check fails, STOP with a question.
 - git status must be clean apart from docs/04-product/academy/learner-e/. Otherwise STOP with a question.
 - git switch main && git pull --ff-only && git switch -c feat/academy-learner-e
 - Create docs/04-product/academy/learner-e/RUNLOG.md (entry format: "## <date> · E<n> · <what> · done|question",
   then Branch, What, Checks, Next, Needs from Fred). Commit the folder:
   "docs(academy): slice E brief, contract and build prompt".
-- Baseline once: npm -w @frixel/api run typecheck, lint, test; npm -w web run typecheck (if it exists), lint,
-  build. Check the real script names in the manifests first. Record the results.
+- Baseline: the latest ci-ok result on main (gh run list --branch main -L 1). Record it.
 
 E1 · BACKEND (apps/api, ADR)
-- Write ADR-0023 exactly as contract §1, plus the amendment line on ADR-0017 and the README index.
+- Write ADR-0024 exactly as contract §1, plus the amendment line on ADR-0017 and the README index.
 - The migration (contract §2) with the database-change skill: prisma migrate dev --create-only, then review and
   hand-edit the SQL. Confirm that the widened CHECKs accept every existing value, and say why in the RUNLOG.
 - The endpoints in contract §3, DTOs first, then the services, keeping domain rules pure in domain/study.ts
@@ -146,7 +146,10 @@ E5 · FEEDBACK STATUS (apps/web)
   "E5 · done".
 
 CHECKS (only scripts that exist; check the manifests)
-- apps/api: typecheck, lint, test, test:e2e (local *_test database, about an hour, run once here).
+- TESTS RUN ON GITHUB CI ONLY (Fred's rule): locally run only typecheck and lint, and the local database only for
+  prisma migrate dev --create-only. No local unit, e2e, Playwright or builds, including the screenshots in E4:
+  take them in a CI job that uploads them as an artifact, and read them with gh run download.
+  Push early; read runs with gh run view --log-failed; fix until ci-ok is green.
 - apps/web: typecheck, lint, build.
 - Playwright for the learner app (apps/web/e2e; set it up if missing, see rule 6 in the build prompt):
   profile save and reload; windows add, overlap error, save; custom focus 37 min start and "I'm done";
@@ -213,11 +216,12 @@ risks, and what Fred must do after merging.
    - download your data;
    - look at the dashboard on your phone.
 5. **Merge** with "Create a merge commit".
-6. **Then apply the migration to production yourself**, the same way as before:
+6. **Apply the migration to production** the usual way:
    ```zsh
-   cd ~/Dev/Projects/Personal/frixel-labs/apps/api
+   cd ~/Dev/Projects/Personal/frixel-labs && git switch main && git pull --ff-only
+   cd apps/api
    read -s "DATABASE_URL?Neon URL: " && export DATABASE_URL
    npm run db:migrate:status && npm run db:migrate:deploy
    unset DATABASE_URL
    ```
-   Do this before learners use the new screens. Until the migration runs, the new profile and windows routes fail on production.
+   Until you do, the new profile and study-window routes fail on production.

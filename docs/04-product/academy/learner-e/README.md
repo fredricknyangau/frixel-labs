@@ -24,7 +24,7 @@ Slices A–D gave staff control of the Academy. Slice E is for learners. It adds
 | Study times | The learner picks preferred days and time windows (for example Mon and Wed 19:00–21:00) in their own time zone. They are a plan, not a gate: studying outside them is never blocked. No reminders, because email is paused. |
 | Weekly target | Optional. 1–28 sessions, or "No target". |
 | Profile contents | Name and account (display name, email read-only, change password, signed-in sessions). Study preferences. Portfolio and data. Learning summary. Also "who they are": short bio, learning goal, current situation, location, links. |
-| Privacy | The profile, study windows and time zone are learner-private (ADR-0017 categories, ADR-0023). Staff never read or export them; the learner's self-export includes them; erasure deletes them. |
+| Privacy | The profile, study windows and time zone are learner-private (ADR-0017 categories, ADR-0024). Staff never read or export them; the learner's self-export includes them; erasure deletes them. |
 | Portfolio | Always in the learner nav. The page shows "Nothing to share yet: start your capstone" until the learner has something to share. Copy link, Preview, and the "Hidden by Frixel for review: <reason>" notice. |
 | Feedback status | Learners see their own feedback with a status (Received, Planned, Done, Not planned). The staff note is never shown. |
 
@@ -32,7 +32,7 @@ Slices A–D gave staff control of the Academy. Slice E is for learners. It adds
 
 | Part | Delivers |
 |---|---|
-| E1 | ADR-0023; migration (profile table, study-window table, relaxed preference constraints); API for profile, windows, preferences, finish-early, account (display name, password, sessions), learner feedback list; export and erasure cover the new tables |
+| E1 | ADR-0024; migration (profile table, study-window table, relaxed preference constraints); API for profile, windows, preferences, finish-early, account (display name, password, sessions), learner feedback list; export and erasure cover the new tables |
 | E2 | `/learn/profile` page with five sections; avatar menu entry; free-length timer controls with presets and "I'm done"; study windows editor; dashboard "next study window" line; week figures in the learner's time zone |
 | E3 | Portfolio in the nav; copy link, Preview, hidden notice, empty state; "Download my data" |
 | E4 | UI consistency and responsiveness audit of every learner page at 360, 390, 768, 1024 and 1440, then the fixes |
