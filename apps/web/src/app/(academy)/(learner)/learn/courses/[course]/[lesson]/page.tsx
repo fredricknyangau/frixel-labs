@@ -20,7 +20,7 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
   if (!res.ok && !locked) unwrap(res, here); // 401 signs in, 404 is not found, anything else throws
   if (locked && !res.ok) {
     const d = (res.details ?? {}) as { lessons?: { slug: string; title: string }[]; courses?: { slug: string; title: string }[]; lesson?: { slug: string; title: string } | null };
-    const lessons = [...(d.lessons ?? []), ...(d.lesson ? [d.lesson] : [])];
+    const lessons = d.lessons?.length ? d.lessons : d.lesson ? [d.lesson] : []; // `lesson` is the first of `lessons`: never list it twice
     return (
       <main id="main-content" tabIndex={-1} className="fx-page fx-page-narrow gap-3">
         <h1 className="fx-title">This lesson is locked</h1>
