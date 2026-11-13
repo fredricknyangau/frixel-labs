@@ -18,3 +18,5 @@ export type { FeedbackItemView, FeedbackStatus } from './services/feedback-admin
 export { PortfolioAdminService } from './services/portfolio-admin.service.js';
 export type { PortfolioRowView, PortfolioState } from './services/portfolio-admin.service.js';
 export { OutcomesService } from './services/outcomes.service.js';
+export { DataRightsService } from './services/data-rights.service.js';
+export type { PersonAcademySummary } from './services/data-rights.service.js';

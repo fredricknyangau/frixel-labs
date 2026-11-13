@@ -27,6 +27,8 @@ model User {
   mfaFactor     MfaFactor?
   recoveryCodes MfaRecoveryCode[]
 
+  /// Admin People list, newest first (ADR-0022).
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("users")
   @@schema("identity")
 }
@@ -52,6 +54,8 @@ model UserRole {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, role])
+  /// Admin People role filter (ADR-0022).
+  @@index([role, userId])
   @@map("user_roles")
   @@schema("identity")
 }
@@ -97,6 +101,8 @@ model Invite {
   // A PARTIAL unique index (one open invite per email) is added by hand in the
   // migration: Prisma cannot express `WHERE used_at IS NULL AND revoked_at IS NULL`.
   @@index([email])
+  /// Invites accepted by one account (People detail and export, ADR-0022).
+  @@index([usedByUserId])
   @@map("invites")
   @@schema("identity")
 }
