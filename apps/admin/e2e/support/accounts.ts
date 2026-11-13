@@ -13,7 +13,7 @@ function assertLocal() {
 }
 
 /** Creates an account through the operator CLI (existing behaviour) and accepts the invite over HTTP. */
-export async function createAccount(role: "admin" | "instructor" | "learner"): Promise<{ email: string; password: string }> {
+export async function createAccount(role: "admin" | "instructor" | "learner", displayName = `E2E ${role}`): Promise<{ email: string; password: string }> {
   assertLocal();
   const email = `e2e-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const apiDir = path.resolve(__dirname, "../../../api");
@@ -23,7 +23,7 @@ export async function createAccount(role: "admin" | "instructor" | "learner"): P
   const api = await request.newContext();
   const res = await api.post(`${apiUrl}/api/v1/auth/invites/${token}/accept`, {
     headers: { Origin: origin, "X-Frixel-Request": "1" },
-    data: { displayName: `E2E ${role}`, password: PASSWORD },
+    data: { displayName, password: PASSWORD },
   });
   expect(res.status()).toBe(201);
   await api.dispose();

@@ -12,7 +12,7 @@ test.describe("learners, submissions, team and audit", () => {
     await page.goto("/academy/learners");
     await expect(page.getByRole("heading", { name: "Learners" })).toBeVisible();
     await page.getByLabel("Search name or email").fill(email);
-    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Search", exact: true }).click(); // the shell also has a "Search or jump to…" button
     const row = page.getByRole("row").filter({ hasText: "E2E learner" }).first(); // the search narrowed the list to this email
     await expect(row.getByText("no access")).toBeVisible();
     await expectNoAxeViolations(page);
@@ -46,9 +46,12 @@ test.describe("learners, submissions, team and audit", () => {
 
   test("a risky action asks for a fresh authenticator code, then succeeds and is audited", async ({ page }) => {
     const { email: adminEmail, secret } = await signInAsNewAdmin(page);
-    const { email } = await createAccount("learner");
+    // A unique name: every E2E account has the same masked email ("e•••••@example.com") and the dev database
+    // accumulates them, so the team row can only be found by name.
+    const name = `E2E mentor ${Date.now()}`;
+    const { email } = await createAccount("learner", name);
     await page.goto(`/academy/learners?q=${encodeURIComponent(email)}`);
-    await page.getByRole("link", { name: "E2E learner" }).click();
+    await page.getByRole("link", { name }).click();
 
     ageStepUp(adminEmail); // the last code was entered 11 minutes ago
     await page.getByRole("button", { name: "Grant staff role…" }).click();
@@ -69,9 +72,9 @@ test.describe("learners, submissions, team and audit", () => {
     await expect(page.getByRole("button", { name: "Grant staff role…" })).toHaveCount(0); // now staff
 
     await page.goto("/team");
-    const masked = `${email[0]}•••••@example.com`;
-    await expect(page.getByRole("row").filter({ hasText: masked }).getByText("instructor")).toBeVisible();
-    await expect(page.getByRole("row").filter({ hasText: masked }).getByText("not set up")).toBeVisible();
+    const row = page.getByRole("row").filter({ hasText: name });
+    await expect(row.getByText("learner, instructor")).toBeVisible();
+    await expect(row.getByText("not set up")).toBeVisible();
     await expectNoAxeViolations(page);
 
     await page.goto("/audit?action=identity.role.granted");
