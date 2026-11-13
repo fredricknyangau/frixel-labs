@@ -114,7 +114,7 @@ The conflict: the erasure in api-contract.md says "delete every ADR-0017 private
 Why I did not just fix it: the fix changes an existing integrity guard (a trigger) in a migration, which is outside what you approved (additive migrations only; STOP on altering existing constraints).
 Options:
  1. (Recommended) One additive migration that replaces ONLY `decision_records_immutable`: a dedicated function that still forbids UPDATE and forbids DELETE unless the transaction has set `SET LOCAL frixel.erasure = 'on'`. Only the erasure transaction sets it. The shared `forbid_modification()` and every other immutable table stay untouched. A test proves a plain DELETE and a plain UPDATE are still refused and that only the erasure path can delete. Cost: the guard is now bypassable by any code that can run `SET LOCAL`, i.e. by the application itself; DB access control is unchanged.
- 2. Keep decision records on erasure and say so in the ADR and the UI ("capstone writing you chose to keep is retained"). Weaker for the Data Protection Act 2022 erasure story, because they are free text the learner wrote.
+ 2. Keep decision records on erasure and say so in the ADR and the UI ("capstone writing you chose to keep is retained"). Weaker for the Data Protection Act, 2019 erasure story, because they are free text the learner wrote.
  3. Change the product rule: decision records are not private once submitted. That contradicts ADR-0017 item 1 and needs an ADR amendment.
 Also decided by default unless you say otherwise: erasure will also delete the learner's pilot feedback text (personal free text; not in the contract list, deleting more is the safe side), and the staff export includes the feedback text.
 Checks: none run for slice D.
