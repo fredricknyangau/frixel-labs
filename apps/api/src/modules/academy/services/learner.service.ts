@@ -171,7 +171,7 @@ export class LearnerService {
           hasAssessment: !!l.versions[0]?.assessment,
           milestones: asStrings(l.versions[0]?.projectMilestones).map((k) => STAGES.find((x) => x.key === k)).filter((x) => !!x).map((x) => ({ key: x.key, stage: x.stage, title: x.title })),
           state: ctx.states.get(l.id) ?? 'locked',
-          requires: (ctx.outline.find((o) => o.id === l.id)?.requires ?? []).map((id) => ({ slug: slugOf.get(id)!, title: titleOf.get(id)! })),
+          requires: [...(ctx.outline.find((o) => o.id === l.id)?.requires ?? []), ...(ctx.pathBlocks.has(l.id) ? [ctx.pathBlocks.get(l.id)!] : [])].filter((id, i, all) => all.indexOf(id) === i).map((id) => ({ slug: slugOf.get(id)!, title: titleOf.get(id)! })),
         })),
       })),
     };
@@ -287,7 +287,10 @@ export class LearnerService {
       const f = ctx.flat.find((x) => x.lesson.id === id)!;
       return { slug: f.lesson.slug, title: f.lesson.title };
     });
-    throw AppError.prerequisiteNotMet({ lessons: missing });
+    if (missing.length > 0) throw AppError.prerequisiteNotMet({ lessons: missing });
+    // Authored prerequisites are met; the lesson is closed only by path order (slice E7): 403 with the lesson to finish first.
+    const blocker = ctx.flat.find((x) => x.lesson.id === ctx.pathBlocks.get(lessonId));
+    throw AppError.lessonLocked({ lesson: blocker ? { slug: blocker.lesson.slug, title: blocker.lesson.title } : null });
   }
 
   /** Setup guide (docs 05): only for learners enrolled in a course whose lesson links to it. */

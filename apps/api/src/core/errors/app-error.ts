@@ -20,6 +20,7 @@ export type ErrorCode =
   | 'already_decided'
   | 'prerequisite_not_met'
   | 'mfa_account'
+  | 'lesson_locked'
   | 'internal_error'
   | 'service_unavailable'
   | 'payload_too_large'
@@ -68,6 +69,10 @@ export class AppError extends Error {
   }
   static conflict(message: string, details?: unknown) {
     return new AppError(HttpStatus.CONFLICT, 'conflict', message, details);
+  }
+  /** A lesson in a learning path is not open until the one before it is complete (ADR-0024 amendment, slice E7). */
+  static lessonLocked(details: unknown) {
+    return new AppError(HttpStatus.FORBIDDEN, 'lesson_locked', 'Finish the previous lesson first', details);
   }
   static prerequisiteNotMet(details: unknown) {
     return new AppError(

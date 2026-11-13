@@ -80,6 +80,30 @@ describe('academy learner API', () => {
       expect(o.resume.lessonSlug).toBe('lesson-a');
     });
 
+    it('path order: with no authored prerequisites, lesson 2 is locked until lesson 1 is complete (403 lesson_locked)', async () => {
+      const { cookie, userId } = await learnerWithAccess(t, 'order@example.com');
+      await t.prisma.prerequisite.deleteMany({ where: { lessonId: { not: null } } }); // course authored without requires: only path order applies
+      const locked = await getAs(t, cookie, `${BASE}/lessons/lesson-b`).expect(403);
+      expect(locked.body.error).toMatchObject({ code: 'lesson_locked', details: { lesson: { slug: 'lesson-a', title: 'Lesson A' } } });
+      await postAs(t, cookie, `${BASE}/lessons/lesson-b/progress`).send({ action: 'viewed' }).expect(403);
+      expect(await t.prisma.lessonProgress.count({ where: { userId } })).toBe(0); // the refused event wrote nothing
+      const outline = (await getAs(t, cookie, BASE).expect(200)).body;
+      expect(outline.modules[0].lessons.map((l: { state: string }) => l.state)).toEqual(['not_started', 'locked', 'locked']);
+      expect(outline.modules[0].lessons[1].requires).toEqual([{ slug: 'lesson-a', title: 'Lesson A' }]);
+      await completeLesson(t, cookie, 'lesson-a');
+      await getAs(t, cookie, `${BASE}/lessons/lesson-b`).expect(200);
+      await getAs(t, cookie, `${BASE}/lessons/lesson-c`).expect(403); // c still waits for b
+    });
+
+    it('path order never takes work away: progress past a lock keeps that lesson open', async () => {
+      const { cookie, userId } = await learnerWithAccess(t, 'keeps@example.com');
+      await t.prisma.prerequisite.deleteMany({ where: { lessonId: { not: null } } });
+      const c = await t.prisma.lesson.findFirstOrThrow({ where: { slug: 'lesson-c' } });
+      await t.prisma.lessonProgress.create({ data: { userId, lessonId: c.id, status: 'in_progress', firstViewedAt: new Date(), lastViewedAt: new Date() } });
+      await getAs(t, cookie, `${BASE}/lessons/lesson-b`).expect(200);
+      await getAs(t, cookie, `${BASE}/lessons/lesson-c`).expect(200);
+    });
+
     it('locked lessons cannot be read, assessed or completed (409 prerequisite_not_met)', async () => {
       const { cookie } = await learnerWithAccess(t, 'a@example.com');
       const body = await getAs(t, cookie, `${BASE}/lessons/lesson-b`).expect(409);

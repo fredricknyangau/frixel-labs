@@ -17,17 +17,39 @@ export interface ProgressSnapshot {
   lastViewedAt: Date | null;
 }
 
+/**
+ * Path order (slice E7): in a learning path lesson n+1 stays locked until lesson n is complete (a lesson with a quiz is
+ * complete only once the quiz is passed: see isCompletable). Returns lessonId -> the earlier lesson that blocks it.
+ * `lessons` must be in course order. A learner who already has progress on a lesson, or on any later one, keeps access
+ * to it: nobody loses work they already reached.
+ */
+export function pathOrderBlocks(lessons: OutlineLesson[], progress: Map<string, ProgressSnapshot>): Map<string, string> {
+  const touched = (id: string) => { const p = progress.get(id); return !!p && (p.status !== 'not_started' || p.lastViewedAt !== null); };
+  const blocks = new Map<string, string>();
+  // reachedFrom[i]: some lesson at index >= i has progress, so lesson i is already behind the learner.
+  const reachedFrom: boolean[] = new Array(lessons.length).fill(false);
+  for (let i = lessons.length - 1; i >= 0; i--) reachedFrom[i] = touched(lessons[i]!.id) || (reachedFrom[i + 1] ?? false);
+  for (let i = 1; i < lessons.length; i++) {
+    const prev = lessons[i - 1]!;
+    if (progress.get(prev.id)?.status === 'completed' || reachedFrom[i]) continue;
+    blocks.set(lessons[i]!.id, prev.id);
+  }
+  return blocks;
+}
+
 /** Enrolment is not progress and progress is not mastery: state comes ONLY from progress rows + prerequisites. */
 export function lessonStates(
   lessons: OutlineLesson[],
   progress: Map<string, ProgressSnapshot>,
   courseLocked = false,
+  /** lessonId -> blocking earlier lesson, from pathOrderBlocks; empty for a course outside a path. */
+  pathBlocks: ReadonlyMap<string, string> = new Map(),
 ): Map<string, LessonState> {
   const done = (id: string) => progress.get(id)?.status === 'completed';
   const states = new Map<string, LessonState>();
   for (const lesson of lessons) {
     if (done(lesson.id)) states.set(lesson.id, 'completed'); // history is never erased by a later lock
-    else if (courseLocked || lesson.requires.some((r) => !done(r))) states.set(lesson.id, 'locked');
+    else if (courseLocked || lesson.requires.some((r) => !done(r)) || pathBlocks.has(lesson.id)) states.set(lesson.id, 'locked');
     else states.set(lesson.id, progress.get(lesson.id)?.status === 'in_progress' ? 'in_progress' : 'not_started');
   }
   return states;
