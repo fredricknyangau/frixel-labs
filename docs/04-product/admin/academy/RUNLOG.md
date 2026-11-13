@@ -94,3 +94,9 @@ What: /academy/feedback (status tabs, triage drawer with status and note), /acad
 Checks: admin typecheck, lint pass; Playwright `academy-c.spec.ts` 7/7 (triage, hide + unhide, capstones, outcomes tab, instructor view, axe at 1440 and 390). Screenshots reviewed. Two real accessibility problems found by axe and fixed in my own code (an aria-label that did not contain the visible text; a link distinguished only by colour).
 Next: full checks, PR C.
 Needs from Fred: none
+
+## 2026-11-13 · slice C · pr · done
+Branch: feat/academy-admin-c
+What: full checks. api typecheck, lint pass; unit 192/192; full e2e 25 files, 291/291 (first run, no failures). admin typecheck, lint pass. Playwright `academy-c.spec.ts` 7/7. Attribution check printed nothing.
+Next: PR C number, then slice D backend.
+Needs from Fred: none
