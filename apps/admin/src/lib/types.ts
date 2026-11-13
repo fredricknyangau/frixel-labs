@@ -41,13 +41,15 @@ export interface IssuedInvite {
   email_masked?: string;
   expires_at: string;
   link: string;
+  /** ADR-0023: whether the invite email was queued. `not_configured` means copy the link. */
+  email?: "queued" | "not_configured";
 }
 
 /** POST /admin/access-requests/decisions (contract section 4, with the B4 `failed` outcome). */
 export interface BatchDecisionItem {
   id: string;
   outcome: "approved" | "rejected" | "already_decided" | "not_found" | "failed";
-  invite: null | { id: string; email_masked: string; expires_at: string; link: string };
+  invite: null | { id: string; email_masked: string; expires_at: string; link: string; email?: "queued" | "not_configured" };
   request_id: string;
   error: null | { code: string; message: string };
 }
@@ -167,7 +169,7 @@ export interface RegistryResponse {
   areas: RegistryArea[];
 }
 
-export type BadgeKey = "pending_requests" | "submissions_awaiting";
+export type BadgeKey = "pending_requests" | "submissions_awaiting" | "new_leads";
 
 /** Audit row as served by GET /admin/home (recent_activity) and, from B3, GET /admin/audit. Emails are always masked. */
 export interface AuditViewItem {
@@ -197,8 +199,8 @@ export interface HomeTile {
 export interface HomeResponse {
   generated_at: string;
   attention: Array<{
-    key: "pending_requests" | "submissions_awaiting" | "defenses_to_record" | "invites_expiring_24h";
-    area: "academy";
+    key: "pending_requests" | "submissions_awaiting" | "defenses_to_record" | "invites_expiring_24h" | "new_leads";
+    area: "academy" | "site";
     count: number;
     label: string;
     detail: string | null;
@@ -426,4 +428,50 @@ export interface PersonDetail {
   status: "active" | "disabled";
   created_at: string;
   academy: null | { enrolments: number; access_requests: number; invites: number; has_portfolio: boolean };
+}
+
+/** GET /admin/messages (ADR-0023). Never carries a payload or a full address. */
+export interface OutboundMessage {
+  id: string;
+  kind: string;
+  channel: "email" | "telegram";
+  recipient: string;
+  status: "pending" | "sending" | "sent" | "dead";
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
+}
+
+export interface MessagesPage {
+  items: OutboundMessage[];
+  next_cursor: string | null;
+  counts: Record<"pending" | "sending" | "sent" | "dead", number>;
+}
+
+export type LeadStatus = "new" | "contacted" | "closed";
+
+/** GET /admin/site/leads (list rows). The email is always masked. */
+export interface LeadRow {
+  id: string;
+  name: string;
+  email_masked: string;
+  organisation: string | null;
+  stage: string;
+  context: string | null;
+  status: LeadStatus;
+  createdAt: string;
+}
+
+export interface LeadDetail extends LeadRow {
+  building: string;
+  need: string;
+  staffNote: string;
+  updatedAt: string;
+}
+
+export interface LeadsPage {
+  items: LeadRow[];
+  next_cursor: string | null;
+  counts: Record<LeadStatus, number>;
 }

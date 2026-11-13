@@ -50,7 +50,7 @@ describe('GET /admin/home', () => {
   it('empty system: nothing needs attention, tiles are zero with 7-day zero-filled series', async () => {
     const res = await asStaff(admin, '/home').expect(200);
     expect(res.body.attention).toEqual([]);
-    expect(res.body.badges).toEqual({ pending_requests: 0, submissions_awaiting: 0 });
+    expect(res.body.badges).toEqual({ pending_requests: 0, submissions_awaiting: 0, new_leads: 0 });
     const tiles = res.body.academy_pilot.tiles as { key: string; value: number; of: number | null; prior: number | null; series: number[]; unit: string }[];
     expect(tiles.map((x) => x.key)).toEqual(['active_learners', 'lessons_completed', 'median_hours_to_decision', 'invites_accepted']);
     for (const tile of tiles) {

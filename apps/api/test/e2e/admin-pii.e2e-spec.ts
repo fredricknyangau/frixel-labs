@@ -72,13 +72,15 @@ describe('masking walk: no admin GET returns a full email', () => {
     const approved = await submitRequest('Approved Person', `walk-approved-${run}@example.com`);
     await asPost(admin, `/access-requests/${approved}/decision`).send({ decision: 'approve', reason: 'Fits the cohort' }).expect(200);
     await asPost(admin, '/invites').send({ email: `walk-invitee-${run}@example.com`, reason: 'Direct invite' }).expect(201);
+    await post(t.app, '/api/v1/site/leads').send({ name: 'Walk Lead', email: `walk-lead-${run}@example.com`, building: 'A small logistics platform.', stage: 'exploring', need: 'Help choosing an architecture.', consent: true }).expect(202);
+    const leadId = (await t.prisma.lead.findFirstOrThrow()).id;
     const submissionId = (await as(admin, '/submissions').expect(200)).body.items[0].id as string;
 
-    const seeded = [`walk-learner-${run}@example.com`, `walk-pending-${run}@example.com`, `walk-approved-${run}@example.com`, `walk-invitee-${run}@example.com`, `pii-inst-${run}@example.com`];
+    const seeded = [`walk-learner-${run}@example.com`, `walk-pending-${run}@example.com`, `walk-approved-${run}@example.com`, `walk-invitee-${run}@example.com`, `walk-lead-${run}@example.com`, `pii-inst-${run}@example.com`];
     const own = `pii-admin-${run}@example.com`;
     const discovered = adminGetPaths();
     expect(discovered.length).toBeGreaterThanOrEqual(15);
-    const extra = [`/learners/${learner.userId}`, `/submissions/${submissionId}`, '/access-requests?status=all', '/access-requests?status=decided', '/audit?limit=200', '/learners?limit=100', '/search?q=walk', '/search?q=pen', '/academy/insights/lessons?course=demo-course', '/academy/insights/questions?course=demo-course'];
+    const extra = [`/site/leads/${leadId}`, '/site/leads?status=all', '/messages?status=all', `/learners/${learner.userId}`, `/submissions/${submissionId}`, '/access-requests?status=all', '/access-requests?status=decided', '/audit?limit=200', '/learners?limit=100', '/search?q=walk', '/search?q=pen', '/academy/insights/lessons?course=demo-course', '/academy/insights/questions?course=demo-course'];
     const ownRowAllowed = new Set(['/me', '/staff']); // the caller's own address may appear here and nowhere else
 
     // routes that need a query (400 without one) are covered by the extras above

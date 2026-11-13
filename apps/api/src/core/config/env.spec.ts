@@ -28,4 +28,33 @@ describe('validateEnv', () => {
   it('rejects an out-of-range port', () => {
     expect(() => validateEnv({ ...valid, PORT: '99999' })).toThrow(/PORT/);
   });
+
+  it('email and Telegram variables are optional; blank lines count as unset', () => {
+    const env = validateEnv({ ...valid, EMAIL_PROVIDER: '', GMAIL_SENDER: '  ', TELEGRAM_BOT_TOKEN: '' });
+    expect(env.EMAIL_PROVIDER).toBeUndefined();
+    expect(env.GMAIL_SENDER).toBeUndefined();
+    expect(env.TELEGRAM_BOT_TOKEN).toBeUndefined();
+  });
+
+  it('EMAIL_PROVIDER=gmail without all four Gmail variables fails naming them, never their values', () => {
+    const raw = { ...valid, EMAIL_PROVIDER: 'gmail', GMAIL_SENDER: 'frixel@example.com', GMAIL_CLIENT_SECRET: 'super-secret-value' };
+    let message = '';
+    try {
+      validateEnv(raw);
+    } catch (e) {
+      message = String(e);
+    }
+    expect(message).toMatch(/GMAIL_CLIENT_ID/);
+    expect(message).toMatch(/GMAIL_REFRESH_TOKEN/);
+    expect(message).not.toMatch(/GMAIL_SENDER|GMAIL_CLIENT_SECRET/);
+    expect(message).not.toMatch(/super-secret-value/);
+  });
+
+  it('EMAIL_PROVIDER=gmail passes with all four', () => {
+    expect(() => validateEnv({ ...valid, EMAIL_PROVIDER: 'gmail', GMAIL_SENDER: 'frixel@example.com', GMAIL_CLIENT_ID: 'id', GMAIL_CLIENT_SECRET: 's', GMAIL_REFRESH_TOKEN: 't' })).not.toThrow();
+  });
+
+  it('rejects an unknown EMAIL_PROVIDER', () => {
+    expect(() => validateEnv({ ...valid, EMAIL_PROVIDER: 'smtp' })).toThrow(/EMAIL_PROVIDER/);
+  });
 });

@@ -5,14 +5,17 @@ import { Alert, Button } from "@/components/ui";
 import type { IssuedInvite } from "@/lib/types";
 
 /**
- * The invite link is shown ONCE (the API never returns it again and only stores its hash). Until email
- * exists, the admin copies it and sends it out of band, exactly like the CLI.
+ * The invite link is shown ONCE (the API never returns it again and only stores its hash). The invitee is also
+ * emailed when email is set up (ADR-0023); Copy link stays as the fallback.
  */
 export function InviteLinkPanel({ invite, onDone }: { invite: IssuedInvite; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-4">
-      <Alert tone="info">Copy this link now. It is shown only once and cannot be recovered. Send it to the invitee; it expires {new Date(invite.expires_at).toUTCString()}.</Alert>
+      <Alert tone="info">
+        {invite.email === "queued" ? "The invitee is being emailed this link. " : invite.email === "not_configured" ? "Email isn't set up: send this link to the invitee yourself. " : ""}
+        Copy this link now if you need it. It is shown only once and cannot be recovered; it expires {new Date(invite.expires_at).toUTCString()}.
+      </Alert>
       <label htmlFor="invite-link" className="block text-sm font-medium">Invite link</label>
       <input
         id="invite-link"

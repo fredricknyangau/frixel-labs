@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.factory.js';
 import { PrismaService } from '../../src/core/database/prisma.service.js';
+import { EMAIL_PROVIDER, TELEGRAM_PROVIDER, type EmailProvider, type TelegramProvider } from '../../src/modules/platform/index.js';
 import { assertIsTestDatabase } from './test-env.js';
 
 export interface TestApp {
@@ -11,9 +12,13 @@ export interface TestApp {
 }
 
 /** Boots the real AppModule (real Postgres) with the same HTTP config as main.ts. */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(options: { emailProvider?: EmailProvider; telegramProvider?: TelegramProvider } = {}): Promise<TestApp> {
   assertIsTestDatabase(process.env.DATABASE_URL ?? '');
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  // Fake providers (recording calls) replace the real ones through DI; nothing in tests reaches Gmail or Telegram.
+  let builder = Test.createTestingModule({ imports: [AppModule] });
+  if (options.emailProvider) builder = builder.overrideProvider(EMAIL_PROVIDER).useValue(options.emailProvider);
+  if (options.telegramProvider) builder = builder.overrideProvider(TELEGRAM_PROVIDER).useValue(options.telegramProvider);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bufferLogs: true });
   configureApp(app);
   await app.init();
@@ -21,7 +26,7 @@ export async function createTestApp(): Promise<TestApp> {
 }
 
 /**
- * Empties every table in the domain schemas between tests (study_methods is seeded reference data).
+ * Empties every table in the domain schemas (and the outbox) between tests (study_methods is seeded reference data).
  *
  * Why not TRUNCATE: it creates new relation files and fsyncs for EVERY table, which cost 20+ s per call
  * on the laptop (docs/08-development/test-speed.md). Instead, probe which tables actually hold rows (one
@@ -40,7 +45,7 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
       BEGIN
         FOR r IN
           SELECT schemaname, tablename FROM pg_tables
-          WHERE schemaname IN ('identity', 'academy')
+          WHERE (schemaname IN ('identity', 'academy', 'site') OR (schemaname = 'platform' AND tablename = 'outbound_messages'))
             AND NOT (schemaname = 'academy' AND tablename = 'study_methods')
             AND (xpath('/row/c/text()', query_to_xml(
                   format('SELECT EXISTS (SELECT 1 FROM %I.%I) AS c', schemaname, tablename), false, true, '')))[1]::text::boolean

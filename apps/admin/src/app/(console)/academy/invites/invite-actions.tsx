@@ -6,12 +6,16 @@ import { InviteLinkPanel } from "@/components/invite-link-panel";
 import { Modal } from "@/components/modal";
 import { ReasonForm } from "@/components/reason-form";
 import { Button, Field, Select } from "@/components/ui";
+import { useToast } from "@/components/toast";
 import { apiSend } from "@/lib/client-api";
 import type { Invite, IssuedInvite } from "@/lib/types";
 
 /** Revoke / reissue one invite. A reissued link is shown once, like any new link. */
+const emailedToast = (issued: IssuedInvite) => (issued.email === "queued" ? "Invite emailed" : "Email isn't set up: copy the link");
+
 export function InviteRowActions({ invite }: { invite: Invite }) {
   const router = useRouter();
+  const toast = useToast();
   const [mode, setMode] = useState<null | "revoke" | "reissue" | "link">(null);
   const [issued, setIssued] = useState<IssuedInvite | null>(null);
 
@@ -41,10 +45,11 @@ export function InviteRowActions({ invite }: { invite: Invite }) {
             confirmLabel="Reissue invite"
             onSuccess={(data) => {
               setIssued(data.invite);
+              toast(emailedToast(data.invite), data.invite.email === "queued" ? "ok" : "info");
               setMode("link");
             }}
           >
-            <p className="text-sm text-text-secondary">Any open link for this person is revoked and a new 72-hour link is created.</p>
+            <p className="text-sm text-text-secondary">Any open link for this person is revoked and a new 72-hour link is created and emailed.</p>
           </ReasonForm>
         ) : null}
         {mode === "link" && issued ? <InviteLinkPanel invite={issued} onDone={close} /> : null}
@@ -55,6 +60,7 @@ export function InviteRowActions({ invite }: { invite: Invite }) {
 
 export function NewInvite({ courses }: { courses: string[] }) {
   const router = useRouter();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [issued, setIssued] = useState<IssuedInvite | null>(null);
   const [email, setEmail] = useState("");
@@ -78,7 +84,10 @@ export function NewInvite({ courses }: { courses: string[] }) {
           <ReasonForm
             submit={(reason) => apiSend<{ invite: IssuedInvite }>("POST", "/admin/invites", { email, reason, ...(course ? { courseSlug: course } : {}) })}
             confirmLabel="Create invite"
-            onSuccess={(data) => setIssued(data.invite)}
+            onSuccess={(data) => {
+              setIssued(data.invite);
+              toast(emailedToast(data.invite), data.invite.email === "queued" ? "ok" : "info");
+            }}
           >
             <Field id="invite-email" type="email" label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required />
             <Select id="invite-course" label="Course the invite grants" value={course} onChange={(e) => setCourse(e.target.value)}>
