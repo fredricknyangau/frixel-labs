@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useShell } from "@/features/learn/shell/shell-context";
 import { apiRead, apiSend, ensureSession } from "./study-api";
 import type { Block } from "./types";
 
@@ -11,6 +12,7 @@ const fmt = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); retur
  * recompute from timestamps (and refetch), never from a decremented counter.
  */
 export function FocusTimer() {
+  const { userId } = useShell();
   const [block, setBlock] = useState<Block | null>(null);
   const [offset, setOffset] = useState(0); // server clock - client clock
   const [now, setNow] = useState(() => Date.now());
@@ -50,7 +52,7 @@ export function FocusTimer() {
 
   async function start(kind: "focus" | "break") {
     setBusy(true); setMsg("");
-    const sessionId = await ensureSession();
+    const sessionId = await ensureSession(userId);
     if (!sessionId) { setBusy(false); setMsg("Could not start. Check your connection."); return; }
     const r = await apiSend<Block>("POST", `/academy/me/sessions/${sessionId}/blocks`, { kind });
     setBusy(false);

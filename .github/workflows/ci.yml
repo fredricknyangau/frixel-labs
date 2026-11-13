@@ -197,6 +197,60 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  web-e2e:
+    needs: detect
+    if: needs.detect.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: frixel
+          POSTGRES_PASSWORD: ci_throwaway_only
+          POSTGRES_DB: frixel_web_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U frixel -d frixel_web_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
+      ALLOWED_ORIGINS: http://academy.localhost:3000
+      AUTH_THROTTLE_LIMIT: 1000
+      LOG_LEVEL: error
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run db:migrate:deploy
+      - run: npm -w @frixel/api run build
+      - run: npm -w web run build
+      - name: Start the API and the web app
+        run: |
+          set -euo pipefail
+          (cd apps/api && nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          nohup npm -w web run start > "$RUNNER_TEMP/web.log" 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:4000/api/v1/health
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000/login -H 'Host: academy.localhost:3000'
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Session-switching e2e (seeds its own learners through the operator CLI)
+        run: npm -w web run e2e -- e2e/session-switching.spec.ts
+      - name: Service logs (on failure)
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log" || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-playwright-report
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   web-static:
     needs: detect
     if: needs.detect.outputs.web == 'true'
@@ -215,7 +269,7 @@ jobs:
       - run: npm -w web run build
 
   ci-ok:
-    needs: [detect, api-static, api-e2e, admin-static, admin-e2e, web-static]
+    needs: [detect, api-static, api-e2e, admin-static, admin-e2e, web-static, web-e2e]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

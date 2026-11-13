@@ -7,7 +7,7 @@ import { LearnerShell } from "@/features/learn/shell/learner-shell";
 import { parseSidebar, parseTools, SIDEBAR_COOKIE, TOOLS_COOKIE } from "@/features/learn/shell/layout-state";
 import type { Prefs, Week } from "@/features/study/types";
 
-type Me = { user: { displayName: string } | null };
+type Me = { user: { id: string; displayName: string } | null };
 
 /**
  * Learner shell. Signed in: fixed app bar, sidebar / rail (medium+), bottom nav (compact). The sidebar and session-tools
@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Skip to content
       </a>
       {user ? (
-        <LearnerShell name={user.displayName} counts={{ reviewDue: w?.reviewDue ?? 0, lessonCode: w?.next?.code ?? null }}
+        <LearnerShell userId={user.id} name={user.displayName} counts={{ reviewDue: w?.reviewDue ?? 0, lessonCode: w?.next?.code ?? null }}
           initialSidebar={parseSidebar(jar.get(SIDEBAR_COOKIE)?.value)} initialTools={parseTools(jar.get(TOOLS_COOKIE)?.value)}>
           {children}
           {footer}
