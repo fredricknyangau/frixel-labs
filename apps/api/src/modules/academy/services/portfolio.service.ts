@@ -56,7 +56,7 @@ export class PortfolioService {
 
   /** Public page data. Missing, private and revoked portfolios are indistinguishable: 404. */
   async publicView(slug: string) {
-    const p = await this.prisma.portfolio.findFirst({ where: { slug, isPublic: true, revokedAt: null }, include: { items: { orderBy: { position: 'asc' } } } });
+    const p = await this.prisma.portfolio.findFirst({ where: { slug, isPublic: true, revokedAt: null, hiddenAt: null }, include: { items: { orderBy: { position: 'asc' } } } });
     if (!p) throw AppError.notFound('Portfolio not found');
     const items = [];
     for (const it of p.items) {
@@ -77,8 +77,9 @@ export class PortfolioService {
   }
 
   // ----- helpers ---------------------------------------------------------------
-  private ownerView(p: { slug: string; headline: string; isPublic: boolean; consentedAt: Date | null; revokedAt: Date | null; items: { kind: string; refId: string }[] }) {
-    return { slug: p.slug, headline: p.headline, isPublic: p.isPublic, consentedAt: p.consentedAt?.toISOString() ?? null, revokedAt: p.revokedAt?.toISOString() ?? null, items: p.items.map((i) => ({ kind: i.kind, refId: i.refId })) };
+  private ownerView(p: { slug: string; headline: string; isPublic: boolean; consentedAt: Date | null; revokedAt: Date | null; hiddenAt: Date | null; hiddenReason: string | null; items: { kind: string; refId: string }[] }) {
+    // `hidden`: the owner may always see that staff hid the page and why (ADR-0022); the public sees only a 404.
+    return { hidden: p.hiddenAt ? { reason: p.hiddenReason ?? '', at: p.hiddenAt.toISOString() } : null, slug: p.slug, headline: p.headline, isPublic: p.isPublic, consentedAt: p.consentedAt?.toISOString() ?? null, revokedAt: p.revokedAt?.toISOString() ?? null, items: p.items.map((i) => ({ kind: i.kind, refId: i.refId })) };
   }
 
   /** Everything the learner could choose to share (their own items only). */

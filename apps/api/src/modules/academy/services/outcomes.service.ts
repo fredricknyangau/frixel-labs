@@ -12,6 +12,16 @@ const WEEK_MS = 7 * 86_400_000;
 export class OutcomesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Staff preview (ADR-0022 slice C): EXACTLY what the public endpoint returns, plus how many figures the
+   * 10-learner rule is hiding and `as_of`. It never computes anything the public cannot already see.
+   */
+  async preview() {
+    const data = await this.get();
+    const suppressed = Object.values(data.figures).filter((f) => f.status === 'not_enough_data').length;
+    return { ...data, suppressed, as_of: data.asOf };
+  }
+
   async get() {
     const now = new Date();
     const [progress, attempts, submissions, projects, defenses, trials] = await Promise.all([

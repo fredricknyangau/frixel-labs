@@ -234,8 +234,18 @@ model PilotFeedback {
   /// The learner-app path the note was sent from. CHECK (char_length(page) <= 200)
   page      String   @default("")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Staff triage (ADR-0022). CHECK (status IN ('new','planned','done','wont_do'))
+  status    String   @default("new")
+  /// CHECK (char_length(staff_note) <= 1000)
+  staffNote String   @default("") @map("staff_note")
+  /// Soft reference to identity.users.id (the staff member).
+  triagedBy String?  @map("triaged_by") @db.Uuid
+  triagedAt DateTime? @map("triaged_at") @db.Timestamptz(6)
 
   @@index([userId, createdAt])
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  /// Admin feedback inbox, all statuses (ADR-0022).
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("pilot_feedback")
   @@schema("academy")
 }
@@ -353,11 +363,19 @@ model Portfolio {
   isPublic    Boolean   @default(false) @map("is_public")
   consentedAt DateTime? @map("consented_at") @db.Timestamptz(6)
   revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  /// Hidden for review by an admin (ADR-0022); the public route answers 404 while set.
+  hiddenAt     DateTime? @map("hidden_at") @db.Timestamptz(6)
+  /// CHECK (hidden_reason IS NULL OR char_length(btrim(hidden_reason)) BETWEEN 1 AND 500)
+  hiddenReason String?   @map("hidden_reason")
+  /// Soft reference to identity.users.id (the admin).
+  hiddenBy     String?   @map("hidden_by") @db.Uuid
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   items PortfolioItem[]
 
+  /// Admin portfolio list, newest first (ADR-0022).
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("portfolios")
   @@schema("academy")
 }
