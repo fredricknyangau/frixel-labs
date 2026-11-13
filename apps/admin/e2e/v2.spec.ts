@@ -77,9 +77,9 @@ test.describe("v2 console", () => {
     await expect(dialog.getByRole("button", { name: "Suspend learner" })).toBeEnabled();
   });
 
-  test("pre-launch and not-collecting pages show checklists and no figures", async ({ page }) => {
+  test("pre-launch pages show checklists and no figures", async ({ page }) => {
     await signInAsNewAdmin(page);
-    for (const [path, pill] of [["/site/leads", "Not collecting yet"], ["/connect", "Pre-launch"], ["/kukufiti", "Pre-launch"]] as const) {
+    for (const [path, pill] of [["/connect", "Pre-launch"], ["/kukufiti", "Pre-launch"]] as const) {
       await page.goto(path);
       await expect(page.getByText(pill, { exact: true })).toBeVisible();
       await expectNoAxeViolations(page);

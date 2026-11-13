@@ -169,7 +169,7 @@ describe('access request decisions', () => {
   it('accepting the invite creates the account AND grants the requested course in the same transaction, with an audit row', async () => {
     const id = await submitRequest();
     const approved = (await approve(admin, id).expect(200)).body.invite;
-    expect(approved.email).toBeUndefined();
+    expect(approved.email).toBe('queued'); // ADR-0023: the email status, never an address
     expect(approved.email_masked).toMatch(/•••••@example\.com$/);
     const link = approved.link as string;
     const accepted = await post(t.app, `/api/v1/auth/invites/${tokenOf(link)}/accept`).send({ displayName: 'Amina', password: STRONG_PASSWORD }).expect(201);
@@ -257,7 +257,7 @@ describe('invites', () => {
   it('revoke: works once, needs a reason, then the link no longer works; second revoke is 409', async () => {
     const created = await createInvite(admin, { email: `rev-${run}@example.com` }).expect(201);
     expect(created.body.invite).toMatchObject({ email_masked: `r•••••@example.com` });
-    expect(created.body.invite.email).toBeUndefined();
+    expect(created.body.invite.email).toBe('queued');
     const { id, link } = created.body.invite as { id: string; link: string };
     await asStaff(admin, 'post', `${ADMIN}/invites/${id}/revoke`).send({}).expect(400);
     await asStaff(admin, 'post', `${ADMIN}/invites/${id}/revoke`).send({ reason: 'Wrong person' }).expect(204);
@@ -271,7 +271,7 @@ describe('invites', () => {
     const email = `re-${run}@example.com`;
     const first = (await createInvite(admin, { email, courseSlug: 'demo-course' }).expect(201)).body.invite as { id: string; link: string };
     const reissued = (await asStaff(admin, 'post', `${ADMIN}/invites/${first.id}/reissue`).send({ reason: 'Link lost' }).expect(201)).body.invite as { id: string; link: string; email?: string; email_masked?: string };
-    expect(reissued.email).toBeUndefined();
+    expect(reissued.email).toBe('queued');
     expect(reissued.email_masked).toMatch(/•••••@example\.com$/);
     const second = reissued;
     expect(second.id).not.toBe(first.id);

@@ -44,6 +44,17 @@ export async function submitAccessRequest(email: string, courseSlug?: string, na
   expect(res.status()).toBe(202);
   await api.dispose();
 }
+/** Submits the company contact form's payload like the website does (a random X-Forwarded-For keeps the per-IP limit out of the way: local API only). */
+export async function submitLead(email: string, name = "E2E Lead"): Promise<void> {
+  assertLocal();
+  const api = await request.newContext();
+  const res = await api.post(`${apiUrl}/api/v1/site/leads`, {
+    headers: { Origin: origin, "X-Frixel-Request": "1", "X-Forwarded-For": `10.${rand()}.${rand()}.${rand()}` },
+    data: { name, email, organisation: "E2E Ltd", building: "An end-to-end test system.", stage: "building", need: "A review of the end-to-end test.", context: "build", consent: true },
+  });
+  expect(res.status()).toBe(202);
+  await api.dispose();
+}
 const rand = () => Math.floor(Math.random() * 250) + 1;
 
 /** Accepts an invite link over HTTP, as the learner would. */

@@ -8,7 +8,7 @@ import { AppError } from '../../../core/errors/app-error.js';
 import { clampLimit, decodeCursor, encodeCursor } from '../../../core/pagination/keyset.js';
 import { likePrefix } from '../../../core/search/like-prefix.js';
 import { InviteAcceptedHooks, InviteAdminService, inviteStatus, type InviteAcceptedEvent, type InviteStatus } from '../../identity/index.js';
-import { AuditContext, AuditService, maskEmail } from '../../platform/index.js';
+import { AuditContext, AuditService, inviteIssuedEmail, maskEmail, OutboxService, requestApprovedEmail, requestRejectedEmail, type EnqueueResult } from '../../platform/index.js';
 import { csvRow } from '../domain/access-request.js';
 import { LearnerRepository } from '../repositories/learner.repository.js';
 
@@ -41,6 +41,8 @@ export interface IssuedInvite {
   email: string;
   expiresAt: Date;
   link: string;
+  /** Whether the invite email was queued (ADR-0023). `not_configured`: the admin falls back to Copy link. */
+  emailStatus: EnqueueResult;
 }
 
 /** The one message `decide` uses when the request row does not exist; the batch mapper relies on it to tell it from a missing course. */
@@ -73,6 +75,7 @@ export class OnboardingService implements OnModuleInit {
     private readonly invites: InviteAdminService,
     private readonly hooks: InviteAcceptedHooks,
     private readonly audit: AuditService,
+    private readonly outbox: OutboxService,
   ) {}
 
   onModuleInit(): void {
@@ -167,9 +170,9 @@ export class OnboardingService implements OnModuleInit {
     requestId: string,
     input: { decision: 'approve' | 'reject'; reason: string; courseSlug?: string },
   ): Promise<{ decision: 'approved' | 'rejected'; invite: IssuedInvite | null }> {
-    return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<{ id: string; email: string; courseSlug: string | null }[]>`
-        SELECT id::text AS id, email::text AS email, course_slug AS "courseSlug"
+    const done = await this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ id: string; name: string; email: string; courseSlug: string | null }[]>`
+        SELECT id::text AS id, name, email::text AS email, course_slug AS "courseSlug"
         FROM academy.access_requests WHERE id = ${requestId}::uuid FOR UPDATE`;
       const request = locked[0];
       if (!request) throw AppError.notFound(REQUEST_NOT_FOUND);
@@ -194,6 +197,8 @@ export class OnboardingService implements OnModuleInit {
           reason: input.reason,
           reasonRequired: true,
         });
+        // Never the staff reason: the rejection email is fixed, polite text.
+        await this.outbox.enqueueEmail(tx, { kind: 'request_rejected', dedupeKey: `request_rejected:${requestId}`, to: request.email, build: (c) => requestRejectedEmail({ siteUrl: c.siteUrl, name: request.name }) });
         return { decision: 'rejected' as const, invite: null };
       }
 
@@ -218,14 +223,22 @@ export class OnboardingService implements OnModuleInit {
         reason: input.reason,
         reasonRequired: true,
       });
-      return { decision: 'approved' as const, invite: this.issued(created) };
+      const emailStatus = await this.outbox.enqueueEmail(tx, {
+        kind: 'request_approved',
+        dedupeKey: `request_approved:${created.id}`,
+        to: request.email,
+        build: (c) => requestApprovedEmail({ siteUrl: c.siteUrl, name: request.name, courseName: courseName(course?.slug), link: this.inviteLink(created.token), expiresAt: created.expiresAt }),
+      });
+      return { decision: 'approved' as const, invite: this.issued(created, emailStatus) };
     });
+    this.outbox.kick();
+    return done;
   }
 
   // ---- invites --------------------------------------------------------------
 
   async createInvite(ctx: AuditContext, input: { email: string; courseSlug?: string; reason: string }): Promise<IssuedInvite> {
-    return this.prisma.$transaction(async (tx) => {
+    const issued = await this.prisma.$transaction(async (tx) => {
       const course = input.courseSlug ? await this.requireCourse(input.courseSlug, tx) : null;
       const created = await this.invites.create(
         tx,
@@ -233,8 +246,10 @@ export class OnboardingService implements OnModuleInit {
         ctx,
       );
       if (course) await tx.inviteCourseGrant.create({ data: { inviteId: created.id, courseId: course.id } });
-      return this.issued(created);
+      return this.issued(created, await this.mailInvite(tx, created, courseName(course?.slug)));
     });
+    this.outbox.kick();
+    return issued;
   }
 
   async revokeInvite(ctx: AuditContext, inviteId: string, reason: string): Promise<void> {
@@ -243,7 +258,7 @@ export class OnboardingService implements OnModuleInit {
 
   /** New link for the same person and course. The old invite is revoked if it is still open. */
   async reissueInvite(ctx: AuditContext, inviteId: string, reason: string, now = new Date()): Promise<IssuedInvite> {
-    return this.prisma.$transaction(async (tx) => {
+    const issued = await this.prisma.$transaction(async (tx) => {
       const old = await this.invites.get(inviteId, tx);
       if (!old) throw AppError.notFound('Invite not found');
       const status = inviteStatus(old, now);
@@ -269,8 +284,10 @@ export class OnboardingService implements OnModuleInit {
         reason,
         reasonRequired: true,
       });
-      return this.issued(created);
+      return this.issued(created, await this.mailInvite(tx, created, courseName(grant?.course.slug)));
     });
+    this.outbox.kick();
+    return issued;
   }
 
   async listInvites(filter: InviteStatus | 'all' = 'all', now = new Date()) {
@@ -385,9 +402,30 @@ export class OnboardingService implements OnModuleInit {
     return course;
   }
 
-  private issued(created: { id: string; token: string; email: string; expiresAt: Date }): IssuedInvite {
-    return { id: created.id, email: created.email, expiresAt: created.expiresAt, link: `${this.config.inviteBaseUrl}/invite/${created.token}` };
+  private inviteLink(token: string): string {
+    return `${this.config.inviteBaseUrl}/invite/${token}`;
   }
+
+  /** Queues the invite email in the caller's transaction. A new invite id means a reissue sends a new email. */
+  private mailInvite(tx: DbClient, created: { id: string; token: string; email: string; expiresAt: Date }, courseName: string | null): Promise<EnqueueResult> {
+    return this.outbox.enqueueEmail(tx, {
+      kind: 'invite_issued',
+      dedupeKey: `invite_issued:${created.id}`,
+      to: created.email,
+      build: (c) => inviteIssuedEmail({ siteUrl: c.siteUrl, courseName, link: this.inviteLink(created.token), expiresAt: created.expiresAt }),
+    });
+  }
+
+  private issued(created: { id: string; token: string; email: string; expiresAt: Date }, emailStatus: EnqueueResult): IssuedInvite {
+    return { id: created.id, email: created.email, expiresAt: created.expiresAt, link: this.inviteLink(created.token), emailStatus };
+  }
+}
+
+/** "prompt-engineering" -> "Prompt engineering". Course titles live on versions; the slug is enough for an email line. */
+function courseName(slug: string | null | undefined): string | null {
+  if (!slug) return null;
+  const words = slug.replace(/-/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function toRequestView(r: RequestRow): AccessRequestView {

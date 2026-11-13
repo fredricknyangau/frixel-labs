@@ -30,3 +30,32 @@ model AuditEvent {
   @@map("audit_events")
   @@schema("platform")
 }
+
+/// Transactional outbox (ADR-0023). Written by OutboxService.enqueue inside the caller's transaction.
+/// `payload` is AES-256-GCM ciphertext and is set to NULL once the message is sent or dead.
+model OutboundMessage {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// CHECK (channel IN ('email','telegram'))
+  channel       String
+  /// CHECK (kind IN ('request_received', ... 'test'))
+  kind          String
+  /// Enqueueing the same key twice is a no-op, e.g. request_received:<request id>.
+  dedupeKey     String    @unique @map("dedupe_key")
+  payload       Bytes?
+  /// A masked address (fr•••••@gmail.com) or 'staff'. Never a full address.
+  recipientHint String    @map("recipient_hint")
+  /// CHECK (status IN ('pending','sending','sent','dead'))
+  status        String    @default("pending")
+  /// CHECK (attempts BETWEEN 0 AND 10)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  /// CHECK (char_length(last_error) <= 300). A status and error code only, never a body or address.
+  lastError     String?   @map("last_error")
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// Partial index WHERE status = 'pending' is added by hand in the migration; Prisma cannot express it.
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("outbound_messages")
+  @@schema("platform")
+}

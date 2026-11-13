@@ -8,6 +8,7 @@ import { AdminModule } from './modules/admin/index.js';
 import { AcademyModule } from './modules/academy/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { PlatformModule } from './modules/platform/index.js';
+import { SiteModule } from './modules/site/index.js';
 
 /**
  * Composition root: the only place that knows every module exists.
@@ -23,6 +24,7 @@ import { PlatformModule } from './modules/platform/index.js';
     IdentityModule,
     PlatformModule,
     AcademyModule,
+    SiteModule,
     AdminModule,
   ],
 })

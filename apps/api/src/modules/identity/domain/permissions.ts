@@ -29,6 +29,10 @@ export const PERMISSIONS = [
   'identity.sessions:revoke-own',
   'platform.audit:read',
   'platform.products:read',
+  'platform.messages:read',
+  'platform.messages:write',
+  'site.leads:read',
+  'site.leads:write',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

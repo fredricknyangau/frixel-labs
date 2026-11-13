@@ -9,16 +9,16 @@ Conventions are the ones already in place for the learner API:
 
 A needed change goes into this file in the same commit, with a RUNLOG entry.
 
-## 1. ADR-0023: Learner profile and study-time choice
+## 1. ADR-0024: Learner profile and study-time choice
 
-`docs/02-adr/0023-learner-profile-and-study-time.md`, status *Accepted (Fred, 2026-11-13)*. It records the following:
+`docs/02-adr/0024-learner-profile-and-study-time.md`, status *Accepted (Fred, 2026-11-13)*. It records the following:
 
 - **Profile.** The learner profile and study windows are learner-private data. This amends ADR-0017: the list of private categories gains *learner profile* (bio, learning goal, situation, location, links, time zone) and *study windows*. Staff routes never read or export them. The learner's self-export includes them. Erasure deletes them.
 - **Durations.** Fixed duration lists are replaced by bounded ranges: focus 5–120, break 1–30, planned session 5–240. The weekly target is optional (1–28 or none).
 - **Finishing early.** The learner can finish a focus block early. The counted minutes are the real ones. Under one minute counts as cancelled.
 - **Weeks.** Week figures (week start, minutes by weekday, sessions this week) use the learner's time zone. Before this, they used UTC.
 - **Windows are a plan, not a gate.** No route refuses to start a session or block because of the time.
-- **Amendment lines.** Add an "Amended by ADR-0023" line to ADR-0017, and update the ADR README index.
+- **Amendment lines.** Add an "Amended by ADR-0024" line to ADR-0017, and update the ADR README index.
 
 ## 2. Migration (one, created with `--create-only`, reviewed SQL, forward-only)
 

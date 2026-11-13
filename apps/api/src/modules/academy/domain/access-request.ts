@@ -1,12 +1,6 @@
-import { createHash } from 'node:crypto';
+export { hashIp, windowBucket } from '../../../core/privacy/ip-hash.js';
 
-const WINDOW_MS = 30 * 86_400_000;
-/** One request per email + course per 30-day bucket (ADR-0017 §5). */
-export const windowBucket = (now: Date): number => Math.floor(now.getTime() / WINDOW_MS);
 export const courseKey = (slug: string | undefined): string => slug?.trim().toLowerCase() ?? '';
-
-/** Salted SHA-256 of the client IP. Used ONLY for rate limiting; never reversible by us without the salt. */
-export const hashIp = (ip: string, salt: string): string => createHash('sha256').update(`${salt}|${ip}`).digest('hex');
 
 export const IP_LIMIT = { max: 5, windowMs: 3_600_000 } as const;
 

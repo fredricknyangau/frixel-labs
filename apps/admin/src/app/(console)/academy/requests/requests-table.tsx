@@ -55,6 +55,8 @@ export function RequestsTable({
     const done = count("approved") + count("rejected");
     const parts: string[] = [];
     if (done) parts.push(`${count("approved") ? `${count("approved")} approved` : `${count("rejected")} rejected`}`);
+    const emailed = results.flatMap((r) => (r.invite ? [r.invite.email] : []));
+    if (emailed.length) parts.push(emailed.every((e) => e === "queued") ? "Invite emailed" : "Email isn't set up: copy the link");
     if (count("already_decided")) parts.push(`${count("already_decided")} already decided by someone else`);
     if (count("not_found")) parts.push(`${count("not_found")} no longer exist`);
     if (parts.length) toast(parts.join(" · "), done ? "ok" : "info");
@@ -63,7 +65,7 @@ export function RequestsTable({
     }
     const failed = new Set(results.filter((r) => r.outcome === "failed").map((r) => r.id));
     setSelected((prev) => prev.filter((id) => failed.has(id)));
-    const issued = results.flatMap((r) => (r.invite ? [{ id: r.invite.id, expires_at: r.invite.expires_at, link: r.invite.link }] : []));
+    const issued = results.flatMap((r) => (r.invite ? [{ id: r.invite.id, expires_at: r.invite.expires_at, link: r.invite.link, email: r.invite.email }] : []));
     if (issued.length) setLinks(issued);
     router.refresh();
   }
@@ -97,7 +99,7 @@ export function RequestsTable({
       else toast(msg, "bad");
       return false;
     }
-    toast(decision === "approve" ? "Approved. Invite created." : "Rejected.", "ok");
+    toast(decision === "approve" ? `Approved. ${res.data.invite?.email === "queued" ? "Invite emailed" : "Email isn't set up: copy the link"}` : "Rejected.", "ok");
     if (res.data.invite) setLinks([res.data.invite]);
     setReview(null);
     router.refresh();
@@ -266,7 +268,7 @@ export function RequestsTable({
         level={2}
         onClose={() => setDialog(null)}
         title={`Reject ${visibleSelected.length} request${visibleSelected.length === 1 ? "" : "s"}`}
-        description="The reason is saved to the audit log for every request. Applicants are not emailed."
+        description="The reason is saved to the audit log for every request. Applicants get a short, polite email that never includes it."
         confirmLabel="Reject"
         loading={busy}
         error={dialogError}
@@ -277,7 +279,7 @@ export function RequestsTable({
         level={2}
         onClose={() => setDialog(null)}
         title={`Reject ${review?.name ?? "request"}`}
-        description="The reason is saved to the audit log."
+        description="The reason is saved to the audit log. The applicant gets a short, polite email that never includes it."
         confirmLabel="Reject request"
         loading={busy}
         error={dialogError}

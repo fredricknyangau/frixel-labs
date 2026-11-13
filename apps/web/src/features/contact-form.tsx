@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Glass } from "@/components/ui/glass";
 import { buildMailto } from "@/lib/mailto";
 import type { ContactContext } from "./contact-contexts";
+import { INVALID_MESSAGE, RATE_LIMIT_MESSAGE, submitLead, SUCCESS_MESSAGE, UNAVAILABLE_MESSAGE } from "./contact-submit";
 
 const STAGES = ["Just exploring an idea", "Planning or designing", "Building it now", "Running in production", "Not sure"] as const;
 
-type FieldName = "name" | "email" | "organisation" | "building" | "stage" | "need";
+type FieldName = "name" | "email" | "organisation" | "building" | "stage" | "need" | "consent";
 type Errors = Partial<Record<FieldName, string>>;
 
 const MESSAGES: Record<FieldName, { missing: string; invalid?: string }> = {
@@ -19,6 +20,7 @@ const MESSAGES: Record<FieldName, { missing: string; invalid?: string }> = {
   building: { missing: "Tell us what you are building.", invalid: "Add a little more detail (at least 10 characters)." },
   stage: { missing: "Choose the current stage." },
   need: { missing: "Tell us what you need.", invalid: "Add a little more detail (at least 10 characters)." },
+  consent: { missing: "Tick the box so we can store your message and email you." },
 };
 
 const fieldBase =
@@ -48,8 +50,9 @@ function Field({ fid, label, hint, optional, error, children }: { fid: string; l
 
 /**
  * Contact form. Native constraint validation (required, type=email, minlength) drives an
- * accessible error summary and per-field aria-invalid. On a valid submit it opens the visitor's
- * email app through the single mailto helper; nothing is sent by this site.
+ * accessible error summary and per-field aria-invalid. A valid submit posts to the API (ADR-0023), which stores the
+ * enquiry, emails a confirmation and alerts the team. If the API cannot be reached the visitor gets a plain
+ * "email us directly" link built by the single mailto helper, so no enquiry is lost.
  */
 export interface FormVariant {
   /** Where the "privacy notice" link points (the Academy has its own notice). */
@@ -69,10 +72,12 @@ export function ContactForm({ context, variant = {} }: { context: ContactContext
   const formRef = useRef<HTMLFormElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<Errors>({});
-  const [opened, setOpened] = useState(false);
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const [failure, setFailure] = useState("");
+  const [fallbackHref, setFallbackHref] = useState("");
   const id = (f: FieldName) => `${uid}-${f}`;
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const next: Errors = {};
@@ -83,7 +88,7 @@ export function ContactForm({ context, variant = {} }: { context: ContactContext
       }
     });
     setErrors(next);
-    setOpened(false);
+    setFailure("");
     if (Object.keys(next).length) {
       // Move focus to the summary so assistive technology announces the problems.
       requestAnimationFrame(() => summaryRef.current?.focus());
@@ -104,8 +109,16 @@ export function ContactForm({ context, variant = {} }: { context: ContactContext
         [variant.needLabel ?? "What I need", v("need")],
       ],
     });
-    setOpened(true);
-    window.location.href = href;
+    setFallbackHref(href);
+    setState("sending");
+    const outcome = await submitLead({ name: v("name"), email: v("email"), organisation: v("organisation"), building: v("building"), stage: v("stage"), need: v("need"), context: context.slug, honeypot: String(data.get("website") ?? "") });
+    if (outcome.kind === "sent") {
+      setState("sent");
+      formRef.current?.reset();
+      return;
+    }
+    setState("failed");
+    setFailure(outcome.kind === "rate_limited" ? RATE_LIMIT_MESSAGE : outcome.kind === "invalid" ? INVALID_MESSAGE : UNAVAILABLE_MESSAGE);
   }
 
   const errorList = (Object.keys(errors) as FieldName[]).filter((f) => errors[f]);
@@ -114,7 +127,7 @@ export function ContactForm({ context, variant = {} }: { context: ContactContext
 
   return (
     <Glass className="p-5 sm:p-8">
-      <form ref={formRef} onSubmit={onSubmit} noValidate aria-label={context.heading} className="space-y-6">
+      <form ref={formRef} onSubmit={onSubmit} noValidate aria-label={context.heading} className="relative space-y-6">
         {errorList.length > 0 && (
           <div ref={summaryRef} role="alert" tabIndex={-1} className="rounded-lg border border-danger/60 bg-danger/[0.06] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger">
             <p className="font-medium text-text-primary">
@@ -166,20 +179,46 @@ export function ContactForm({ context, variant = {} }: { context: ContactContext
           <textarea id={id("need")} name="need" rows={4} required minLength={10} aria-invalid={!!errors.need} aria-describedby={describe("need")} className={`${fieldBase} py-3 ${errors.need ? "border-danger" : "border-border"}`} />
         </Field>
 
+        {/* Honeypot: hidden from people and assistive technology; bots fill it. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label>
+            Leave this field empty
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+
         <div className="border-t border-border/60 pt-6">
-          <p className="text-sm leading-relaxed text-text-secondary text-pretty">
-            Submitting opens your email app with this message filled in. Nothing is sent until you send it from there. How we handle what you send is explained in our{" "}
-            <Link href={variant.privacyHref ?? "/privacy"} className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              privacy notice
-            </Link>
-            .
-          </p>
-          <Button type="submit" size="lg" className="mt-4 w-full max-sm:h-auto max-sm:min-h-12 max-sm:py-2 max-sm:whitespace-normal sm:w-auto">
-            Open email with my message
+          <div>
+            <label htmlFor={id("consent")} className="flex min-h-11 items-start gap-3 text-sm leading-relaxed text-text-secondary">
+              <input id={id("consent")} name="consent" type="checkbox" required aria-invalid={!!errors.consent} aria-describedby={describe("consent")} className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-accent,#C6F115)]" />
+              <span>
+                I agree that Frixel Labs stores my message and emails me a confirmation and a reply. How we handle it is explained in our{" "}
+                <Link href={variant.privacyHref ?? "/privacy"} className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  privacy notice
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.consent && (
+              <p id={`${id("consent")}-error`} className="mt-1 text-sm text-danger">
+                {errors.consent}
+              </p>
+            )}
+          </div>
+          <Button type="submit" size="lg" disabled={state === "sending"} className="mt-4 w-full max-sm:h-auto max-sm:min-h-12 max-sm:py-2 max-sm:whitespace-normal sm:w-auto">
+            {state === "sending" ? "Sending…" : "Send message"}
           </Button>
-          <p role="status" className="mt-4 text-sm text-text-secondary">
-            {opened ? "Your email app should now be open with the message filled in. Review it and press send there." : ""}
-          </p>
+          <div role="status" aria-live="polite" className="mt-4 text-sm text-text-secondary">
+            {state === "sent" ? SUCCESS_MESSAGE : ""}
+          </div>
+          {state === "failed" && (
+            <div role="alert" className="mt-4 rounded-lg border border-danger/60 bg-danger/[0.06] p-4 text-sm text-text-primary">
+              <p>{failure}</p>
+              <a href={fallbackHref} className="mt-2 inline-flex min-h-11 items-center text-text-primary underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                Or email us directly
+              </a>
+            </div>
+          )}
         </div>
       </form>
     </Glass>

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "e2e": "playwright test",
-    "test": "node --test src/config/hosts.test.ts src/features/learn/modules.test.ts"
+    "test": "node --test src/config/hosts.test.ts src/features/learn/modules.test.ts src/features/contact-submit.test.ts"
   },
   "dependencies": {
     "framer-motion": "^12.43.0",

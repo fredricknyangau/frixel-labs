@@ -54,7 +54,7 @@ export function AccessRequestForm({ course, privacyHref }: { course?: string; pr
       <div role="status" className="flex flex-col gap-3.5 rounded-xl border border-[#5E7418] bg-[#0B0E05] p-7">
         <p className="font-mono text-xs tracking-[0.1em] text-accent">✓ REQUEST RECEIVED</p>
         <h3 className="text-2xl font-semibold">We have your request, {v.name.trim().split(/\s+/)[0]}.</h3>
-        <p className="text-[0.9375rem] leading-relaxed text-[#B5B5B5]">If there is a place for you in the pilot, we will email <strong className="text-[#F5F5F5]">{v.email.trim()}</strong>. A request is not an enrolment and does not promise a place or a date. In the meantime, here is how a session works.</p>
+        <p className="text-[0.9375rem] leading-relaxed text-[#B5B5B5]">Thanks. We&apos;ve sent a confirmation to your email; we review requests within 48 hours. Check your spam folder if you don&apos;t see it. A request is not an enrolment and does not promise a place or a date. In the meantime, here is how a session works.</p>
         <div className="flex flex-wrap gap-3">
           <Link href="/#how-it-works" className="inline-flex min-h-12 items-center rounded-md bg-accent px-[18px] font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">See how a session works</Link>
           <button type="button" onClick={() => { setState("idle"); setV((p) => ({ ...p, email: "", consent: false })); setTried(false); }} className="min-h-12 rounded-md border border-[#6B6B6B] px-[18px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Use a different email</button>

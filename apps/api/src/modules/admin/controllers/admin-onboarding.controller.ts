@@ -74,7 +74,7 @@ export class AdminOnboardingController {
       results: items.map((r) => ({
         id: r.id,
         outcome: r.outcome,
-        invite: r.invite && { id: r.invite.id, email_masked: maskEmail(r.invite.email), expires_at: r.invite.expiresAt, link: r.invite.link },
+        invite: r.invite && inviteBody(r.invite),
         request_id: r.requestId,
         error: r.error,
       })),
@@ -151,6 +151,7 @@ export class AdminOnboardingController {
   }
 }
 
-function inviteBody(invite: { id: string; email: string; expiresAt: Date; link: string }) {
-  return { id: invite.id, email_masked: maskEmail(invite.email), expires_at: invite.expiresAt, link: invite.link };
+/** `email` says whether the invite email was queued; `not_configured` means the admin must copy the link (ADR-0023). */
+function inviteBody(invite: { id: string; email: string; expiresAt: Date; link: string; emailStatus: 'queued' | 'not_configured' }) {
+  return { id: invite.id, email_masked: maskEmail(invite.email), expires_at: invite.expiresAt, link: invite.link, email: invite.emailStatus };
 }

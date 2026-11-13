@@ -68,10 +68,12 @@ export default tseslint.config(
     },
   },
   // Academy and Identity use Platform (audit) only through platform/index.ts (ADR-0020).
-  { files: ['src/modules/academy/**/*.ts'], rules: boundaryRules('identity', 'platform') },
-  { files: ['src/modules/identity/**/*.ts'], rules: boundaryRules('academy') },
-  { files: ['src/modules/academy/domain/**/*.ts'], rules: domainRules('identity', 'platform') },
-  { files: ['src/modules/identity/domain/**/*.ts'], rules: domainRule('academy') },
+  { files: ['src/modules/academy/**/*.ts'], rules: boundaryRules('identity', 'platform', 'site') },
+  { files: ['src/modules/identity/**/*.ts'], rules: boundaryRules('academy', 'site') },
+  { files: ['src/modules/academy/domain/**/*.ts'], rules: domainRules('identity', 'platform', 'site') },
+  { files: ['src/modules/identity/domain/**/*.ts'], rules: domainRules('academy', 'site') },
+  // Site uses Platform only through platform/index.ts (ADR-0023) and no other domain module.
+  { files: ['src/modules/site/**/*.ts'], rules: boundaryRules('identity', 'academy', 'platform') },
   // Platform depends on NO other domain module at all, not even through their index files.
   {
     files: ['src/modules/platform/**/*.ts'],
@@ -81,7 +83,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['**/identity/**', '**/academy/**', '**/admin/**'],
+              group: ['**/identity/**', '**/academy/**', '**/admin/**', '**/site/**'],
               message: 'Platform must not import any other domain module (ADR-0020).',
             },
           ],
@@ -90,5 +92,5 @@ export default tseslint.config(
     },
   },
   // Admin is controllers only: it may use other modules through their index.ts, nothing deeper.
-  { files: ['src/modules/admin/**/*.ts'], rules: boundaryRules('identity', 'academy', 'platform') },
+  { files: ['src/modules/admin/**/*.ts'], rules: boundaryRules('identity', 'academy', 'platform', 'site') },
 );

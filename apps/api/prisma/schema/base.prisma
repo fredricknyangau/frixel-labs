@@ -4,6 +4,8 @@
 //   base.prisma      generator + datasource            (this file)
 //   identity.prisma  models in the Postgres schema `identity`
 //   academy.prisma   models in the Postgres schema `academy`
+//   platform.prisma  models in the Postgres schema `platform`
+//   site.prisma      models in the Postgres schema `site`
 
 generator client {
   provider               = "prisma-client"
@@ -20,5 +22,5 @@ datasource db {
   provider = "postgresql"
   // Prisma "multiSchema": each domain maps to its own Postgres schema so
   // ownership is visible in the database itself (docs 08 §8, Option B).
-  schemas  = ["identity", "academy", "platform"]
+  schemas  = ["identity", "academy", "platform", "site"]
 }

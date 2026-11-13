@@ -30,7 +30,7 @@ export default function AcademyPrivacyPage() {
       </PageHeader>
       <Section variant="ruled" aria-label="Academy privacy notice">
         <Block title="Who we are">
-          <p>Frixel Academy is run by Frixel Labs, an engineering company. In this notice, &ldquo;we&rdquo; means Frixel Labs, and we decide how the personal data described here is used. Data you send by email when you contact the company (including a request for Academy access) is covered by the <Link href={siteHref("/privacy")} className="underline underline-offset-4">Frixel Labs privacy notice</Link>.</p>
+          <p>Frixel Academy is run by Frixel Labs, an engineering company. In this notice, &ldquo;we&rdquo; means Frixel Labs, and we decide how the personal data described here is used. Data you send by email or the contact form when you contact the company is covered by the <Link href={siteHref("/privacy")} className="underline underline-offset-4">Frixel Labs privacy notice</Link>.</p>
         </Block>
         <Block title="What we store for pilot learner accounts">
           <p>Accounts are by invitation only. If you accept an invitation and use the Academy learner area, we store the following, on our own database server:</p>
@@ -53,7 +53,9 @@ export default function AcademyPrivacyPage() {
               "portfolio (optional): nothing is public unless you choose items, pick a web address and confirm consent. You can switch it off at any time",
             ]}
           />
-          <p>Access requests (the form on the request-access page, no account needed): name, e-mail, course of interest, experience level, hours per week band, device, a short note on why you want to join, the time you consented, and a salted one-way hash of your IP address used only to limit repeated submissions. We use these only to decide and contact you about pilot places. Submitting the same request twice does not create a second record.</p>
+          <p>Access requests (the form on the request-access page, no account needed): name, e-mail, course of interest, experience level, hours per week band, device, a short note on why you want to join, the time you consented, and a salted one-way hash of your IP address used only to limit repeated submissions. We use these only to decide and contact you about pilot places. Submitting the same request twice does not create a second record. We email you a confirmation that we received it, and later our decision (an invitation link if you are accepted, or a short note if not). We do not send marketing email.</p>
+          <p>Service providers: Google (Gmail) sends the emails about your request and your invitation, and may process them outside Kenya. Telegram carries an internal alert to the Frixel team when a request or feedback note arrives; the alert has a first name, the course and experience level, or the page a note was sent from, and a link to our admin page. It never contains your email address, your answers or your feedback text.</p>
+          <p>Email retention: the content of an email is deleted from our systems as soon as it is sent. We keep a delivery record (the kind of message, a masked address and whether it was delivered) for 90 days.</p>
           <p>Public statistics: the outcomes page shows totals and medians across learners only. Any figure based on fewer than 10 learners is hidden. It never shows individuals.</p>
           <p>Study timers, drafts: your quiz answers, journal text and session goal may be kept in your browser&rsquo;s local storage as a draft until our server confirms they are saved, then removed. Read-aloud, Plain reading and paper theme are also saved with your account.</p>
           <p>We use this to let you sign in, show your progress, score your quizzes, keep the service secure, and understand whether the pilot works. We do not sell it, show adverts, or use it for profiling. The Academy does not use third-party analytics.</p>
