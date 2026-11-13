@@ -83,3 +83,27 @@ Each step re-ran the full suite; the test count never changed.
   hashing and config validation are untouched.
 - **Cheaper fixtures (T2 item 3).** Not needed to meet the targets; the suite stays independent per test.
 - The migration check stays in the suite, unchanged.
+
+## After (T3), GitHub Actions
+
+`ci.yml`, run 43447417295 on PR #23 (ubuntu-latest, 2 vCPUs, `FRIXEL_TEST_WORKERS=2`, 3 shards):
+
+| Job | Wall clock |
+|---|---|
+| detect | 6 s |
+| api-static (typecheck, lint, 194 unit tests) | 54 s |
+| api-e2e, each of 3 shards (330 tests in total) | 1 min 40 s |
+| admin-static | 1 min 21 s |
+| web-static | 1 min 14 s |
+| admin-e2e (58 Playwright tests) | 6 min 40 s |
+| **Whole run (longest job)** | **about 7 min** (target: under 10) |
+
+The API e2e suite is 4,579 s on the laptop before, about 3 min 20 s on the laptop after, and 1 min 40 s per shard on GitHub.
+
+### Minutes (the repository is private)
+
+GitHub bills each job rounded up to the minute: detect 1, api-static 1, api-e2e 3 x 2, admin-static 2, web-static 2, admin-e2e 7, ci-ok 1, about **20 billed minutes per full run**. The free plan's 2,000 minutes a month therefore covers about **100 full runs**. Docs-only pull requests bill about 2 minutes (detect and ci-ok). A new push to a pull request cancels the older run, which also saves minutes.
+
+### Admin e2e: six known product failures
+
+`admin-e2e` runs 58 tests; 52 pass. The other 6 fail on defects that already exist on `main` and are recorded as P1 to P5 in `docs/04-product/admin/academy/RUNLOG.md` (duplicate "Audit log" link, `label-content-name-mismatch` on table buttons, unfocusable scroll regions, 404 console noise from the shell's hard-coded links). PR #22 (`fix/admin-defects`) changes exactly those files. They are product code, outside this PR, so they are not skipped or weakened here. Until #22 is merged, `admin-e2e` and therefore `ci-ok` stay red.
