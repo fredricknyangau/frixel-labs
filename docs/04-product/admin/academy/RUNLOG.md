@@ -170,3 +170,14 @@ What: PR #18 https://github.com/fredricknyangau/frixel-labs/pull/18 (base main).
 Summary of the four PRs: A #14, B #15, C #16 (all merged by Fred), D #18 (open).
 Next: follow-ups fix/admin-e2e-legacy and fix/admin-decisions, each from main.
 Needs from Fred: none
+
+## 2026-11-15 · final · done
+Summary of the Academy management work and the two follow-ups.
+PRs: A #14, B #15, C #16 (merged by Fred); D #18 (open, base main); follow-ups #19 fix/admin-e2e-legacy (open) and #20 fix/admin-decisions (open).
+Endpoints added: A courses, course detail, enrolments, publish-runs, content-status; B insights lessons and questions, learner detail progress and attempts; C feedback list and triage, portfolios list and hide/unhide, capstones and capstone projects, outcomes preview; D people list and detail, person export, person erase, learner self-export, access-request CSV export.
+Migrations added (all additive except the one trigger replacement): publish_runs; catalogue indexes; insights index; feedback triage; portfolio hide; community list indexes; decision_records erasure guard (replaces one trigger, Fred's option 1); people indexes; and, in #20, admin_decisions (widens a CHECK, adds the enrolment-token table).
+Screens: Courses, Course detail, Content, Learning, learner Progress and Attempts tabs, Feedback, Portfolios, Capstones, Outcomes tab, People, Person (export, erase), requests CSV export.
+Final checks per PR are in each PR entry above; all passed with every step's exit status read, except the 8 legacy Playwright failures documented in #19 (6 remain, product-code causes P1 to P5).
+Could not verify: the content workflow has run on GitHub only as far as Fred reported (first publish succeeded); nothing here runs against production.
+Risks to know: erasure is irreversible (guards: step-up code, typed email, reason, audit, rate limit); the decision-records trigger is now bypassable by code that can run SET LOCAL; #20 makes first-time staff enrolment need an operator-issued code.
+After merging: apply #18's and #20's migrations to production deliberately; issue enrolment codes to any new staff; decide whether to fix P1 to P5 in product code.
