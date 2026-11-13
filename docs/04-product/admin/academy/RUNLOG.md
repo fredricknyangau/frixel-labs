@@ -100,3 +100,9 @@ Branch: feat/academy-admin-c
 What: full checks. api typecheck, lint pass; unit 192/192; full e2e 25 files, 291/291 (first run, no failures). admin typecheck, lint pass. Playwright `academy-c.spec.ts` 7/7. Attribution check printed nothing.
 Next: PR C number, then slice D backend.
 Needs from Fred: none
+
+## 2026-11-13 · slice C · pr · done (PR number)
+Branch: feat/academy-admin-c
+What: PR #16 https://github.com/fredricknyangau/frixel-labs/pull/16 (base feat/academy-admin-b). PR body attribution check printed 0.
+Next: slice D backend.
+Needs from Fred: none
