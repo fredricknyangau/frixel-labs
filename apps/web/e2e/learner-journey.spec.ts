@@ -99,7 +99,7 @@ test("guided steps: future steps are locked, the server refuses to skip, and a r
   const steps = page.getByRole("navigation", { name: "Session steps" });
   for (const n of ["Focus", "Check", "Reflect"]) await expect(steps.getByRole("button", { name: new RegExp(n) })).toHaveAttribute("aria-disabled", "true");
   await expect(steps.getByRole("button", { name: /Check/ })).toHaveAccessibleDescription("Finish Plan first");
-  await steps.getByRole("button", { name: /Check/ }).click();
+  await steps.getByRole("button", { name: /Check/ }).click({ force: true }); // aria-disabled: Playwright would otherwise wait for it to become enabled
   await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible(); // still on Plan
 
   await page.getByRole("button", { name: "Start focus block" }).click(); // no goal yet in own mode, so it asks for one
