@@ -21,11 +21,20 @@ const ROWS: Array<{ permission: string; what: string; instructor: boolean }> = [
   { permission: "academy.submissions:read", what: "See submissions", instructor: true },
   { permission: "academy.submissions:review", what: "Review submissions", instructor: true },
   { permission: "academy.submissions:defense", what: "Record project defences", instructor: true },
+  { permission: "academy.catalogue:read", what: "See courses, enrolment counts, capstones and content publishing", instructor: true },
+  { permission: "academy.insights:read", what: "See learning signals and the outcomes preview", instructor: true },
+  { permission: "academy.feedback:read", what: "Read learner feedback", instructor: false },
+  { permission: "academy.feedback:triage", what: "Triage learner feedback", instructor: false },
+  { permission: "academy.portfolios:read", what: "See public portfolios", instructor: false },
+  { permission: "academy.portfolios:moderate", what: "Hide or unhide a public portfolio", instructor: false },
+  { permission: "academy.requests:export", what: "Export access requests as CSV", instructor: false },
   { permission: "identity.staff:read", what: "See the team", instructor: false },
   { permission: "identity.staff:write", what: "Change roles, suspend, reset authenticators", instructor: false },
   { permission: "identity.sessions:revoke-own", what: "Revoke your own sessions", instructor: true },
   { permission: "platform.audit:read", what: "Read the audit log", instructor: false },
   { permission: "platform.products:read", what: "See product health", instructor: false },
+  { permission: "platform.people:read", what: "See every account", instructor: false },
+  { permission: "platform.dsar:write", what: "Export a person's data and erase a learner's personal data", instructor: false },
 ];
 
 export default async function TeamPage() {

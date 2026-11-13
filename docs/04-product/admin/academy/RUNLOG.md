@@ -138,3 +138,11 @@ EXPLAIN (ANALYZE, BUFFERS), 100k accounts, rolled back: People page seq scan + s
 Contract notes / deviations: (a) erasure also overwrites the learner's access requests and anonymises their invites (decided above); (b) export throttle 10 per 10 minutes, erase 5 per 10 minutes, learner export 5 per 10 minutes, all per signed-in user (`StaffThrottlerGuard` keys on the session user, also used for the learner route); (c) the CSV audit row stores `search_used: true|false`, not the search text, because a search can be an email address; (d) the staff export shows `granted_via` ('admin', 'cli', 'invite') instead of `granted_by`, so another person's id never appears in someone's export; (e) the staff export includes the staff `staff_note` on feedback and the reason on an access-request decision, both written about the person.
 Next: slice D frontend.
 Needs from Fred: none
+
+## 2026-11-14 · slice D · frontend · done
+Branch: feat/academy-admin-d
+What: /people (search, role and status filters, Products column) and /people/[id] (DetailPage: identity with audited reveal for learners, Academy footprint, data-rights text, "Export data" action that downloads the JSON, Danger zone "Erase personal data" as ConfirmDialog level 3 with reason, the person's typed email and an authenticator code); "Export CSV" with an "Include full emails" checkbox (off by default) on /academy/requests for admins (a plain GET form, so the browser downloads the file). Staff accounts, your own account and already-erased people show an explanation instead of the erase action. The Team page's reference permission list now includes the permissions added by slices A to D (it was missing A to C). `ConfirmDialog` gained an optional `typedField` prop (additive; existing callers unchanged).
+Checks: admin typecheck, lint pass; Playwright `academy-d.spec.ts` 9/9 (people search and filters, export download, erase happy path with audit log, wrong email refused, staff and self have no erase, CSV masked and unmasked, instructor refused, axe at 1440 and 390 including the open erase dialog). Screenshots reviewed.
+axe on the full /academy/requests page still fails on the pre-existing table `aria-label` mismatch (it also fails on main); my axe check there is scoped to the new export form. That belongs to fix/admin-e2e-legacy.
+Next: full checks, PR D.
+Needs from Fred: none
