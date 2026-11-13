@@ -466,7 +466,7 @@ export interface LeadRow {
 export interface LeadDetail extends LeadRow {
   building: string;
   need: string;
-  staffNote: string;
+  staff_note: string;
   updatedAt: string;
 }
 

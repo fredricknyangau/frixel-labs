@@ -9,10 +9,10 @@ const FORBIDDEN_KEY = /journal|study_?sessions?|focus_?blocks?|notes?\b|lesson_?
 
 /**
  * Key paths (array indexes written as []) that look like private keys by name but are not learner-private data:
- * `staff_note` is a note an ADMIN wrote on a feedback item (ADR-0022), and `notes` on the outcomes preview is the public
+ * `staff_note` is a note an ADMIN wrote on a feedback item (ADR-0022) or a website lead (ADR-0023), and `notes` on the outcomes preview is the public
  * outcomes page's own disclaimer list. Each entry is exact; nothing is allowed by pattern.
  */
-export const ALLOWED_KEY_PATHS = new Set(['$.items[].staff_note', '$.notes']);
+export const ALLOWED_KEY_PATHS = new Set(['$.items[].staff_note', '$.lead.staff_note', '$.notes']);
 
 export function assertNoLearnerPrivateData(body: unknown, where = 'response'): void {
   const walk = (value: unknown, path: string): void => {

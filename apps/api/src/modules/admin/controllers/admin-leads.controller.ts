@@ -25,7 +25,8 @@ export class AdminLeadsController {
   @Get(':id')
   @RequirePermissions('site.leads:read')
   async detail(@Param('id', new ParseUUIDPipe()) id: string) {
-    return { lead: withMaskedEmail(await this.leads.get(id)) };
+    const { staffNote, ...rest } = withMaskedEmail(await this.leads.get(id));
+    return { lead: { ...rest, staff_note: staffNote } };
   }
 
   @Post(':id/status')

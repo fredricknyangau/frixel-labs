@@ -19,7 +19,7 @@ export function LeadsTable({ items, detail, canWrite, filtered }: { items: LeadR
   const toast = useToast();
   // The page keys this component by lead and update time, so these start fresh whenever another lead opens or one is saved.
   const [status, setStatus] = useState<LeadStatus>(detail?.status ?? "new");
-  const [note, setNote] = useState(detail?.staffNote ?? "");
+  const [note, setNote] = useState(detail?.staff_note ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null); // the revealed address lives in memory only
