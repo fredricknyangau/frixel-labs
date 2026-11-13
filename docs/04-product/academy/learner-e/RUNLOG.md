@@ -64,3 +64,10 @@ Evidence: CI job `web-audit` (artifact `ui-audit`, 225 screenshots: 15 pages x 5
 - **Still hand-titled (documented variant, not a defect):** study, plan, journal, method, welcome use the notebook `HandTitle` (40-48 px, 700).
 - **(site) untouched:** `git diff origin/main...HEAD` over `app/(site)`, `components` and `config` is 0 lines; `globals.css` only gained new tokens (`--color-fx-muted`, `--color-fx-subtle`) and new classes (`.fx-page`, `.fx-page-narrow`, `.fx-title`, `.fx-card`). The homepage captures before and after have identical dimensions (390 x 20186) and the same layout when viewed; the PNG bytes differ, which I could not pixel-diff (no image library here), most likely the animated hero. Not proven byte-identical.
 - **Checks:** ci-ok green on 50cc035 (web-static, web-e2e incl. axe at 390 and 1440 and the 360 no-scroll assertion on 14 pages, web-audit, api-e2e 1-3, admin).
+
+## 2026-11-14 · PR 1 · E1-E5 · done
+
+- **Branch:** feat/academy-learner-e. **PR:** #26 (marked ready for review; body has per-part delivery, endpoints, migration summary, E4 counts, real check results, what could not be verified, risks and "After merging: apply the migration to production"). The attribution check over `main..HEAD` printed nothing; the PR body check printed 0.
+- **Checks:** `ci-ok` green on 50cc035.
+- **Next:** PR 2 (E6-E8) on feat/academy-learner-journey, based on this branch.
+- **Needs from Fred:** review and merge #26; apply the migration to production.
