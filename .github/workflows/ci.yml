@@ -156,6 +156,10 @@ jobs:
       AUTH_THROTTLE_LIMIT: 1000
       # The e2e helpers send a random X-Forwarded-For to stay clear of the per-IP access-request limit (local API only).
       TRUST_PROXY_HOPS: 1
+      # Used by the Playwright helper that ages a step-up with psql (defaults point at the local docker database).
+      E2E_DB_PORT: 5432
+      E2E_DB_NAME: frixel_admin_e2e
+      E2E_DB_PASSWORD: ci_throwaway_only
       LOG_LEVEL: error
     steps:
       - uses: actions/checkout@v5
