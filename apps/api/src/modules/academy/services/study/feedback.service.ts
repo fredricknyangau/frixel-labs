@@ -49,7 +49,7 @@ export class FeedbackService {
     const page = rows.slice(0, FEEDBACK_PAGE);
     const last = page[page.length - 1];
     return {
-      items: page.map((r) => ({ id: r.id, text: r.text, page: r.page, createdAt: r.created_iso, status: STATUS_FOR_LEARNER[r.status] ?? 'received', updatedAt: r.updated_iso })),
+      items: page.map((r) => ({ id: r.id, text: r.text, page: r.page, createdAt: new Date(r.created_iso).toISOString(), status: STATUS_FOR_LEARNER[r.status] ?? 'received', updatedAt: new Date(r.updated_iso).toISOString() })),
       nextCursor: rows.length > FEEDBACK_PAGE && last ? encodeCursor(last.created_iso, last.id) : null,
     };
   }

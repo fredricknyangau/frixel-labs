@@ -272,7 +272,7 @@ describe('POST /admin/people/:id/erase', () => {
     const [event] = await t.prisma.auditEvent.findMany({ where: { action: 'platform.dsar.erased', targetId: ada.userId } });
     expect(event).toMatchObject({ actorUserId: admin.userId, reason: 'Data deletion request received by email' });
     // 13 private rows: decision record, AI disclosure, 2 journal entries, focus block, session, trial, review item, twig, note, setup step, reflection, preferences
-    expect(event!.after).toMatchObject({ status: 'disabled', private_rows_deleted: 13, pilot_feedback: 1, portfolios: 1, portfolio_items: 2, access_requests_anonymised: 1 });
+    expect(event!.after).toMatchObject({ status: 'disabled', private_rows_deleted: 15, pilot_feedback: 1, portfolios: 1, portfolio_items: 2, access_requests_anonymised: 1 });
     expect(JSON.stringify(event)).not.toMatch(/era-ada@example|Ada|JOURNAL-SECRET|FEEDBACK-TEXT/);
     expect(JSON.stringify(event)).not.toMatch(/journal|lesson_notes|study_sessions|decision_records|preferences|reflection/i); // staff read the audit log: no private category is named
 

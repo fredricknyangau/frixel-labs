@@ -356,17 +356,17 @@ describe('POST /auth/password', () => {
   });
 
   it('rejects a wrong current password, a policy-breaking or unchanged new one, saving nothing', async () => {
-    await createLearner(t, 'pwv@example.com');
-    const cookie = await loginCookie(t, 'pwv@example.com');
+    await createLearner(t, 'pwvalid@example.com');
+    const cookie = await loginCookie(t, 'pwvalid@example.com');
     const wrong = await post(t.app, `${AUTH}/password`).set('Cookie', cookie).send({ currentPassword: 'not the password', newPassword: NEW_PASSWORD }).expect(400);
     expect(wrong.body.error.details).toEqual([{ field: 'currentPassword', problems: ['is incorrect'] }]);
     const short = await post(t.app, `${AUTH}/password`).set('Cookie', cookie).send({ currentPassword: STRONG_PASSWORD, newPassword: 'short' }).expect(400);
     expect(fieldsOf(short)).toEqual(['newPassword']);
-    const withEmail = await post(t.app, `${AUTH}/password`).set('Cookie', cookie).send({ currentPassword: STRONG_PASSWORD, newPassword: 'pwv@example.com 1234' }).expect(400);
+    const withEmail = await post(t.app, `${AUTH}/password`).set('Cookie', cookie).send({ currentPassword: STRONG_PASSWORD, newPassword: 'pwvalid@example.com 1234' }).expect(400);
     expect(fieldsOf(withEmail)).toEqual(['newPassword']);
     const same = await post(t.app, `${AUTH}/password`).set('Cookie', cookie).send({ currentPassword: STRONG_PASSWORD, newPassword: STRONG_PASSWORD }).expect(400);
     expect(same.body.error.details[0].problems).toContain('must be different from the current password');
-    await post(t.app, `${AUTH}/login`).send({ email: 'pwv@example.com', password: STRONG_PASSWORD }).expect(200); // still the old one
+    await post(t.app, `${AUTH}/login`).send({ email: 'pwvalid@example.com', password: STRONG_PASSWORD }).expect(200); // still the old one
   });
 
   it('counts wrong current passwords toward the account lockout', async () => {

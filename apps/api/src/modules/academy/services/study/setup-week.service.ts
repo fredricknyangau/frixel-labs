@@ -52,7 +52,7 @@ export class WeekService {
     }
     return {
       weekStart: weekStart.toISOString(), timeZone: zone, nextWindow: nextStudyWindow(now, zone, windowRows),
-      sessionsDone: done, sessionTarget: prefs.weeklySessionTarget, // null = no target: show the count only reviewDue: dueReview, next,
+      sessionsDone: done, sessionTarget: prefs.weeklySessionTarget, reviewDue: dueReview, next, // sessionTarget is null for "No target": show the count only
       welcomeBack: needsReentry(last, now)
         ? {
             lastLesson: lastProgress ? { courseSlug: lastProgress.lesson.course.slug, lessonSlug: lastProgress.lesson.slug, title: lastProgress.lesson.title } : null,

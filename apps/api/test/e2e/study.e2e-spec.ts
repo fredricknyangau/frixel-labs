@@ -50,7 +50,8 @@ describe('academy v2 study API', () => {
     const planned = (await postAs(t, a.cookie, `${A}/me/sessions`).send({ lessonId: lesson.id, goalText: 'Understand keys', outcomeKeys: [0], plannedMinutes: 50 }).expect(201)).body;
     expect(planned).toMatchObject({ lessonId: lesson.id, plannedMinutes: 50 });
     await postAs(t, a.cookie, `${A}/me/sessions`).send({ goalText: 'x'.repeat(501) }).expect(400);
-    await postAs(t, a.cookie, `${A}/me/sessions`).send({ plannedMinutes: 30 }).expect(400);
+    await postAs(t, a.cookie, `${A}/me/sessions`).send({ plannedMinutes: 4 }).expect(400);
+    await postAs(t, a.cookie, `${A}/me/sessions`).send({ plannedMinutes: 241 }).expect(400);
     await postAs(t, b.cookie, `${A}/me/sessions`).send({ lessonId: lesson.id }).expect(404); // not enrolled
     const s = `${A}/me/sessions/${planned.id}`;
     expect((await postAs(t, a.cookie, `${s}/start`).expect(200)).body.status).toBe('active');

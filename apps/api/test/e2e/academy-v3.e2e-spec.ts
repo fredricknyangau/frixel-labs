@@ -162,10 +162,13 @@ describe('academy v3 API', () => {
       await expect(t.prisma.pilotFeedback.create({ data: { userId, text: 'ok' } })).resolves.toBeTruthy();
     });
 
-    it('has no read endpoint for learners', async () => {
+    it('a learner can read only their OWN notes and their status, never anything staff wrote (ADR-0024)', async () => {
       const { cookie } = await learnerWithAccess(t, 'fr@example.com');
+      const other = await learnerWithAccess(t, 'fr2@example.com');
       await postAs(t, cookie, `${A}/me/feedback`).send({ text: 'private' }).expect(201);
-      await getAs(t, cookie, `${A}/me/feedback`).expect(404);
+      await postAs(t, other.cookie, `${A}/me/feedback`).send({ text: 'someone else' }).expect(201);
+      const list = (await getAs(t, cookie, `${A}/me/feedback`).expect(200)).body as { items: { text: string; status: string }[] };
+      expect(list.items.map((i) => [i.text, i.status])).toEqual([['private', 'received']]);
     });
   });
 
