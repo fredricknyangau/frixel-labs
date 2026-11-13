@@ -16,12 +16,12 @@ model LearnerPreference {
   /// CHECK (paper_theme IN ('cream','graph'))
   paperTheme            String    @default("cream") @map("paper_theme")
   defaultMethodId       String?   @map("default_method_id") @db.Uuid
-  /// CHECK (focus_minutes IN (12,25,50))
+  /// CHECK (focus_minutes BETWEEN 5 AND 120), widened by ADR-0024
   focusMinutes          Int       @default(25) @map("focus_minutes")
-  /// CHECK (break_minutes IN (3,5,10))
+  /// CHECK (break_minutes BETWEEN 1 AND 30), widened by ADR-0024
   breakMinutes          Int       @default(5) @map("break_minutes")
-  /// CHECK (weekly_session_target BETWEEN 1 AND 14)
-  weeklySessionTarget   Int       @default(3) @map("weekly_session_target")
+  /// NULL = no target. CHECK (weekly_session_target IS NULL OR weekly_session_target BETWEEN 1 AND 28), ADR-0024
+  weeklySessionTarget   Int?      @default(3) @map("weekly_session_target")
   /// CHECK (experience_level IN ('new_to_tech','some_experience','working_developer'))
   experienceLevel       String?   @map("experience_level")
   onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamptz(6)
@@ -436,5 +436,48 @@ model InviteCourseGrant {
 
   @@index([courseId])
   @@map("invite_course_grants")
+  @@schema("academy")
+}
+
+/// Who the learner is (ADR-0024). Private to the learner (ADR-0017): no staff access path exists.
+/// user_id is a soft reference to identity.users.id, like every other learner table (no cross-schema FK).
+model LearnerProfile {
+  userId       String   @id @map("user_id") @db.Uuid
+  /// CHECK (char_length(bio) <= 280)
+  bio          String   @default("")
+  /// CHECK (char_length(learning_goal) <= 280)
+  learningGoal String   @default("") @map("learning_goal")
+  /// CHECK (situation IN ('student','employed_in_tech','employed_other','self_employed','looking_for_work','other'))
+  situation    String?
+  /// CHECK (char_length(location) <= 80)
+  location     String   @default("")
+  /// CHECK (char_length(github_url) <= 200 AND github_url ~ '^https://')
+  githubUrl    String?  @map("github_url")
+  linkedinUrl  String?  @map("linkedin_url")
+  websiteUrl   String?  @map("website_url")
+  /// IANA zone, validated by the API. CHECK (char_length(time_zone) <= 64)
+  timeZone     String   @default("Africa/Nairobi") @map("time_zone")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("learner_profiles")
+  @@schema("academy")
+}
+
+/// A preferred study time (ADR-0024): a plan, not a gate. Wall-clock minutes in the profile's zone.
+/// Overlaps and the 21-window limit are checked in the service (an exclusion constraint needs btree_gist).
+model StudyWindow {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  /// 0 = Monday. CHECK (weekday BETWEEN 0 AND 6)
+  weekday     Int      @db.SmallInt
+  /// CHECK (start_minute BETWEEN 0 AND 1439)
+  startMinute Int      @map("start_minute") @db.SmallInt
+  /// CHECK (end_minute BETWEEN 1 AND 1440 AND end_minute - start_minute >= 15)
+  endMinute   Int      @map("end_minute") @db.SmallInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, weekday, startMinute])
+  @@map("study_windows")
   @@schema("academy")
 }
