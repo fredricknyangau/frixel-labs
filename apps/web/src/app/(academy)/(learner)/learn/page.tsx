@@ -45,6 +45,7 @@ function WindowLine({ next }: { next: NonNullable<Week["nextWindow"]> }) {
   return (
     <p className="text-sm text-fx-muted" data-testid="next-window">
       {next.now ? <>Now: your study window until <span className="font-mono text-text-primary">{next.end}</span>.</> : <>Next study window: <span className="font-mono text-text-primary">{day} {next.start}–{next.end}</span></>}
+      {" "}<Link href="/learn/plan" className="ml-1 inline-flex min-h-11 items-center text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start now</Link>
     </p>
   );
 }
@@ -108,6 +109,7 @@ export default async function LearnDashboard() {
             <GoalPicker initial={week?.sessionTarget ?? prefs.weeklySessionTarget} />
             <div className="flex flex-wrap items-center gap-3">
               <Link href="/learn/plan" className={cta}>Start your first {prefs.focusMinutes}-min session</Link>
+              <Link href="/learn/session/new" className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-[18px] py-3 font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start my own session</Link>
               <span className="text-[0.8125rem] text-fx-subtle">You can do the setup later. Lesson 1.1 needs only a browser.</span>
             </div>
           </section>
@@ -142,6 +144,7 @@ export default async function LearnDashboard() {
                   {nextModule && <div role="progressbar" aria-label={`${nextModule.title} progress`} aria-valuenow={Math.round((nextModule.completed / nextModule.total) * 100)} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-sm bg-border"><div className="h-full bg-accent" style={{ width: `${(nextModule.completed / nextModule.total) * 100}%` }} /></div>}
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href="/learn/plan" className={cta}>Start a {prefs.focusMinutes}-min session</Link>
+                    <Link href="/learn/session/new" className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-[18px] py-3 font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start my own session</Link>
                     {ov?.lastMethod && <span className="text-[0.8125rem] text-fx-subtle">Last time: {ov.lastMethod.toLowerCase()}</span>}
                   </div>
                 </>
