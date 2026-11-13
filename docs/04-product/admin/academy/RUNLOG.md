@@ -61,3 +61,9 @@ Checks: admin typecheck and lint pass; Playwright `academy-b.spec.ts` 6/6 (admin
 Note: Playwright quiz helper uses the prompt-engineering course (`what-a-model-reads-and-writes` has no prerequisite; the pilot course's quiz lesson does and answers 409 out of order).
 Next: full checks, PR B.
 Needs from Fred: none
+
+## 2026-11-13 · slice B · pr · done
+Branch: feat/academy-admin-b
+What: full checks. api typecheck, lint pass; unit 188/188; full e2e 24 files, 272/272 (first full run had 1 failure: the admin masking walk hit the new query-only insights routes with a 400; fixed in the test, the file re-run 9/9, then the full suite re-run 272/272). admin typecheck, lint pass. Playwright `academy-b.spec.ts` 6/6. Attribution check printed nothing.
+Next: slice C backend (branch feat/academy-admin-c from feat/academy-admin-b).
+Needs from Fred: none
