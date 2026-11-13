@@ -163,3 +163,10 @@ Branch: feat/academy-admin-d
 What: final full checks, every step's exit status read: api typecheck 0, lint 0, unit 194/194; admin typecheck 0, lint 0, build 0; full api e2e 26 files, 312/312. Playwright `academy-d.spec.ts` 9/9. Attribution check on the 10 commits printed nothing; author is Fred. origin/main is merged into the branch.
 Next: PR D number, then fix/admin-e2e-legacy and fix/admin-decisions.
 Needs from Fred: none
+
+## 2026-11-14 · slice D · pr · done (PR number)
+Branch: feat/academy-admin-d
+What: PR #18 https://github.com/fredricknyangau/frixel-labs/pull/18 (base main). PR body attribution check printed 0.
+Summary of the four PRs: A #14, B #15, C #16 (all merged by Fred), D #18 (open).
+Next: follow-ups fix/admin-e2e-legacy and fix/admin-decisions, each from main.
+Needs from Fred: none
