@@ -21,7 +21,7 @@ function currentGitSha(): string | undefined {
 
 export const publishContent: CliCommand = {
   name: 'publish-content',
-  summary: 'Validate Academy content and publish it as immutable versions (idempotent)',
+  summary: '[dev-only: CI publishes on merge to main, ADR-0022] Validate Academy content and publish it as immutable versions (idempotent)',
   usage: 'publish-content [--dir <path>] [--dry-run]',
   async run({ app, options }) {
     const dir = typeof options.dir === 'string' ? path.resolve(options.dir) : defaultContentDir();
@@ -92,7 +92,7 @@ import { CapstoneService } from '../../modules/academy/services/capstone.service
 
 export const seedCapstone: CliCommand = {
   name: 'seed-capstone',
-  summary: 'Create/update the pilot capstone definition for a path',
+  summary: '[dev-only fallback: publish-content already seeds capstones from capstone.yaml] Create/update the pilot capstone definition for a path',
   usage: 'seed-capstone [--path prompt-engineering]',
   async run({ app, options }) {
     const path = typeof options.path === 'string' ? options.path : 'prompt-engineering';
