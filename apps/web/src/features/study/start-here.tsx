@@ -17,7 +17,7 @@ export function StartHere({ guideSlug, steps, done: initial, verifiedOn }: { gui
   }
   const pct = steps.length ? Math.round((done.size / steps.length) * 100) : 0;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 expanded:grid-cols-[minmax(0,1fr)_300px]">
       <Paper aria-labelledby="s-h">
         <Eyebrow>STEP 0 · BEFORE YOUR FIRST LESSON</Eyebrow>
         <HandTitle id="s-h">New to tech? Start here.</HandTitle>

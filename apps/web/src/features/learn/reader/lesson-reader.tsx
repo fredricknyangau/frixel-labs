@@ -90,8 +90,8 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
   const hasMargin = lesson.bodyHtml.includes('class="margin-note"');
 
   return (
-    <div data-reading={plain ? "plain" : "notebook"} className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
-      <aside className="hidden lg:block"><div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto"><h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">In this lesson</h2>{outline}</div></aside>
+    <div data-reading={plain ? "plain" : "notebook"} className="expanded:grid expanded:grid-cols-[14rem_minmax(0,1fr)] expanded:gap-8">
+      <aside className="hidden expanded:block"><div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto"><h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">In this lesson</h2>{outline}</div></aside>
 
       <div className="min-w-0">
         <NotebookPanel as="header" variant="ruled" className="mb-4 p-4 pl-12 sm:p-6 sm:pl-14">
@@ -104,7 +104,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
         </NotebookPanel>
 
         <LessonToolbar>
-          <button ref={opener} type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-controls="outline-drawer" className={`${pill} lg:hidden`}>Outline</button>
+          <button ref={opener} type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-controls="outline-drawer" className={`${pill} expanded:hidden`}>Outline</button>
           <button type="button" role="switch" aria-checked={plain} onClick={togglePlain} className={`${pill} ${plain ? "border-accent" : ""}`}>
             <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full border ${plain ? "border-accent bg-accent/30" : "border-border bg-surface-2"}`}><span className={`absolute top-0.5 size-3.5 rounded-full bg-text-primary transition-[left] ${plain ? "left-[1.1rem]" : "left-0.5"}`} /></span>
             Plain reading
@@ -138,7 +138,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
         {ra.supported === false && <p className="mb-4 text-sm text-text-secondary">Your browser does not support read-aloud. The lesson text is unaffected; try a current desktop or mobile browser.</p>}
 
         {drawer && (
-          <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Lesson outline" id="outline-drawer">
+          <div className="fixed inset-0 z-[70] expanded:hidden" role="dialog" aria-modal="true" aria-label="Lesson outline" id="outline-drawer">
             <button type="button" aria-label="Close outline" tabIndex={-1} className="absolute inset-0 bg-black/70" onClick={close} />
             <div ref={drawerRef} className="absolute inset-y-0 left-0 w-[min(20rem,85vw)] overflow-y-auto border-r border-border bg-surface-1 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">In this lesson</h2><button type="button" autoFocus onClick={close} className="min-h-11 rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Close</button></div>

@@ -26,7 +26,7 @@ export function MethodBoard({ methods, trials, defaultMethod }: { methods: Metho
     return call(() => apiSend("POST", `/academy/me/method-trials/${trying.id}/feedback`, { sessionId: sid, rating }), "Thanks, noted.");
   };
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 expanded:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-labelledby="m-h">
         <Eyebrow><span style={{ color: "#A8ADA4" }}>03 · PICK A LEARNING METHOD</span></Eyebrow>
         <h1 id="m-h" className="hand mt-1 text-5xl font-bold leading-none">Pick one. Try it. Keep what works.</h1>
