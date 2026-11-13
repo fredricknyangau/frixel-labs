@@ -16,12 +16,18 @@ export class UpdatePreferencesDto {
   @IsOptional() @IsBoolean() readAloudCode?: boolean;
 }
 
+/**
+ * Onboarding keeps two questions (slice E6): how much the learner has built (routes them) and what they want to be able to do
+ * (stored as their learning goal). Everything else has a sensible default and lives in the profile; fields left out are not
+ * touched, so existing learners keep the answers they already saved.
+ */
 export class OnboardingDto {
-  @IsBoolean() plainReading!: boolean;
-  @IsInt() @Min(FOCUS_RANGE.min, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) @Max(FOCUS_RANGE.max, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) focusMinutes!: number;
+  @IsIn(LEVELS) experienceLevel!: (typeof LEVELS)[number];
+  @IsOptional() @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value)) @IsString() @MaxLength(280) learningGoal?: string;
+  @IsOptional() @IsBoolean() plainReading?: boolean;
+  @IsOptional() @IsInt() @Min(FOCUS_RANGE.min, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) @Max(FOCUS_RANGE.max, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) focusMinutes?: number;
   /** 1-28, null for "No target"; left out keeps the default. */
   @IsOptional() @IsInt() @Min(WEEKLY_TARGET_RANGE.min) @Max(WEEKLY_TARGET_RANGE.max) weeklySessionTarget?: number | null;
-  @IsIn(LEVELS) experienceLevel!: (typeof LEVELS)[number];
 }
 
 export class PlanSessionDto {

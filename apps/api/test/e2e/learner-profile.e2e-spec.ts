@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { createLearner, get, loginCookie, post, STRONG_PASSWORD } from '../support/http.js';
-import { getAs, learnerWithAccess, postAs, publishFixture } from '../support/learn.js';
+import { getAs, learnerWithAccess, markStepsDone, postAs, publishFixture } from '../support/learn.js';
 import { assertNoLearnerPrivateData } from '../support/learner-private.js';
 import { createStaff } from '../support/staff.js';
 
@@ -89,9 +89,11 @@ describe('profile', () => {
   it('summarises only the caller\'s own rows, in the learner\'s week', async () => {
     const a = await learnerWithAccess(t, 'ps@example.com');
     const s = (await postAs(t, a.cookie, `${A}/me/sessions`).send({}).expect(201)).body;
+    await markStepsDone(t, s.id);
     await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/complete`).expect(200);
     const other = await learnerWithAccess(t, 'ps2@example.com');
     const o = (await postAs(t, other.cookie, `${A}/me/sessions`).send({}).expect(201)).body;
+    await markStepsDone(t, o.id);
     await postAs(t, other.cookie, `${A}/me/sessions/${o.id}/complete`).expect(200);
     await send('put', a.cookie, `${A}/me/preferences`).send({ weeklySessionTarget: null }).expect(200);
     expect((await getAs(t, a.cookie, `${A}/me/profile`).expect(200)).body.summary).toMatchObject({ courses: 1, sessionsThisWeek: 1, weeklyTarget: null });

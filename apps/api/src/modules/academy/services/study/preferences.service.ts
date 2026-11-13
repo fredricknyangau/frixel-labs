@@ -41,12 +41,19 @@ export class PreferencesService {
     return this.get(userId);
   }
 
-  /** Idempotent: repeating it overwrites the same choices and keeps the FIRST completion time. */
-  async onboard(userId: string, input: Required<Pick<PreferencePatch, 'plainReading' | 'focusMinutes' | 'experienceLevel'>> & Pick<PreferencePatch, 'weeklySessionTarget'>) {
+  /**
+   * Idempotent: repeating it overwrites the same choices and keeps the FIRST completion time. Only the fields that were sent are
+   * written, so a learner who onboarded under the old four questions keeps their saved reading style, length and target. The
+   * learning goal lands on the learner profile (private, ADR-0024).
+   */
+  async onboard(userId: string, input: { experienceLevel: NonNullable<PreferencePatch['experienceLevel']>; learningGoal?: string; plainReading?: boolean; focusMinutes?: number; weeklySessionTarget?: number | null }) {
     const existing = await this.prisma.learnerPreference.findUnique({ where: { userId } });
-    const { weeklySessionTarget, ...rest } = input;
-    const data = { ...rest, ...(weeklySessionTarget !== undefined ? { weeklySessionTarget } : {}), onboardingCompletedAt: existing?.onboardingCompletedAt ?? new Date() };
-    await this.prisma.learnerPreference.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+    const { learningGoal, ...prefs } = input;
+    const data = { ...Object.fromEntries(Object.entries(prefs).filter(([, v]) => v !== undefined)), onboardingCompletedAt: existing?.onboardingCompletedAt ?? new Date() };
+    await this.prisma.$transaction(async (tx) => {
+      await tx.learnerPreference.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+      if (learningGoal !== undefined) await tx.learnerProfile.upsert({ where: { userId }, create: { userId, learningGoal }, update: { learningGoal } });
+    });
     return { ...(await this.get(userId)), startHere: input.experienceLevel === 'new_to_tech' };
   }
 

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseEnumPipe, Patch, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
 import { PageQueryDto } from '../dto/page-query.dto.js';
 import { ClarityDto, DeleteQueryDto, FeedbackDto, FeedbackListQueryDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, PutStudyWindowsDto, ReviewResultDto, ReviewRetryDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto, UpdateProfileDto } from '../dto/study.dto.js';
@@ -11,7 +11,7 @@ import { MethodService } from '../services/study/method.service.js';
 import { PreferencesService } from '../services/study/preferences.service.js';
 import { ReviewService } from '../services/study/review.service.js';
 import { ProfileService } from '../services/study/profile.service.js';
-import { SessionService } from '../services/study/session.service.js';
+import { SESSION_STEPS, SessionService, type SessionStep } from '../services/study/session.service.js';
 import { SetupService, WeekService } from '../services/study/setup-week.service.js';
 
 const uuid = new ParseUUIDPipe({ version: undefined });
@@ -45,6 +45,9 @@ export class StudyController {
   @Post('me/sessions/:id/start') @HttpCode(200) start(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.start(u.userId, id); }
   @Post('me/sessions/:id/complete') @HttpCode(200) complete(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.complete(u.userId, id); }
   @Post('me/sessions/:id/abandon') @HttpCode(200) abandon(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.abandon(u.userId, id); }
+
+  /** Record a guided step (plan, focus, check, reflect) once the server has seen its evidence (slice E7). Idempotent. */
+  @Post('me/sessions/:id/steps/:step') @HttpCode(200) completeStep(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Param('step', new ParseEnumPipe(Object.fromEntries(SESSION_STEPS.map((k) => [k, k])))) step: SessionStep) { return this.sessions.completeStep(u.userId, id, step); }
 
   /** Set once, after the session is completed: same rating again is a no-op, a different one is a 409. */
   @Post('me/sessions/:id/clarity') @HttpCode(200) clarity(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ClarityDto) { return this.sessions.rateClarity(u.userId, id, b.rating); }
