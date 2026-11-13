@@ -2,50 +2,48 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Paper, Eyebrow, HandTitle } from "./paper";
-import { DurationControl } from "./duration-control";
-import { FOCUS } from "./lengths";
 import { apiSend } from "./study-api";
-import { TargetControl } from "./target-control";
 import type { Prefs } from "./types";
 
 const LEVELS = [["new_to_tech", "New to tech"], ["some_experience", "I have written some code"], ["working_developer", "I work as a developer"]] as const;
+const GOALS = ["Build and ship a small API", "Get my first developer job", "Work better with AI tools", "Not sure yet"] as const;
 
-/** First-login onboarding (doc 11 Part 6). Idempotent on the server; every answer can be changed later. */
-export function OnboardingForm({ initial }: { initial: Prefs }) {
+/**
+ * First-login onboarding (slice E6): only the questions that change what the learner sees, each saying why it is asked.
+ * Experience level routes them (new to tech opens Start here); the goal is stored on their private profile and shown on the
+ * dashboard. Reading style, focus length and weekly target default sensibly and live in Profile, where they can be changed.
+ * Idempotent on the server; learners who answered the old four questions keep those answers.
+ */
+export function OnboardingForm({ initial, initialGoal }: { initial: Prefs; initialGoal: string }) {
   const router = useRouter();
   const [level, setLevel] = useState<Prefs["experienceLevel"]>(initial.experienceLevel);
-  const [plain, setPlain] = useState<boolean | null>(initial.onboardingCompleted ? initial.plainReading : null);
-  const [focus, setFocus] = useState(initial.focusMinutes);
-  const [target, setTarget] = useState<number | null>(initial.weeklySessionTarget);
-  const [valid, setValid] = useState({ focus: true, target: true });
+  const [goal, setGoal] = useState<string>(GOALS.includes(initialGoal as (typeof GOALS)[number]) ? initialGoal : "");
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!level || plain === null) { setError("Please answer the first two questions."); return; }
-    if (!valid.focus || !valid.target) { setError("Check the lengths and target you entered."); return; }
+    if (!level) { setError("Please answer the first question."); return; }
+    if (!goal) { setError("Please choose what you want to be able to do, or “Not sure yet”."); return; }
     setBusy(true); setError("");
-    const r = await apiSend<{ startHere: boolean }>("POST", "/academy/me/onboarding", { plainReading: plain, focusMinutes: focus, weeklySessionTarget: target, experienceLevel: level });
+    const r = await apiSend<{ startHere: boolean }>("POST", "/academy/me/onboarding", { experienceLevel: level, learningGoal: goal });
     setBusy(false);
     if (!r.ok) { setError(r.message ?? "Could not save. Try again."); return; }
     router.push(r.data.startHere ? "/learn/start" : "/learn"); router.refresh();
   }
-  const q = "mb-2 mt-6 text-sm font-semibold";
+  const q = "mt-6 text-sm font-semibold";
+  const why = "mb-2 mt-1 text-sm";
   return (
     <Paper as="div" className="mx-auto max-w-3xl">
-      <Eyebrow>WELCOME · ABOUT A MINUTE</Eyebrow>
+      <Eyebrow>WELCOME · TWO QUESTIONS</Eyebrow>
       <HandTitle>Set up your notebook</HandTitle>
       <form onSubmit={save} noValidate>
-        <fieldset><legend className={q}>How much have you built with code?</legend>
+        <fieldset aria-describedby="why-level"><legend className={q}>How much have you built with code?</legend>
+          <p id="why-level" className={why} style={{ color: "var(--ink-soft)" }}>So we can start you at the right place.</p>
           <div className="flex flex-wrap gap-2">{LEVELS.map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={level === v} onClick={() => setLevel(v)}>{l}</button>)}</div></fieldset>
-        <fieldset><legend className={q}>Is handwriting hard for you to read?</legend>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="chip" aria-pressed={plain === true} onClick={() => setPlain(true)}>Yes, use plain text</button>
-            <button type="button" className="chip" aria-pressed={plain === false} onClick={() => setPlain(false)}>No, handwriting is fine</button>
-          </div>
-          <p className="mt-2 text-sm" style={{ color: "var(--ink-soft)" }}>You can switch this on any lesson. Plain reading uses a standard font and no paper texture.</p></fieldset>
-        <div className="mt-6"><DurationControl tone="paper" label="How long do you like to focus before a break?" value={focus} onChange={setFocus} range={FOCUS} onValid={(ok) => setValid((v) => ({ ...v, focus: ok }))} /></div>
-        <div className="mt-6"><TargetControl tone="paper" label="Study sessions you would like per week" value={target} onChange={setTarget} onValid={(ok) => setValid((v) => ({ ...v, target: ok }))} /></div>
+        <fieldset aria-describedby="why-goal"><legend className={q}>What do you want to be able to do?</legend>
+          <p id="why-goal" className={why} style={{ color: "var(--ink-soft)" }}>So your dashboard keeps that goal in front of you. Only you can see it.</p>
+          <div className="flex flex-wrap gap-2">{GOALS.map((g) => <button key={g} type="button" className="chip" aria-pressed={goal === g} onClick={() => setGoal(g)}>{g}</button>)}</div></fieldset>
+        <p className="mt-6 text-sm" style={{ color: "var(--ink-soft)" }}>Everything else (reading style, focus length, weekly target) starts with a sensible default. You can change it any time in your profile.</p>
         <div role="alert">{error && <p className="mt-4 font-semibold note-red">{error}</p>}</div>
         <button type="submit" className="btn-pill btn-lime mt-6" disabled={busy}>{busy ? "Saving…" : level === "new_to_tech" ? "Save and open Start here →" : "Save and open my dashboard →"}</button>
       </form>

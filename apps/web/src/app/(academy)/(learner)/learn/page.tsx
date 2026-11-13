@@ -2,10 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GoalPicker, SetupChecklist } from "@/features/learn/dashboard/setup-and-goal";
 import { ReviewCard } from "@/features/learn/dashboard/review-card";
+import { ProfileTip } from "@/features/learn/dashboard/profile-tip";
 import { groupModules } from "@/features/learn/modules";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { Dashboard } from "@/features/learn/types";
-import type { Overview, PathMap, Prefs, ReviewItem, Week } from "@/features/study/types";
+import type { Overview, PathMap, Prefs, Profile, ReviewItem, Week } from "@/features/study/types";
 
 export const metadata = { title: "Dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -56,7 +57,7 @@ export default async function LearnDashboard() {
   const d = unwrap(await apiGet<Dashboard>("/learn/dashboard"), "/learn") as Dashboard;
   const prefs = unwrap(await apiGet<Prefs>("/academy/me/preferences"), "/learn") as Prefs;
   if (!prefs.onboardingCompleted) redirect("/learn/welcome");
-  const me = await apiGet<{ user: { displayName: string } | null }>("/auth/me");
+  const [me, profileRes] = await Promise.all([apiGet<{ user: { id: string; displayName: string } | null }>("/auth/me"), apiGet<Profile>("/academy/me/profile")]);
   const [weekRes, overviewRes, reviewRes, setupRes, mapRes] = await Promise.all([
     apiGet<Week>("/academy/me/week"), apiGet<Overview>("/academy/me/overview"),
     apiGet<{ items: ReviewItem[]; total: number }>("/academy/me/review"), apiGet<{ done: string[] }>("/academy/me/setup-progress"),
@@ -89,7 +90,9 @@ export default async function LearnDashboard() {
             {isNew ? `Karibu, ${first}.` : `Habari, ${first}.`} <span className="font-normal italic text-accent">{isNew ? "Let’s set up your workbench." : "One session today?"}</span>
           </h1>
         </div>
+      {profileRes.ok && profileRes.data.learningGoal && <p className="text-sm text-fx-muted" data-testid="learning-goal">Your goal: <span className="text-text-primary">{profileRes.data.learningGoal}</span></p>}
       {week?.nextWindow && <WindowLine next={week.nextWindow} />}
+      {me.ok && me.data.user && <ProfileTip userId={me.data.user.id} />}
       </div>
 
       {week?.welcomeBack && (
