@@ -26,8 +26,9 @@ describe('academy v2 study API', () => {
     const d = (await getAs(t, cookie, `${A}/me/preferences`).expect(200)).body;
     expect(d).toMatchObject({ plainReading: false, paperTheme: 'cream', focusMinutes: 25, breakMinutes: 5, weeklySessionTarget: 3, onboardingCompleted: false, defaultMethod: null });
     expect(await t.prisma.learnerPreference.count()).toBe(0);
-    await putAs(t, cookie, `${A}/me/preferences`).send({ focusMinutes: 30 }).expect(400);
-    await putAs(t, cookie, `${A}/me/preferences`).send({ weeklySessionTarget: 15 }).expect(400);
+    await putAs(t, cookie, `${A}/me/preferences`).send({ focusMinutes: 4 }).expect(400); // ADR-0024: any whole minute 5-120
+    await putAs(t, cookie, `${A}/me/preferences`).send({ focusMinutes: 121 }).expect(400);
+    await putAs(t, cookie, `${A}/me/preferences`).send({ weeklySessionTarget: 29 }).expect(400);
     await putAs(t, cookie, `${A}/me/preferences`).send({ defaultMethodSlug: 'nope' }).expect(400);
     await putAs(t, cookie, `${A}/me/preferences`).send({ plainReading: true, paperTheme: 'graph', defaultMethodSlug: 'retrieval' }).expect(200);
     const body = { plainReading: false, focusMinutes: 12, weeklySessionTarget: 5, experienceLevel: 'new_to_tech' };
@@ -71,7 +72,7 @@ describe('academy v2 study API', () => {
     const other = await learnerWithAccess(t, 'o@example.com', false);
     const s1 = (await postAs(t, a.cookie, `${A}/me/sessions`).send({}).expect(201)).body;
     const s2 = (await postAs(t, a.cookie, `${A}/me/sessions`).send({}).expect(201)).body;
-    await postAs(t, a.cookie, `${A}/me/sessions/${s1.id}/blocks`).send({ kind: 'focus', minutes: 30 }).expect(400);
+    await postAs(t, a.cookie, `${A}/me/sessions/${s1.id}/blocks`).send({ kind: 'focus', minutes: 4 }).expect(400);
     const block = (await postAs(t, a.cookie, `${A}/me/sessions/${s1.id}/blocks`).send({ kind: 'focus' }).expect(200)).body;
     expect(block).toMatchObject({ kind: 'focus', state: 'running' });
     expect(block.remainingMs).toBeGreaterThan(24 * 60_000);

@@ -9,6 +9,19 @@ Conventions are the ones already in place for the learner API:
 
 A needed change goes into this file in the same commit, with a RUNLOG entry.
 
+## Amendments made while building (2026-11-14)
+
+Each is recorded in `RUNLOG.md` (E1).
+
+1. **Validation errors are 400, not 422.** Every existing endpoint answers a failed validation with `400` and `error.code = "validation_error"`; `error.details` is `[{ "field": "minutes", "problems": ["must be between 5 and 120"] }]`. The new routes use the same shape (`AppError.validationFields`). Wherever this contract says "422 with a field map", read "400 `validation_error` with that `details` list". The web already parses it.
+2. **No foreign key on the new tables.** `learner_preferences` (the pattern this contract names) has no FK to `identity.users`, and no Academy table does (ADR-0011 module boundary). `learner_profiles.user_id` and `study_windows.user_id` are soft references like every other learner table. Users are never hard-deleted (erasure anonymises), so no orphan can arise.
+3. **Self-export keys.** The top-level `profile` key already holds the account record, so the new sections are `private.learner_profile` and `private.study_windows`. They count in the single `private_rows` total of the audit row.
+4. **Feedback list envelope** is `{ "items": [...], "nextCursor": "..." | null }` (the keyset convention of the admin lists), not a bare array.
+5. **`GET /academy/me/week`** gains `timeZone` and `nextWindow` (`{ weekday, start, end, now } | null`, computed by the pure `nextStudyWindow`) so the dashboard line needs no second call and no client-side zone maths. `sessionTarget` is `null` for "No target".
+6. **`PATCH /academy/me/preferences`** is added next to the existing `PUT` (same handler), because this contract names PATCH.
+7. **Study-session step columns** (`plan_done_at` ... `reflect_done_at`, section 7) are not in the E1 migration: contract section 2 lists the approved schema changes exactly and they are not among them. They go in the PR 2 migration (E7), which the build prompt allows.
+8. **Password and session audit.** Identity already audits security events, so `identity.password.changed` and `identity.sessions.revoked` are recorded (counts only, never a password).
+
 ## 1. ADR-0024: Learner profile and study-time choice
 
 `docs/02-adr/0024-learner-profile-and-study-time.md`, status *Accepted (Fred, 2026-11-13)*. It records the following:

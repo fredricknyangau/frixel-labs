@@ -44,6 +44,7 @@ const SECRETS = {
   decision: 'DECISION-SECRET-TITLE',
   disclosure: 'AI-DISCLOSURE-SECRET',
   feedback: 'FEEDBACK-TEXT-SECRET',
+  profile: 'PROFILE-BIO-SECRET', // ADR-0024: the learner profile is private too
 };
 
 /** A learner with rows in EVERY learner-keyed table: the private categories and the records that stay. */
@@ -68,6 +69,8 @@ async function seedFullLearner(email: string, name: string, slug: string) {
   const question = await t.prisma.question.findFirstOrThrow();
   const method = await t.prisma.studyMethod.findFirstOrThrow();
   await t.prisma.learnerPreference.create({ data: { userId: id, plainReading: true } });
+  await t.prisma.learnerProfile.create({ data: { userId: id, bio: SECRETS.profile, location: 'Nakuru, Kenya', githubUrl: 'https://github.com/example' } });
+  await t.prisma.studyWindow.create({ data: { userId: id, weekday: 2, startMinute: 1140, endMinute: 1260 } });
   const trial = await t.prisma.methodTrial.create({ data: { userId: id, methodId: method.id } });
   const session = await t.prisma.studySession.create({ data: { userId: id, lessonId: lesson.id, goalText: SECRETS.goal, methodId: method.id } });
   await t.prisma.focusBlock.create({ data: { sessionId: session.id, userId: id, kind: 'focus', startedAt: new Date(), plannedEndAt: new Date(Date.now() + 1_500_000) } });
@@ -93,9 +96,9 @@ async function seedFullLearner(email: string, name: string, slug: string) {
  * updated, so a new private table can never be forgotten. Identifiers come from this constant, never from a request.
  */
 const USER_TABLES = [
-  'assessment_attempts', 'attempt_reveals', 'enrolments', 'focus_blocks', 'journal_entries', 'learner_preferences', 'learner_projects',
+  'assessment_attempts', 'attempt_reveals', 'enrolments', 'focus_blocks', 'journal_entries', 'learner_preferences', 'learner_profiles', 'learner_projects',
   'lesson_notes', 'lesson_progress', 'map_twigs', 'method_trials', 'pilot_feedback', 'portfolios', 'progress_events',
-  'reflection_responses', 'review_items', 'setup_progress', 'study_sessions',
+  'reflection_responses', 'review_items', 'setup_progress', 'study_sessions', 'study_windows',
 ] as const;
 
 /** The number of rows the user has in each of those tables. */
@@ -351,19 +354,19 @@ describe('GET /academy/me/export (the owner)', () => {
     expect(res.headers['cache-control']).toContain('no-store');
     const doc = res.body as { private: Record<string, unknown[]>; profile: { id: string } };
     expect(doc.profile.id).toBe(ada.userId);
-    for (const key of ['preferences', 'method_trials', 'study_sessions', 'focus_blocks', 'journal_entries', 'review_items', 'map_twigs', 'lesson_notes', 'setup_progress', 'reflection_responses', 'decision_records', 'ai_use_disclosures']) {
+    for (const key of ['preferences', 'method_trials', 'study_sessions', 'focus_blocks', 'journal_entries', 'review_items', 'map_twigs', 'lesson_notes', 'setup_progress', 'reflection_responses', 'decision_records', 'ai_use_disclosures', 'learner_profile', 'study_windows']) {
       expect(doc.private[key]!.length, key).toBeGreaterThan(0);
     }
     expect(doc.private.journal_entries).toHaveLength(1); // the entry the learner deleted is not exported
     const text = JSON.stringify(res.body);
     for (const secret of Object.values(SECRETS)) expect(text, secret).toContain(secret);
     expect(text).not.toContain('DELETED-ENTRY-TEXT');
-    expect(text).not.toMatch(/own-bea|Bea|token_hash|password/i);
+    expect(text).not.toMatch(/own-bea|\bBea\b|token_hash|password/i); // whole word: a bare /bea/i also matches hex inside an id
     expect(JSON.stringify(res.body)).not.toContain(bea.userId);
     const [event] = await t.prisma.auditEvent.findMany({ where: { action: 'academy.learner.self_exported', targetId: ada.userId } });
     expect(event).toMatchObject({ actorUserId: ada.userId, actorRole: 'learner' });
-    // 12 private rows exported: the deleted journal entry is not included
-    expect((event!.after as { sections: Record<string, number> }).sections).toMatchObject({ enrolments: 1, pilot_feedback: 1, private_rows: 12 });
+    // 14 private rows exported (12 + the profile and one study window): the deleted journal entry is not included
+    expect((event!.after as { sections: Record<string, number> }).sections).toMatchObject({ enrolments: 1, pilot_feedback: 1, private_rows: 14 });
     expect(JSON.stringify(event)).not.toMatch(/SECRET|journal|lesson_notes|study_sessions|decision_records|preferences|reflection/i); // the audit log names no private category
   });
 
