@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { TargetControl } from "@/features/study/target-control";
 import { apiSend } from "@/lib/client-api";
 
 const STEPS = [
@@ -49,24 +50,22 @@ export function SetupChecklist({ done: initial, firstSessionDone }: { done: stri
   );
 }
 
-const GOALS = [3, 5, 7] as const;
-/** Weekly goal picker: saves weeklySessionTarget. */
-export function GoalPicker({ initial }: { initial: number }) {
-  const [goal, setGoal] = useState(initial);
+/** Weekly goal picker: saves weeklySessionTarget (null = no target). A custom number is saved once typing pauses. */
+export function GoalPicker({ initial }: { initial: number | null }) {
+  const [goal, setGoal] = useState<number | null>(initial);
   const [msg, setMsg] = useState("");
-  async function pick(n: number) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function change(n: number | null) {
     const prev = goal; setGoal(n);
-    const r = await apiSend("PUT", "/academy/me/preferences", { weeklySessionTarget: n });
-    if (!r.ok) { setGoal(prev); setMsg("Could not save your goal. Try again."); } else setMsg("");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const r = await apiSend("PUT", "/academy/me/preferences", { weeklySessionTarget: n });
+      if (!r.ok) { setGoal(prev); setMsg("Could not save your goal. Try again."); } else setMsg("");
+    }, 400);
   }
   return (
     <div className="flex flex-col gap-2.5">
-      <div id="goal-label" className="text-sm font-semibold">Weekly goal</div>
-      <div role="group" aria-labelledby="goal-label" className="flex flex-wrap gap-2">
-        {GOALS.map((n) => (
-          <button key={n} type="button" aria-pressed={goal === n} onClick={() => pick(n)} className={`min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${goal === n ? "border-accent bg-accent text-canvas" : "border-neutral-4"}`}>{n} sessions / week</button>
-        ))}
-      </div>
+      <TargetControl label="Weekly goal" value={goal} onChange={change} />
       <p role="alert" className="text-sm text-[#F2A07B]">{msg}</p>
     </div>
   );

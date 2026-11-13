@@ -33,9 +33,12 @@ export async function SessionPage({ here }: { here: string }) {
     quizSlot = <Assessment courseSlug={n.courseSlug} lessonSlug={n.lessonSlug} data={a} history={h.items} toc={lesson.lesson.toc} />;
   }
   const picked = (methods.ok ? methods.data.items : []).filter((m) => SESSION_METHODS.includes(m.slug)).sort((a, b) => SESSION_METHODS.indexOf(a.slug) - SESSION_METHODS.indexOf(b.slug));
-  const minutes = prefs.ok && prefs.data.focusMinutes === 50 ? 50 : 25;
+  const minutes = prefs.ok ? prefs.data.focusMinutes : 25;
+  const breakMinutes = prefs.ok ? prefs.data.breakMinutes : 5;
+  // A planned session defaults to the nearest preset that fits the focus block (25 / 50 / 75).
+  const session = minutes <= 25 ? 25 : minutes <= 50 ? 50 : 75;
   return (
     <SessionFlow initialStep="plan" lesson={{ id: n.lessonId, courseSlug: n.courseSlug, slug: n.lessonSlug, title: n.title, code: n.code, bodyHtml: lesson.lesson.bodyHtml, summaryHtml: lesson.lesson.summaryHtml, hasQuiz: !!lesson.assessment }}
-      methods={picked} defaultMinutes={minutes} lastFuzzyLine={ov.ok ? ov.data.lastFuzzyLine : null} initialNotes={notes.ok ? notes.data.items : []} quizSlot={quizSlot} />
+      methods={picked} defaultMinutes={minutes} defaultBreak={breakMinutes} defaultSession={session} lastFuzzyLine={ov.ok ? ov.data.lastFuzzyLine : null} initialNotes={notes.ok ? notes.data.items : []} quizSlot={quizSlot} />
   );
 }

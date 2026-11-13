@@ -13,6 +13,41 @@ export const dynamic = "force-dynamic";
 const card = "rounded-xl border border-border p-6";
 const mono = "font-mono text-xs text-[#8A8A8A]";
 const cta = "inline-flex min-h-11 items-center rounded-md bg-accent px-[18px] py-3 font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+/** "3 of 5 sessions" with a target, "3 sessions this week" without one (ADR-0024). More than 14 sessions shows a bar, not 28 cells. */
+function WeekGoal({ done, target }: { done: number; target: number | null }) {
+  if (target === null) {
+    return (
+      <>
+        <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{done}</span><span className="text-[#B5B5B5]">{done === 1 ? "session" : "sessions"} this week</span></div>
+        <p className="text-[0.8125rem] text-[#B5B5B5]">No weekly target. Each session counts. You can set a target in your profile.</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{done}</span><span className="text-[#B5B5B5]">of {target} sessions</span></div>
+      {target <= 14 ? (
+        <div aria-hidden="true" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${target}, minmax(0, 1fr))` }}>
+          {Array.from({ length: target }, (_, k) => <div key={k} className={`h-2 rounded ${k < done ? "bg-accent" : "bg-neutral-4"}`} />)}
+        </div>
+      ) : (
+        <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-neutral-4"><div className="h-full bg-accent" style={{ width: `${Math.min(100, Math.round((done / target) * 100))}%` }} /></div>
+      )}
+      <p className="text-[0.8125rem] text-[#B5B5B5]">{done >= target ? "Goal reached. Anything more is a bonus." : target - done === 1 ? "One more and the week is done." : "Each session counts, whatever the number."}</p>
+    </>
+  );
+}
+
+/** One quiet line from the learner's own study windows. No line without windows; never a nag (ADR-0024). */
+function WindowLine({ next }: { next: NonNullable<Week["nextWindow"]> }) {
+  const day = FULL_DAYS[next.weekday]!.slice(0, 3);
+  return (
+    <p className="text-sm text-[#B5B5B5]" data-testid="next-window">
+      {next.now ? <>Now: your study window until <span className="font-mono text-text-primary">{next.end}</span>.</> : <>Next study window: <span className="font-mono text-text-primary">{day} {next.start}–{next.end}</span></>}
+    </p>
+  );
+}
+
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -54,6 +89,7 @@ export default async function LearnDashboard() {
             {isNew ? `Karibu, ${first}.` : `Habari, ${first}.`} <span className="font-normal italic text-accent">{isNew ? "Let’s set up your workbench." : "One session today?"}</span>
           </h1>
         </div>
+      {week?.nextWindow && <WindowLine next={week.nextWindow} />}
       </div>
 
       {week?.welcomeBack && (
@@ -110,11 +146,7 @@ export default async function LearnDashboard() {
             </section>
             <section aria-labelledby="goal-h" className={`${card} order-3 medium:order-none flex min-w-0 flex-[1_1_240px] flex-col gap-3.5`}>
               <h2 id="goal-h" className="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-[#8A8A8A]">THIS WEEK’S GOAL</h2>
-              <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{week?.sessionsDone ?? 0}</span><span className="text-[#B5B5B5]">of {week?.sessionTarget ?? prefs.weeklySessionTarget} sessions</span></div>
-              <div aria-hidden="true" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(week?.sessionTarget ?? prefs.weeklySessionTarget, 14)}, minmax(0, 1fr))` }}>
-                {Array.from({ length: Math.min(week?.sessionTarget ?? prefs.weeklySessionTarget, 14) }, (_, k) => <div key={k} className={`h-2 rounded ${k < (week?.sessionsDone ?? 0) ? "bg-accent" : "bg-neutral-4"}`} />)}
-              </div>
-              <p className="text-[0.8125rem] text-[#B5B5B5]">{week && week.sessionsDone >= week.sessionTarget ? "Goal reached. Anything more is a bonus." : week && week.sessionTarget - week.sessionsDone === 1 ? "One more and the week is done." : "Each session counts, whatever the number."}</p>
+              <WeekGoal done={week?.sessionsDone ?? 0} target={week ? week.sessionTarget : prefs.weeklySessionTarget} />
             </section>
           </div>
 

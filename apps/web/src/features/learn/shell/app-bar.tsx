@@ -11,7 +11,7 @@ import { TimerChip } from "./timer-chip";
 const TITLES: [string, string][] = [
   ["/learn/study", "Today’s session"], ["/learn/plan", "Plan a session"], ["/learn/review", "Review"], ["/learn/map", "Roadmap"],
   ["/learn/journal", "Journal"], ["/learn/method", "Method trial"], ["/learn/welcome", "Welcome"], ["/learn/start", "Start here"],
-  ["/learn/portfolio", "Portfolio"], ["/learn/guides", "Guide"], ["/learn/capstone", "Capstone"], ["/learn/courses", "Lesson"],
+  ["/learn/portfolio", "Portfolio"], ["/learn/profile", "Profile"], ["/learn/guides", "Guide"], ["/learn/capstone", "Capstone"], ["/learn/courses", "Lesson"],
 ];
 export const titleFor = (path: string) => (path === "/learn" ? "Dashboard" : TITLES.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? "Academy");
 
@@ -35,6 +35,7 @@ function AvatarMenu({ name }: { name: string }) {
       </button>
       <div id={id} hidden={!open} className="absolute right-0 top-full z-50 mt-1 w-56 rounded-lg border border-border bg-surface-1 p-2 shadow-lg">
         <p className="truncate px-3 py-2 text-[0.8125rem] font-medium">{name}</p>
+        <Link href="/learn/profile" onClick={() => setOpen(false)} className={`flex min-h-11 w-full items-center rounded px-3 text-sm hover:bg-surface-2 ${focusRing}`}>Profile</Link>
         <LogoutButton label="Sign out" className={`flex min-h-11 w-full items-center rounded px-3 text-sm hover:bg-surface-2 ${focusRing}`}>Sign out</LogoutButton>
       </div>
     </div>

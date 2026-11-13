@@ -2,7 +2,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Paper, Eyebrow, HandTitle } from "./paper";
+import { DurationControl } from "./duration-control";
+import { FOCUS } from "./lengths";
 import { apiSend } from "./study-api";
+import { TargetControl } from "./target-control";
 import type { Prefs } from "./types";
 
 const LEVELS = [["new_to_tech", "New to tech"], ["some_experience", "I have written some code"], ["working_developer", "I work as a developer"]] as const;
@@ -12,13 +15,15 @@ export function OnboardingForm({ initial }: { initial: Prefs }) {
   const router = useRouter();
   const [level, setLevel] = useState<Prefs["experienceLevel"]>(initial.experienceLevel);
   const [plain, setPlain] = useState<boolean | null>(initial.onboardingCompleted ? initial.plainReading : null);
-  const [focus, setFocus] = useState<12 | 25 | 50>(initial.focusMinutes);
-  const [target, setTarget] = useState(initial.weeklySessionTarget);
+  const [focus, setFocus] = useState(initial.focusMinutes);
+  const [target, setTarget] = useState<number | null>(initial.weeklySessionTarget);
+  const [valid, setValid] = useState({ focus: true, target: true });
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!level || plain === null) { setError("Please answer the first two questions."); return; }
+    if (!valid.focus || !valid.target) { setError("Check the lengths and target you entered."); return; }
     setBusy(true); setError("");
     const r = await apiSend<{ startHere: boolean }>("POST", "/academy/me/onboarding", { plainReading: plain, focusMinutes: focus, weeklySessionTarget: target, experienceLevel: level });
     setBusy(false);
@@ -39,11 +44,8 @@ export function OnboardingForm({ initial }: { initial: Prefs }) {
             <button type="button" className="chip" aria-pressed={plain === false} onClick={() => setPlain(false)}>No, handwriting is fine</button>
           </div>
           <p className="mt-2 text-sm" style={{ color: "var(--ink-soft)" }}>You can switch this on any lesson. Plain reading uses a standard font and no paper texture.</p></fieldset>
-        <fieldset><legend className={q}>How long do you like to focus before a break?</legend>
-          <div className="flex flex-wrap gap-2">{([12, 25, 50] as const).map((m) => <button key={m} type="button" className="chip chip-lime" aria-pressed={focus === m} onClick={() => setFocus(m)}>{m} min</button>)}</div></fieldset>
-        <div><label htmlFor="target" className={`${q} block`}>Study sessions you would like per week</label>
-          <input id="target" type="number" min={1} max={14} value={target} onChange={(e) => setTarget(Math.min(14, Math.max(1, Number(e.target.value) || 1)))} className="min-h-11 w-24 rounded-lg border px-3" style={{ borderColor: "var(--ink-soft)", background: "transparent", color: "var(--ink)" }} />
-          <p className="mt-2 text-sm" style={{ color: "var(--ink-soft)" }}>A target, not a rule. Missing it has no penalty.</p></div>
+        <div className="mt-6"><DurationControl tone="paper" label="How long do you like to focus before a break?" value={focus} onChange={setFocus} range={FOCUS} onValid={(ok) => setValid((v) => ({ ...v, focus: ok }))} /></div>
+        <div className="mt-6"><TargetControl tone="paper" label="Study sessions you would like per week" value={target} onChange={setTarget} onValid={(ok) => setValid((v) => ({ ...v, target: ok }))} /></div>
         <div role="alert">{error && <p className="mt-4 font-semibold note-red">{error}</p>}</div>
         <button type="submit" className="btn-pill btn-lime mt-6" disabled={busy}>{busy ? "Saving…" : level === "new_to_tech" ? "Save and open Start here →" : "Save and open my dashboard →"}</button>
       </form>
