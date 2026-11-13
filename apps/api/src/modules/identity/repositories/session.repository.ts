@@ -32,4 +32,18 @@ export class SessionRepository {
   revokeAllForUser(userId: string, now: Date, db: DbClient = this.prisma) {
     return db.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
   }
+
+  /** Every live session of the user except one. Idempotent. Returns how many were revoked. */
+  revokeOthers(userId: string, keepSessionId: string, now: Date, db: DbClient = this.prisma) {
+    return db.session.updateMany({ where: { userId, id: { not: keepSessionId }, revokedAt: null }, data: { revokedAt: now } });
+  }
+
+  /** Sessions that are neither revoked nor expired (sliding and absolute). Newest activity first. */
+  listLive(userId: string, now: Date, db: DbClient = this.prisma) {
+    return db.session.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: now }, absoluteExpiresAt: { gt: now } },
+      orderBy: [{ lastSeenAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, createdAt: true, lastSeenAt: true, expiresAt: true },
+    });
+  }
 }

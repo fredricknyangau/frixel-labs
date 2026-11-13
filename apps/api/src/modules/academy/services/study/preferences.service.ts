@@ -4,7 +4,7 @@ import { AppError } from '../../../../core/errors/app-error.js';
 
 export interface PreferencePatch {
   plainReading?: boolean; paperTheme?: 'cream' | 'graph'; defaultMethodSlug?: string | null;
-  focusMinutes?: 12 | 25 | 50; breakMinutes?: 3 | 5 | 10; weeklySessionTarget?: number;
+  focusMinutes?: number; breakMinutes?: number; /** null = no target */ weeklySessionTarget?: number | null;
   experienceLevel?: 'new_to_tech' | 'some_experience' | 'working_developer'; readAloudCode?: boolean;
 }
 
@@ -42,14 +42,15 @@ export class PreferencesService {
   }
 
   /** Idempotent: repeating it overwrites the same choices and keeps the FIRST completion time. */
-  async onboard(userId: string, input: Required<Pick<PreferencePatch, 'plainReading' | 'focusMinutes' | 'weeklySessionTarget' | 'experienceLevel'>>) {
+  async onboard(userId: string, input: Required<Pick<PreferencePatch, 'plainReading' | 'focusMinutes' | 'experienceLevel'>> & Pick<PreferencePatch, 'weeklySessionTarget'>) {
     const existing = await this.prisma.learnerPreference.findUnique({ where: { userId } });
-    const data = { ...input, onboardingCompletedAt: existing?.onboardingCompletedAt ?? new Date() };
+    const { weeklySessionTarget, ...rest } = input;
+    const data = { ...rest, ...(weeklySessionTarget !== undefined ? { weeklySessionTarget } : {}), onboardingCompletedAt: existing?.onboardingCompletedAt ?? new Date() };
     await this.prisma.learnerPreference.upsert({ where: { userId }, create: { userId, ...data }, update: data });
     return { ...(await this.get(userId)), startHere: input.experienceLevel === 'new_to_tech' };
   }
 
-  private view(r: { plainReading: boolean; paperTheme: string; focusMinutes: number; breakMinutes: number; weeklySessionTarget: number; experienceLevel: string | null; onboardingCompletedAt: Date | null; readAloudCode: boolean; defaultMethod: { slug: string } | null }) {
+  private view(r: { plainReading: boolean; paperTheme: string; focusMinutes: number; breakMinutes: number; weeklySessionTarget: number | null; experienceLevel: string | null; onboardingCompletedAt: Date | null; readAloudCode: boolean; defaultMethod: { slug: string } | null }) {
     return {
       plainReading: r.plainReading, paperTheme: r.paperTheme, defaultMethod: r.defaultMethod?.slug ?? null,
       focusMinutes: r.focusMinutes, breakMinutes: r.breakMinutes, weeklySessionTarget: r.weeklySessionTarget,

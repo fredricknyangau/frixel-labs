@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfig } from '../../core/config/app-config.js';
 import { PlatformModule } from '../platform/index.js';
+import { AccountController } from './controllers/account.controller.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { MfaController } from './controllers/mfa.controller.js';
 import { PermissionsGuard } from './guards/permissions.guard.js';
@@ -13,6 +14,7 @@ import { LoginAttemptRepository } from './repositories/login-attempt.repository.
 import { MfaRepository } from './repositories/mfa.repository.js';
 import { SessionRepository } from './repositories/session.repository.js';
 import { UserRepository } from './repositories/user.repository.js';
+import { AccountService } from './services/account.service.js';
 import { AuthService } from './services/auth.service.js';
 import { IdentityService } from './services/identity.service.js';
 import { MfaService } from './services/mfa.service.js';
@@ -42,9 +44,10 @@ import { SessionService } from './services/session.service.js';
       useFactory: (config: AppConfig) => ({ throttlers: [{ ttl: 60_000, limit: config.authThrottleLimit }] }),
     }),
   ],
-  controllers: [AuthController, MfaController],
+  controllers: [AuthController, AccountController, MfaController],
   providers: [
     AuthService,
+    AccountService,
     IdentityService,
     InviteService,
     PasswordService,

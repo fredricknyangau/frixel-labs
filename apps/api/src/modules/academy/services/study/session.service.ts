@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../../generated/prisma/client.js';
 import { PrismaService } from '../../../../core/database/prisma.service.js';
 import { AppError } from '../../../../core/errors/app-error.js';
-import { BREAK_MINUTES, FOCUS_MINUTES, blockState, remainingMs, type BlockTimes } from '../../domain/study.js';
+import { blockRange, blockState, finishDecision, inRange, rangeMessage, remainingMs, type BlockTimes } from '../../domain/study.js';
 import { PreferencesService } from './preferences.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -82,10 +82,10 @@ export class SessionService {
 
   // ---- focus blocks (server authoritative) --------------------------------
   async startBlock(userId: string, sessionId: string, input: { kind: 'focus' | 'break'; minutes?: number }) {
-    const allowed: readonly number[] = input.kind === 'focus' ? FOCUS_MINUTES : BREAK_MINUTES;
+    const range = blockRange(input.kind);
     const timers = await this.prefs.timers(userId);
     const minutes = input.minutes ?? (input.kind === 'focus' ? timers.focusMinutes : timers.breakMinutes);
-    if (!allowed.includes(minutes)) throw AppError.validation('Unsupported block length', { minutes: [`must be one of ${allowed.join(', ')}`] });
+    if (!inRange(minutes, range)) throw AppError.validationFields('Unsupported block length', { minutes: [rangeMessage(range)] });
     try {
       return await this.prisma.$transaction(async (tx) => {
         await this.lockSession(tx, userId, sessionId);
@@ -149,6 +149,20 @@ export class SessionService {
       if (st === 'completed') throw AppError.conflict('A completed block cannot be cancelled');
       return { cancelledAt: now };
     });
+  }
+
+  /**
+   * "I'm done" (ADR-0024): end a running or paused block now with the real minutes, or cancel it when under a minute was
+   * focused. Idempotent: an already completed or cancelled block answers 200 with its current view. The row lock in
+   * mutateBlock queues two devices. Breaks work the same and count nowhere, as before.
+   */
+  async finish(userId: string, blockId: string) {
+    const view = await this.mutateBlock(userId, blockId, (b, now) => {
+      const d = finishDecision({ ...b, pausedTotalMs: Number(b.pausedTotalMs) }, now);
+      if (d.kind === 'noop') return null;
+      return d.kind === 'completed' ? { completedAt: d.completedAt } : { cancelledAt: d.cancelledAt };
+    });
+    return { ...view, outcome: view.state === 'cancelled' ? ('cancelled' as const) : ('completed' as const) };
   }
 
   async currentBlock(userId: string) {

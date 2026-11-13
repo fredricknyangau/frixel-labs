@@ -19,6 +19,7 @@ export type ErrorCode =
   | 'invalid_mfa_code'
   | 'already_decided'
   | 'prerequisite_not_met'
+  | 'mfa_account'
   | 'internal_error'
   | 'service_unavailable'
   | 'payload_too_large'
@@ -47,6 +48,10 @@ export class AppError extends Error {
 
   static validation(message: string, details?: unknown) {
     return new AppError(HttpStatus.BAD_REQUEST, 'validation_error', message, details);
+  }
+  /** A 400 whose details use the SAME shape as DTO errors: `[{ field, problems: [...] }]`. */
+  static validationFields(message: string, fields: Record<string, string[]>) {
+    return AppError.validation(message, Object.entries(fields).map(([field, problems]) => ({ field, problems })));
   }
   static unauthenticated(message = 'Authentication required') {
     return new AppError(HttpStatus.UNAUTHORIZED, 'unauthenticated', message);

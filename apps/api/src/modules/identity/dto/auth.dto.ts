@@ -1,4 +1,5 @@
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 /**
  * DTOs describe the shape of untrusted request bodies. The global
@@ -27,4 +28,20 @@ export class LoginDto {
   @MinLength(1)
   @MaxLength(128)
   password!: string;
+}
+
+/** Display name: 1-80 characters after trimming, no control characters. */
+export class UpdateAccountDto {
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  @Matches(/^[^\p{Cc}]+$/u, { message: 'must not contain control characters' })
+  displayName!: string;
+}
+
+/** Lengths are bounded here; the fuller policy for the NEW password lives in domain/password-policy.ts. */
+export class ChangePasswordDto {
+  @IsString() @MinLength(1) @MaxLength(128) currentPassword!: string;
+  @IsString() @MaxLength(128) newPassword!: string;
 }
