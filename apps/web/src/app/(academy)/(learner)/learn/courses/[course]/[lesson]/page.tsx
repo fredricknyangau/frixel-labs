@@ -15,18 +15,25 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
   const here = `/learn/courses/${course}/${lesson}`;
 
   const res = await apiGet<LessonPayload>(base);
-  const data = unwrap(res, here, { conflict: "return" });
-  if ("conflict" in data) {
-    const missing = ((res.ok ? null : (res.details as { lessons?: { slug: string; title: string }[]; courses?: { slug: string; title: string }[] })) ?? {});
-    const list = [...(missing.lessons ?? []), ...(missing.courses ?? [])];
+  // Two ways a lesson is closed: authored prerequisites (409 prerequisite_not_met) and path order (403 lesson_locked).
+  const locked = !res.ok && (res.status === 409 || (res.status === 403 && res.code === "lesson_locked"));
+  if (!res.ok && !locked) unwrap(res, here); // 401 signs in, 404 is not found, anything else throws
+  if (locked && !res.ok) {
+    const d = (res.details ?? {}) as { lessons?: { slug: string; title: string }[]; courses?: { slug: string; title: string }[]; lesson?: { slug: string; title: string } | null };
+    const lessons = [...(d.lessons ?? []), ...(d.lesson ? [d.lesson] : [])];
     return (
-      <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-3xl flex-1 py-12 focus:outline-none">
-        <h1 className="text-h3 font-medium">This lesson is locked</h1>
-        <p className="mt-3 text-text-secondary">Complete the earlier lessons first{list.length ? `: ${list.map((l) => l.title).join(", ")}` : ""}.</p>
-        <Link href={`/learn/courses/${course}`} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-canvas">Back to the course outline</Link>
+      <main id="main-content" tabIndex={-1} className="fx-page fx-page-narrow gap-3">
+        <h1 className="fx-title">This lesson is locked</h1>
+        {lessons.length > 0 ? (
+          <p className="text-text-secondary">Complete {lessons.map((l, i) => <span key={l.slug}>{i > 0 ? ", " : ""}<Link href={`/learn/courses/${course}/${l.slug}`} className="text-text-primary underline underline-offset-4">{l.title}</Link></span>)} first.</p>
+        ) : (
+          <p className="text-text-secondary">Complete the earlier lessons first{d.courses?.length ? `: ${d.courses.map((c) => c.title).join(", ")}` : ""}.</p>
+        )}
+        <div><Link href={`/learn/courses/${course}`} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-canvas no-underline">Back to the course outline</Link></div>
       </main>
     );
   }
+  const data = res.ok ? res.data : null;
   const lessonData = data as LessonPayload;
 
   const prefs = await apiGet<{ plainReading: boolean }>("/academy/me/preferences");

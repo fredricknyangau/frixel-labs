@@ -278,19 +278,21 @@ export class LearnerService {
     return { status: row.status, viewed: !!row.firstViewedAt, understood: !!row.understoodAt, completed: row.status === 'completed', hasAssessment };
   }
 
-  /** Throws 409 `prerequisite_not_met` (with the missing lessons) when the lesson is locked. */
+  /**
+   * Throws when the lesson is locked. In a learning path every lock (authored prerequisites or path order) is
+   * 403 `lesson_locked` with the lesson to finish first (slice E7). A course outside a path keeps 409 `prerequisite_not_met`,
+   * and so does a course whose required COURSES are unmet.
+   */
   assertOpen(ctx: CourseContext, lessonId: string): void {
     if (ctx.states.get(lessonId) !== 'locked') return;
     if (ctx.courseLocked) throw AppError.prerequisiteNotMet({ courses: ctx.unmetCourses });
     const lesson = ctx.outline.find((o) => o.id === lessonId)!;
-    const missing = unmetPrerequisites(lesson, ctx.progress).map((id) => {
-      const f = ctx.flat.find((x) => x.lesson.id === id)!;
-      return { slug: f.lesson.slug, title: f.lesson.title };
-    });
-    if (missing.length > 0) throw AppError.prerequisiteNotMet({ lessons: missing });
-    // Authored prerequisites are met; the lesson is closed only by path order (slice E7): 403 with the lesson to finish first.
-    const blocker = ctx.flat.find((x) => x.lesson.id === ctx.pathBlocks.get(lessonId));
-    throw AppError.lessonLocked({ lesson: blocker ? { slug: blocker.lesson.slug, title: blocker.lesson.title } : null });
+    const titled = (id: string) => { const f = ctx.flat.find((x) => x.lesson.id === id)!; return { slug: f.lesson.slug, title: f.lesson.title }; };
+    const missing = unmetPrerequisites(lesson, ctx.progress).map(titled);
+    if (!ctx.inPath) throw AppError.prerequisiteNotMet({ lessons: missing });
+    const blocker = ctx.pathBlocks.get(lessonId);
+    const lessons = [...missing, ...(blocker && !missing.some((m) => m.slug === titled(blocker).slug) ? [titled(blocker)] : [])];
+    throw AppError.lessonLocked({ lesson: lessons[0] ?? null, lessons });
   }
 
   /** Setup guide (docs 05): only for learners enrolled in a course whose lesson links to it. */

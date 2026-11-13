@@ -55,7 +55,7 @@ export class LearnerContextService {
     const states: Map<string, LessonState> = lessonStates(outline, progress, courseLocked, pathBlocks);
     const resumeId = resumeLessonId(outline, progress, states);
     const completed = outline.filter((l) => states.get(l.id) === 'completed').length;
-    return { modules, flat, outline, progress, states, resumeId, completed, total: outline.length, courseLocked, unmetCourses, pathBlocks };
+    return { modules, flat, outline, progress, states, resumeId, completed, total: outline.length, courseLocked, unmetCourses, pathBlocks, inPath };
   }
 }
 

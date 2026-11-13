@@ -104,15 +104,15 @@ describe('academy learner API', () => {
       await getAs(t, cookie, `${BASE}/lessons/lesson-c`).expect(200);
     });
 
-    it('locked lessons cannot be read, assessed or completed (409 prerequisite_not_met)', async () => {
+    it('locked lessons cannot be read, assessed or completed (403 lesson_locked, listing what to finish)', async () => {
       const { cookie } = await learnerWithAccess(t, 'a@example.com');
-      const body = await getAs(t, cookie, `${BASE}/lessons/lesson-b`).expect(409);
-      expect(body.body.error.code).toBe('prerequisite_not_met');
+      const body = await getAs(t, cookie, `${BASE}/lessons/lesson-b`).expect(403);
+      expect(body.body.error.code).toBe('lesson_locked');
       expect(body.body.error.details.lessons).toEqual([{ slug: 'lesson-a', title: 'Lesson A' }]);
-      await getAs(t, cookie, `${BASE}/lessons/lesson-b/assessment`).expect(409);
-      await postAs(t, cookie, `${BASE}/lessons/lesson-b/progress`).send({ action: 'understood' }).expect(409);
+      await getAs(t, cookie, `${BASE}/lessons/lesson-b/assessment`).expect(403);
+      await postAs(t, cookie, `${BASE}/lessons/lesson-b/progress`).send({ action: 'understood' }).expect(403);
       const vid = await currentVersionId(t, 'lesson-b');
-      await postAs(t, cookie, `${BASE}/lessons/lesson-b/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'correct'))).expect(409);
+      await postAs(t, cookie, `${BASE}/lessons/lesson-b/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'correct'))).expect(403);
       expect(await t.prisma.assessmentAttempt.count()).toBe(0);
     });
 
@@ -159,7 +159,7 @@ describe('academy learner API', () => {
 
     it('"understood" before "viewed" is rejected; viewing alone does not complete', async () => {
       const { cookie } = await learnerWithAccess(t, 'a@example.com');
-      await postAs(t, cookie, `${BASE}/lessons/lesson-c/progress`).send({ action: 'viewed' }).expect(409); // c is locked
+      await postAs(t, cookie, `${BASE}/lessons/lesson-c/progress`).send({ action: 'viewed' }).expect(403); // c is locked
       await postAs(t, cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'understood' }).expect(409);
       const v = (await postAs(t, cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'viewed' }).expect(200)).body;
       expect(v).toMatchObject({ status: 'in_progress', viewed: true, completed: false });
