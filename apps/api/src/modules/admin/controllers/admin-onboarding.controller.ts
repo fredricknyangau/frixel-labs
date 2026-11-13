@@ -1,5 +1,6 @@
 import { Throttle } from '@nestjs/throttler';
-import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { OnboardingService } from '../../academy/index.js';
 import {
   CurrentUser,
@@ -14,7 +15,7 @@ import {
 import { auditContextFor } from '../audit-context.js';
 import { maskEmail } from '../../platform/index.js';
 import { withMaskedEmail } from '../masked.js';
-import { BatchDecisionDto, CreateInviteDto, DecideRequestDto, InvitesQueryDto, ReasonDto, RequestsQueryDto } from '../dto/onboarding.dto.js';
+import { BatchDecisionDto, CreateInviteDto, DecideRequestDto, ExportRequestsQueryDto, InvitesQueryDto, ReasonDto, RequestsQueryDto } from '../dto/onboarding.dto.js';
 
 /**
  * Access requests and learner invites (Admin v1 slice 2). Transport only: authorise, validate,
@@ -42,6 +43,22 @@ export class AdminOnboardingController {
       reason: i.decision?.reason ?? null,
     }));
     return { items, next_cursor: page.nextCursor };
+  }
+
+  /**
+   * CSV export with the list's filters (ADR-0022). Admin only, throttled, at most 5,000 rows, emails masked unless
+   * `include_emails=true`. Declared before any `:id` route so `export` is never read as an id.
+   */
+  @Get('access-requests/export')
+  @UseGuards(StaffThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 600_000 } })
+  @RequirePermissions('academy.requests:export')
+  @Header('Cache-Control', 'no-store')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  async exportRequests(@Query() q: ExportRequestsQueryDto, @CurrentUser() auth: AuthenticatedUser, @Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
+    const { csv } = await this.onboarding.exportCsv(auditContextFor(req, auth), { status: q.status ?? 'all', search: q.search, includeEmails: q.include_emails === 'true' });
+    res.setHeader('Content-Disposition', `attachment; filename="access-requests-${new Date().toISOString().slice(0, 10)}.csv"`);
+    return csv;
   }
 
   /**

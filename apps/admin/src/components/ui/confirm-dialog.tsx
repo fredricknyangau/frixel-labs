@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 export interface ConfirmDialogProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: (reason: string, totp?: string) => Promise<void> | void;
+  /** `typed` is the value of the optional `typedField` (for example the email the admin must type to confirm). */
+  onConfirm: (reason: string, totp?: string, typed?: string) => Promise<void> | void;
   level?: 1 | 2 | 3;
   title: string;
   description?: ReactNode;
@@ -16,6 +17,8 @@ export interface ConfirmDialogProps {
   stepUp?: boolean; // Set true or level === 3 for 6-digit TOTP
   loading?: boolean;
   error?: string | null;
+  /** An extra required text field, used for "type the email to confirm" on irreversible actions. */
+  typedField?: { label: string; placeholder?: string };
 }
 
 function ConfirmDialogInner({
@@ -31,9 +34,11 @@ function ConfirmDialogInner({
   stepUp = false,
   loading = false,
   error = null,
+  typedField,
 }: Omit<ConfirmDialogProps, "open">) {
   const [reason, setReason] = useState("");
   const [totp, setTotp] = useState("");
+  const [typed, setTyped] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -43,7 +48,8 @@ function ConfirmDialogInner({
   // Validation: Reason required for level 2 & 3; TOTP required for level 3 (must be 6 digits)
   const isReasonValid = !reasonRequired || reason.trim().length > 0;
   const isTotpValid = !isLevel3 || /^\d{6}$/.test(totp.trim());
-  const canConfirm = isReasonValid && isTotpValid && !loading && !isSubmitting;
+  const isTypedValid = !typedField || typed.trim().length > 0;
+  const canConfirm = isReasonValid && isTotpValid && isTypedValid && !loading && !isSubmitting;
 
   useEffect(() => {
     triggerRef.current = document.activeElement as HTMLElement;
@@ -83,7 +89,7 @@ function ConfirmDialogInner({
     if (!canConfirm) return;
     try {
       setIsSubmitting(true);
-      await onConfirm(reason.trim(), isLevel3 ? totp.trim() : undefined);
+      await onConfirm(reason.trim(), isLevel3 ? totp.trim() : undefined, typedField ? typed.trim() : undefined);
     } catch {
       // error handled by caller
     } finally {
@@ -155,6 +161,26 @@ function ConfirmDialogInner({
               required={reasonRequired}
             />
           </div>
+
+          {typedField ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="confirm-dialog-typed" className="text-xs text-text-secondary font-medium">
+                {typedField.label}
+              </label>
+              <input
+                id="confirm-dialog-typed"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder={typedField.placeholder}
+                disabled={loading || isSubmitting}
+                className="w-full min-h-[34px] px-2.5 rounded-md bg-[#0A0A0A] border border-border text-sm text-text-primary placeholder:text-text-placeholder focus-visible:outline-2 focus-visible:outline-accent"
+                required
+              />
+            </div>
+          ) : null}
 
           {isLevel3 ? (
             <div className="flex flex-col gap-1">
