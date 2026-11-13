@@ -1,3 +1,4 @@
+import { areaHref } from "@/lib/registry";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StatTile, StatusPill } from "@/components/ui";
@@ -96,14 +97,24 @@ export default async function HomePage() {
           <ul className="m-0 p-0 list-none">
             {products.map((p) => (
               <li key={p.id} className="border-t border-border-subtle">
-                <Link href={p.base_path} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-1 transition-colors">
+                {(() => {
+                  const href = areaHref(p);
+                  const row = (
+                    <>
                   <span className="w-7 h-7 rounded-md bg-[#141414] border border-[#2A2A2A] flex items-center justify-center font-mono text-xs font-semibold shrink-0">{p.mono}</span>
                   <span className="flex flex-col flex-1 min-w-0">
                     <span className="font-medium">{p.name}</span>
                     <span className="text-[12.5px] text-text-meta truncate">{p.summary}</span>
                   </span>
                   <StatusPill status={p.stage} />
-                </Link>
+                    </>
+                  );
+                  return href ? (
+                    <Link href={href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-1 transition-colors">{row}</Link>
+                  ) : (
+                    <div className="flex items-center gap-3 px-4 py-3">{row}</div>
+                  );
+                })()}
               </li>
             ))}
             {products.length === 0 ? <li className="px-4 py-3 border-t border-border-subtle text-sm text-text-secondary">Products could not be loaded.</li> : null}

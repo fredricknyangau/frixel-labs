@@ -27,7 +27,7 @@ export default async function SettingsPage() {
         {res.data.items.length === 0 ? (
           <EmptyState title="No sessions" description="Nothing to show." />
         ) : (
-          <div className="overflow-x-auto rounded-[10px] border border-border-card bg-surface-0">
+          <div role="region" aria-label="Your active sessions" tabIndex={0} className="overflow-x-auto rounded-[10px] border border-border-card bg-surface-0">
             <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <caption className="sr-only">Your active sessions</caption>
               <thead>

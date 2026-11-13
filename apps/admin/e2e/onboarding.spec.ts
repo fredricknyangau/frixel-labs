@@ -32,7 +32,7 @@ test.describe("academy onboarding", () => {
     await drawer.getByRole("button", { name: "Approve", exact: true }).click();
 
     // The link is shown once.
-    const linkField = page.getByLabel("Invite link");
+    const linkField = page.getByLabel("Invite link", { exact: true });
     await expect(linkField).toBeVisible();
     const link = await linkField.inputValue();
     expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{43}$/);
@@ -127,7 +127,7 @@ test.describe("academy onboarding", () => {
     };
 
     let dialog = await create("Walk-in at the meetup");
-    const first = await dialog.getByLabel("Invite link").inputValue();
+    const first = await dialog.getByLabel("Invite link", { exact: true }).inputValue();
     expect(first).toMatch(/\/invite\/[A-Za-z0-9_-]{43}$/);
     await expectNoAxeViolations(page);
     await dialog.getByRole("button", { name: "Done" }).click();
@@ -147,7 +147,7 @@ test.describe("academy onboarding", () => {
     dialog = page.getByRole("dialog");
     await dialog.getByLabel("Reason").fill("Link lost");
     await dialog.getByRole("button", { name: "Reissue invite" }).click();
-    const second = await dialog.getByLabel("Invite link").inputValue();
+    const second = await dialog.getByLabel("Invite link", { exact: true }).inputValue();
     expect(second).not.toBe(first);
     await dialog.getByRole("button", { name: "Done" }).click();
     expect(await acceptInviteLink(first)).toBe(404);

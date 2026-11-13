@@ -121,7 +121,8 @@ export function RequestsTable({
       key: "name",
       header: "Applicant",
       render: (r) => (
-        <button type="button" onClick={() => setReview(r.id)} className="text-left hover:underline" aria-label={`Review request from ${r.name}`}>
+        <button type="button" onClick={() => setReview(r.id)} className="text-left hover:underline">
+          <span className="sr-only">Review request from </span>
           <span className="block">{r.name}</span>
           <span className="block break-all text-xs text-text-secondary">{r.email_masked}</span>
         </button>

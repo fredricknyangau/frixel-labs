@@ -51,7 +51,7 @@ export default async function TeamPage() {
       <section aria-labelledby="perm-heading" className="space-y-3">
         <h2 id="perm-heading" className="text-base font-medium">What each role can do</h2>
         <p className="text-sm text-text-secondary">Read-only. Admin holds every permission; instructor holds the ones marked below. Learners hold none.</p>
-        <div className="overflow-x-auto rounded-[10px] border border-border-card bg-surface-0">
+        <div role="region" aria-labelledby="perm-heading" tabIndex={0} className="overflow-x-auto rounded-[10px] border border-border-card bg-surface-0">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <caption className="sr-only">Permissions by role</caption>
             <thead>
