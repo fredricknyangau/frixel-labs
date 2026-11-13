@@ -106,3 +106,18 @@ Branch: feat/academy-admin-c
 What: PR #16 https://github.com/fredricknyangau/frixel-labs/pull/16 (base feat/academy-admin-b). PR body attribution check printed 0.
 Next: slice D backend.
 Needs from Fred: none
+
+## 2026-11-15 · follow-up · fix/admin-decisions · done
+Branch: fix/admin-decisions (from main)
+What: restored PR #10's two commits that never reached main (8c3c5fc, 3621cb0), cherry-picked and merged onto v2. Restored: (1) a staff member's FIRST authenticator enrolment needs a single-use, 24 h code issued with the CLI (`issue-staff-enrolment`; `mfa_enrolment_tokens`; the Set-up-your-authenticator screen asks for it); (2) `enrolments.source` also allows `admin_grant` and `invite_grant`, with a backfill from `granted_by`; (3) the registry carries an optional `publicUrl` (interim Vercel URLs); (4) the .env.example health URLs; (5) ADR text; (6) the test that ignores expected 401/403 console lines.
+Conflicts (8 files) and how each was resolved, always toward v2:
+ - `identity.module.ts`: kept v2's exports (ThrottlerModule, StaffThrottlerGuard, ...) and added `EnrolmentTokenService`.
+ - `platform/products.config.ts`: kept v2's registry (areas, nav, the slice A to C items). v2 had dropped the `publicUrl` field that Fred's decision asked for, so I added it back as a required-but-nullable field on the existing entries (academy and site get the interim URLs, the rest null). This adds to v2 and changes none of its behaviour. The commit's rewording of the site summary was not taken.
+ - `admin/.../team/page.tsx`: kept v2's page and added the sentence about the operator-issued enrolment code.
+ - `learners/[id]/learner-actions.tsx`: the file had moved to `academy/learners/[id]/` in v2; the one-sentence copy change was applied at the new path and the old path stays deleted.
+ - `e2e/support/session.ts`: kept v2's `signInAsNewStaff(role)` and added the enrolment-code step for any role.
+ - ADR-0018, ADR-0019 and the ADR README: kept v2's "Accepted 2026-11-11" status lines; the commit's body text about the enrolment code merged in; the README row for 0019 now mentions the operator-issued enrolment code.
+No conflict changed v2 behaviour, so no STOP was needed. The restored feature itself changes sign-in for new staff (a code is now required for the first enrolment), which is the decision being restored.
+Migration: `20261108100233_admin_decisions` renamed `20261115090000_admin_decisions` (after the latest on main and after slice D's two migrations, so the order is right whichever merges first). It widens `enrolments_source_check` (drop and recreate, every old value stays valid) and creates `identity.mfa_enrolment_tokens`. Never applied anywhere shared; applied to my local database only.
+Checks (every exit status read): api typecheck 0, lint 0, unit 192/192; admin typecheck 0, lint 0, build 0; full api e2e 26 files, 299/299 (includes the restored `admin-enrolment-token` spec and the updated helpers); admin Playwright 44 tests: 36 pass, 8 fail, and the 8 are exactly the legacy failures (see the fix/admin-e2e-legacy entry): admin-shell now passes the enrolment-code steps and stops at the old "Audit log" selector. No new failure. Attribution check printed nothing.
+Needs from Fred: apply `20261115090000_admin_decisions` to production deliberately; until staff are issued enrolment codes (`npm run cli -- issue-staff-enrolment --email ...`) NEW staff cannot enrol an authenticator. Existing enrolled staff are unaffected.
