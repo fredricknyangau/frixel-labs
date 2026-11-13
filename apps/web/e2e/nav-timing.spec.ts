@@ -50,7 +50,7 @@ test("time every bottom-nav tap on a throttled phone", async ({ page }) => {
       await page.goto(from); await page.waitForLoadState("networkidle");
       const link = page.locator(`nav[data-testid="bottom-nav"] a[href="${href}"]`);
       const t0 = Date.now();
-      await link.tap();
+      await link.click();
       const route = page.waitForURL((u) => u.pathname === href, { timeout: 30_000 }).then(() => Date.now() - t0).catch(() => null);
       const full = (async () => {
         await page.waitForURL((u) => u.pathname === href, { timeout: 30_000 });
@@ -62,6 +62,6 @@ test("time every bottom-nav tap on a throttled phone", async ({ page }) => {
     }
     results[href] = { ...r, routeMedian: median(r.routeMs.filter((x): x is number => x !== null)), fullMedian: median(r.fullMs.filter((x): x is number => x !== null)) };
   }
-  writeFileSync(path.join(out, "nav-timing.json"), JSON.stringify(results, null, 1));
+  writeFileSync(path.join(out, `nav-timing-${process.env.TIMING_LABEL ?? "run"}.json`), JSON.stringify(results, null, 1));
   console.log("NAV TIMING (median ms, throttled phone)\n" + Object.entries(results).map(([h, v]) => `${h.padEnd(20)} route ${String(v.routeMedian).padStart(6)}  full ${String(v.fullMedian).padStart(6)}`).join("\n"));
 });
