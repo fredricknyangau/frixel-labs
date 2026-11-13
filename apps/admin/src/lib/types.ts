@@ -406,3 +406,24 @@ export interface OutcomesPreview {
   figures: Record<string, OutcomeFigure>;
   notes: string[];
 }
+
+/* ---- Academy management, slice D ---- */
+export interface PersonRow {
+  id: string;
+  display_name: string;
+  email_masked: string;
+  roles: string[];
+  status: "active" | "disabled";
+  created_at: string;
+  areas: Array<"academy">;
+}
+
+export interface PersonDetail {
+  id: string;
+  display_name: string;
+  email_masked: string;
+  roles: string[];
+  status: "active" | "disabled";
+  created_at: string;
+  academy: null | { enrolments: number; access_requests: number; invites: number; has_portfolio: boolean };
+}

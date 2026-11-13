@@ -159,6 +159,7 @@ export const PLATFORM_AREA: AreaDefinition & { summary: string } = {
     item('home', 'Home', '/', null),
     item('products', 'Products', '/products', 'platform.products:read'),
     item('team', 'Team & access', '/team', 'identity.staff:read'),
+    item('people', 'People', '/people', 'platform.people:read'),
     item('audit', 'Audit log', '/audit', 'platform.audit:read'),
     item('settings', 'Settings', '/settings', null),
   ],

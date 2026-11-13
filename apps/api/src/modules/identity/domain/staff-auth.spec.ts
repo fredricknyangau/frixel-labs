@@ -118,6 +118,13 @@ describe('permissions (ADR-0019)', () => {
       expect(permissionsFor(['learner'])).not.toContain(permission);
     }
   });
+  it('export, people and data-rights permissions are admin-only (ADR-0022)', () => {
+    for (const permission of ['academy.requests:export', 'platform.people:read', 'platform.dsar:write'] as const) {
+      expect(permissionsFor(['admin'])).toContain(permission);
+      expect(permissionsFor(['instructor'])).not.toContain(permission);
+      expect(permissionsFor(['learner'])).not.toContain(permission);
+    }
+  });
   it('academy.pii:reveal is admin-only (ADR-0021)', () => {
     expect(permissionsFor(['admin'])).toContain('academy.pii:reveal');
     expect(permissionsFor(['instructor'])).not.toContain('academy.pii:reveal');

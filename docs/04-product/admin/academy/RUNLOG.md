@@ -107,6 +107,7 @@ What: PR #16 https://github.com/fredricknyangau/frixel-labs/pull/16 (base feat/a
 Next: slice D backend.
 Needs from Fred: none
 
+fix/admin-decisions
 ## 2026-11-15 · follow-up · fix/admin-decisions · done
 Branch: fix/admin-decisions (from main)
 What: restored PR #10's two commits that never reached main (8c3c5fc, 3621cb0), cherry-picked and merged onto v2. Restored: (1) a staff member's FIRST authenticator enrolment needs a single-use, 24 h code issued with the CLI (`issue-staff-enrolment`; `mfa_enrolment_tokens`; the Set-up-your-authenticator screen asks for it); (2) `enrolments.source` also allows `admin_grant` and `invite_grant`, with a backfill from `granted_by`; (3) the registry carries an optional `publicUrl` (interim Vercel URLs); (4) the .env.example health URLs; (5) ADR text; (6) the test that ignores expected 401/403 console lines.
@@ -121,3 +122,78 @@ No conflict changed v2 behaviour, so no STOP was needed. The restored feature it
 Migration: `20261108100233_admin_decisions` renamed `20261115090000_admin_decisions` (after the latest on main and after slice D's two migrations, so the order is right whichever merges first). It widens `enrolments_source_check` (drop and recreate, every old value stays valid) and creates `identity.mfa_enrolment_tokens`. Never applied anywhere shared; applied to my local database only.
 Checks (every exit status read): api typecheck 0, lint 0, unit 192/192; admin typecheck 0, lint 0, build 0; full api e2e 26 files, 299/299 (includes the restored `admin-enrolment-token` spec and the updated helpers); admin Playwright 44 tests: 36 pass, 8 fail, and the 8 are exactly the legacy failures (see the fix/admin-e2e-legacy entry): admin-shell now passes the enrolment-code steps and stops at the old "Audit log" selector. No new failure. Attribution check printed nothing.
 Needs from Fred: apply `20261115090000_admin_decisions` to production deliberately; until staff are issued enrolment codes (`npm run cli -- issue-staff-enrolment --email ...`) NEW staff cannot enrol an authenticator. Existing enrolled staff are unaffected.
+## 2026-11-13 · slice D · backend · question
+Branch: feat/academy-admin-d (created from feat/academy-admin-c; no slice D code written yet)
+What: Slices A, B and C are done and open as stacked PRs #14 (A, base main), #15 (B, base A), #16 (C, base B). I stopped at the start of slice D because of a conflict the contract does not settle (STOP rule: contract, ADRs and code disagree).
+The conflict: the erasure in api-contract.md says "delete every ADR-0017 private row for the user", and ADR-0017 lists **decision records** (and AI-use disclosures) as private categories. But `academy.decision_records` has the trigger `decision_records_immutable BEFORE UPDATE OR DELETE ... EXECUTE FUNCTION academy.forbid_modification()` (migration 20261106154405_academy_v2_study). It raises on every DELETE and UPDATE, including the cascade from `learner_projects`, for every role. So erasure cannot delete (or anonymise) decision records today, and the slice D e2e requirement "rows in EVERY private table ... all gone" cannot be met. Everything else the erasure needs is deletable: journal, study sessions, focus blocks, method trials, review items, map twigs, preferences, setup progress, lesson notes, reflections, AI-use disclosures (no trigger), portfolio items and the portfolio. Rows that stay by design (immutable, kept for aggregates): enrolments, progress and progress events, assessment attempts, attempt reveals, milestone submissions and reviews, capstone defences.
+Why I did not just fix it: the fix changes an existing integrity guard (a trigger) in a migration, which is outside what you approved (additive migrations only; STOP on altering existing constraints).
+Options:
+ 1. (Recommended) One additive migration that replaces ONLY `decision_records_immutable`: a dedicated function that still forbids UPDATE and forbids DELETE unless the transaction has set `SET LOCAL frixel.erasure = 'on'`. Only the erasure transaction sets it. The shared `forbid_modification()` and every other immutable table stay untouched. A test proves a plain DELETE and a plain UPDATE are still refused and that only the erasure path can delete. Cost: the guard is now bypassable by any code that can run `SET LOCAL`, i.e. by the application itself; DB access control is unchanged.
+ 2. Keep decision records on erasure and say so in the ADR and the UI ("capstone writing you chose to keep is retained"). Weaker for the Data Protection Act, 2019 erasure story, because they are free text the learner wrote.
+ 3. Change the product rule: decision records are not private once submitted. That contradicts ADR-0017 item 1 and needs an ADR amendment.
+Also decided by default unless you say otherwise: erasure will also delete the learner's pilot feedback text (personal free text; not in the contract list, deleting more is the safe side), and the staff export includes the feedback text.
+Checks: none run for slice D.
+Next: when you answer (1, 2 or 3), I continue slice D from `GET /admin/people` onwards. Slices A to C need no change.
+Needs from Fred: choose option 1, 2 or 3 for decision records on erasure.
+
+## 2026-11-13 · slice D · backend · answered
+Branch: feat/academy-admin-d
+What: Fred answered 2026-11-13. (1) Decision records on erasure: option 1, implemented as `20261114090000_decision_records_erasure_guard` and recorded in ADR-0022 (item 7) and on ADR-0017's amendment line. (2) Erasure also deletes pilot feedback; the staff export includes it. (3) The law is the Kenya Data Protection Act, 2019 (No. 24 of 2019); the two "2022" mentions on this branch were corrected. (4) #14, #15, #16 merged, #17 reverted the homepage draft; origin/main merged into this branch (clean). PR D will use --base main.
+Additional implementer decision, same principle: the learner's access-request rows cannot be deleted (an append-only decision row references them with a RESTRICT foreign key), so erasure overwrites their name, email, motivation and IP hash with placeholders (ADR-0022 item 8).
+Next: slice D endpoints, starting with GET /admin/people.
+Needs from Fred: none
+
+## 2026-11-14 · slice D · backend · done
+Branch: feat/academy-admin-d
+What: migrations `decision_records_erasure_guard` (replaces only the decision_records trigger, option 1) and `people_indexes` (additive); permissions `academy.requests:export`, `platform.people:read`, `platform.dsar:write` (admin only); nav People (platform area). Endpoints: GET /admin/people and /people/:id; POST /people/:id/export (JSON attachment, audit `platform.dsar.exported` with section counts); POST /people/:id/erase (step-up, reason, `confirm_email` compared case-insensitively and never echoed; 409 for staff, for the caller and for an already-erased account; one transaction; audit `platform.dsar.erased` with counts); GET /api/v1/academy/me/export (the owner, private categories included, audit `academy.learner.self_exported`); GET /admin/access-requests/export (CSV, max 5,000 rows, masked unless include_emails=true, audit `academy.requests.exported`).
+Checks: unit (177) pass; e2e `admin-people` 21 tests: all pass (a first full run had 5 failures: two real issues fixed below, three test issues) plus `admin-registry` pass. The slice's full suite runs once in the checks step.
+Real issues found by the tests and fixed in code: (1) the owner export returned 500 because `focus_blocks.paused_total_ms` is a BigInt and cannot be JSON-serialised; `snakeKeys` now converts it. (2) People detail returned a non-null `academy` for a staff member whose only link was the invite they accepted; invites alone no longer count as an Academy footprint (null unless enrolments, access requests or a portfolio exist; invites are still counted when it is non-null).
+Erasure covers every academy table with a `user_id` column: a test reads `information_schema` and asserts every such table is empty for the erased user except the kept ones (assessment_attempts, attempt_reveals, enrolments, learner_projects, lesson_progress, progress_events), so a future private table that the erasure forgets fails the test. Also asserted: decision records are deleted only inside the erasure (plain DELETE and UPDATE still refused, UPDATE refused even with the flag on, flag does not leak to later statements, forbid_modification() tables still refuse), the whole erasure rolls back when the audit write fails (decision records included), sessions are revoked, credentials and MFA deleted, the user anonymised, access requests overwritten (their append-only decision row stays), invites anonymised, the public portfolio 404s, aggregates still count the erased learner's progress.
+EXPLAIN (ANALYZE, BUFFERS), 100k accounts, rolled back: People page seq scan + sort 21 ms -> 0.08 ms; role filter seq scan 13 ms -> 0.19 ms; invites for a person seq scan 131 ms -> 0.77 ms (all in `people_indexes`).
+Contract notes / deviations: (a) erasure also overwrites the learner's access requests and anonymises their invites (decided above); (b) export throttle 10 per 10 minutes, erase 5 per 10 minutes, learner export 5 per 10 minutes, all per signed-in user (`StaffThrottlerGuard` keys on the session user, also used for the learner route); (c) the CSV audit row stores `search_used: true|false`, not the search text, because a search can be an email address; (d) the staff export shows `granted_via` ('admin', 'cli', 'invite') instead of `granted_by`, so another person's id never appears in someone's export; (e) the staff export includes the staff `staff_note` on feedback and the reason on an access-request decision, both written about the person.
+Next: slice D frontend.
+Needs from Fred: none
+
+## 2026-11-14 · slice D · frontend · done
+Branch: feat/academy-admin-d
+What: /people (search, role and status filters, Products column) and /people/[id] (DetailPage: identity with audited reveal for learners, Academy footprint, data-rights text, "Export data" action that downloads the JSON, Danger zone "Erase personal data" as ConfirmDialog level 3 with reason, the person's typed email and an authenticator code); "Export CSV" with an "Include full emails" checkbox (off by default) on /academy/requests for admins (a plain GET form, so the browser downloads the file). Staff accounts, your own account and already-erased people show an explanation instead of the erase action. The Team page's reference permission list now includes the permissions added by slices A to D (it was missing A to C). `ConfirmDialog` gained an optional `typedField` prop (additive; existing callers unchanged).
+Checks: admin typecheck, lint pass; Playwright `academy-d.spec.ts` 9/9 (people search and filters, export download, erase happy path with audit log, wrong email refused, staff and self have no erase, CSV masked and unmasked, instructor refused, axe at 1440 and 390 including the open erase dialog). Screenshots reviewed.
+axe on the full /academy/requests page still fails on the pre-existing table `aria-label` mismatch (it also fails on main); my axe check there is scoped to the new export form. That belongs to fix/admin-e2e-legacy.
+Next: full checks, PR D.
+Needs from Fred: none
+
+## 2026-11-14 · slice D · backend · fix after the first full run
+Branch: feat/academy-admin-d
+What: the first full e2e run had 3 failing tests (admin-pii masking walk, admin-foundation, admin-people), all caused by my audit rows for `academy.learner.self_exported` and `platform.dsar.erased`, which listed counts under category names such as `journal_entries` and `lesson_notes`. The audit log is readable by staff, so those names (and the per-category amounts) contradict ADR-0017, and the privacy tripwire correctly rejected them. Both audit rows now record ONE total (`private_rows`, `private_rows_deleted`) next to the non-private counts, and the tests assert that no private category name appears in either row. admin-pii, admin-foundation and admin-people re-run: 3 files, 53/53. The full suite is re-run next.
+Needs from Fred: none
+
+## 2026-11-14 · slice D · backend · lint fix
+Branch: feat/academy-admin-d
+What: the second full run showed the API lint step failing (my admin-people spec used `$queryRawUnsafe`, forbidden by ADR-0012). I had not caught it earlier because I only read the tail of each step's output. The helper now uses a tagged template over a hard-coded, `information_schema`-checked list of the user-keyed tables (a new such table fails the test until the erasure and the list are updated). `eslint .` passes, `admin-people` 21/21. That run's e2e result was discarded and the full suite is restarted, with every step's exit status recorded.
+Note: a machine restart wiped /tmp (and the running test) once during this slice; the run was restarted from the committed branch.
+Needs from Fred: none
+
+## 2026-11-14 · slice D · pr · done
+Branch: feat/academy-admin-d
+What: final full checks, every step's exit status read: api typecheck 0, lint 0, unit 194/194; admin typecheck 0, lint 0, build 0; full api e2e 26 files, 312/312. Playwright `academy-d.spec.ts` 9/9. Attribution check on the 10 commits printed nothing; author is Fred. origin/main is merged into the branch.
+Next: PR D number, then fix/admin-e2e-legacy and fix/admin-decisions.
+Needs from Fred: none
+
+## 2026-11-14 · slice D · pr · done (PR number)
+Branch: feat/academy-admin-d
+What: PR #18 https://github.com/fredricknyangau/frixel-labs/pull/18 (base main). PR body attribution check printed 0.
+Summary of the four PRs: A #14, B #15, C #16 (all merged by Fred), D #18 (open).
+Next: follow-ups fix/admin-e2e-legacy and fix/admin-decisions, each from main.
+Needs from Fred: none
+
+## 2026-11-15 · final · done
+Summary of the Academy management work and the two follow-ups.
+PRs: A #14, B #15, C #16 (merged by Fred); D #18 (open, base main); follow-ups #19 fix/admin-e2e-legacy (open) and #20 fix/admin-decisions (open).
+Endpoints added: A courses, course detail, enrolments, publish-runs, content-status; B insights lessons and questions, learner detail progress and attempts; C feedback list and triage, portfolios list and hide/unhide, capstones and capstone projects, outcomes preview; D people list and detail, person export, person erase, learner self-export, access-request CSV export.
+Migrations added (all additive except the one trigger replacement): publish_runs; catalogue indexes; insights index; feedback triage; portfolio hide; community list indexes; decision_records erasure guard (replaces one trigger, Fred's option 1); people indexes; and, in #20, admin_decisions (widens a CHECK, adds the enrolment-token table).
+Screens: Courses, Course detail, Content, Learning, learner Progress and Attempts tabs, Feedback, Portfolios, Capstones, Outcomes tab, People, Person (export, erase), requests CSV export.
+Final checks per PR are in each PR entry above; all passed with every step's exit status read, except the 8 legacy Playwright failures documented in #19 (6 remain, product-code causes P1 to P5).
+Could not verify: the content workflow has run on GitHub only as far as Fred reported (first publish succeeded); nothing here runs against production.
+Risks to know: erasure is irreversible (guards: step-up code, typed email, reason, audit, rate limit); the decision-records trigger is now bypassable by code that can run SET LOCAL; #20 makes first-time staff enrolment need an operator-issued code.
+After merging: apply #18's and #20's migrations to production deliberately; issue enrolment codes to any new staff; decide whether to fix P1 to P5 in product code.
+main
