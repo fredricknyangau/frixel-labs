@@ -8,6 +8,7 @@ import { SignOutButton } from "./sign-out-button";
 import { StatusPill } from "./ui/status-pill";
 import { CommandPalette } from "./command-palette";
 import type { RegistryArea, Me, BadgeKey } from "@/lib/types";
+import { areaHref } from "@/lib/registry";
 
 export interface ConsoleShellProps {
   user: Me["user"];
@@ -64,6 +65,10 @@ export function ConsoleShell({
   })();
 
   const isPlatform = currentArea.id === "platform";
+
+  // Quick links inside product areas: Home and Audit log, taken from the registry. The API already left out
+  // what the signed-in person may not open, so an instructor never gets an Audit log link.
+  const platformLinks = (activeAreas.find((a) => a.id === "platform")?.nav ?? []).filter((item) => item.available && (item.key === "home" || item.key === "audit"));
 
   // Derive page label for breadcrumb
   const currentNavItem = currentArea.nav.find(
@@ -173,10 +178,10 @@ export function ConsoleShell({
                 Switch area
               </p>
               <div className="flex flex-col gap-0.5">
-                {activeAreas.map((area) => (
+                {activeAreas.map((area) => ({ area, href: areaHref(area) })).filter((a): a is { area: RegistryArea; href: string } => a.href !== null).map(({ area, href }) => (
                   <Link
                     key={area.id}
-                    href={area.base_path}
+                    href={href}
                     onClick={() => setSwitcherOpen(false)}
                     className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-surface-1 transition-colors text-left ${
                       area.id === currentArea.id ? "bg-surface-1" : ""
@@ -255,31 +260,27 @@ export function ConsoleShell({
         </nav>
 
         {/* Platform Quick Links (Shown only inside product areas) */}
-        {!isPlatform ? (
+        {!isPlatform && platformLinks.length > 0 ? (
           <div className="flex flex-col gap-1 border-t border-border-subtle pt-3 mt-1">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-text-meta px-2.5 py-0.5 m-0">
               Platform
             </p>
-            <Link
-              href="/"
-              className={`min-h-[34px] px-2.5 rounded-md flex items-center text-[13px] font-medium transition-colors ${
-                pathname === "/"
-                  ? "bg-surface-1 text-accent border-l-2 border-accent pl-2"
-                  : "text-text-secondary hover:text-text-primary hover:bg-surface-1"
-              }`}
-            >
-              Home
-            </Link>
-            <Link
-              href="/audit"
-              className={`min-h-[34px] px-2.5 rounded-md flex items-center text-[13px] font-medium transition-colors ${
-                pathname.startsWith("/audit")
-                  ? "bg-surface-1 text-accent border-l-2 border-accent pl-2"
-                  : "text-text-secondary hover:text-text-primary hover:bg-surface-1"
-              }`}
-            >
-              Audit log
-            </Link>
+            {platformLinks.map((item) => {
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  className={`min-h-[34px] px-2.5 rounded-md flex items-center text-[13px] font-medium transition-colors ${
+                    active
+                      ? "bg-surface-1 text-accent border-l-2 border-accent pl-2"
+                      : "text-text-secondary hover:text-text-primary hover:bg-surface-1"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </div>
         ) : null}
 

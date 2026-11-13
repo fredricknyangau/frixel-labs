@@ -20,7 +20,7 @@ export default async function ProductsPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
       <p className="text-text-secondary">What Frixel runs today, with a live health check for each product that has one. The list is a config file in the API; a product appears here only when it exists.</p>
-      <div className="overflow-x-auto rounded border border-border">
+      <div role="region" aria-label="Products and their health" tabIndex={0} className="overflow-x-auto rounded border border-border">
         <table className="w-full min-w-[720px] text-left text-sm">
           <caption className="sr-only">Products and their health</caption>
           <thead className="bg-surface-1 text-text-secondary">
