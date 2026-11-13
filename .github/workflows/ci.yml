@@ -238,8 +238,11 @@ jobs:
           curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000/login -H 'Host: academy.localhost:3000'
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - name: Session-switching e2e (seeds its own learners through the operator CLI)
-        run: npm -w web run e2e -- e2e/session-switching.spec.ts
+      - name: Session-switching and slice E e2e (seed their own learners and content through the operator CLI)
+        env:
+          # The throwaway in-job database: lets the slice E spec put rows in states only staff tools reach (hidden portfolio, triaged note).
+          E2E_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
+        run: npm -w web run e2e -- e2e/session-switching.spec.ts e2e/learner-e.spec.ts
       - name: Service logs (on failure)
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log" || true
