@@ -57,3 +57,16 @@ export class BatchDecisionDto {
 export class SearchQueryDto {
   @Transform(trim) @IsString() @MinLength(2) @MaxLength(64) q!: string;
 }
+
+/** GET /admin/academy/courses/:slug/enrolments */
+export class EnrolmentsQueryDto {
+  @IsOptional() @IsIn(['active', 'revoked', 'all']) status?: 'active' | 'revoked' | 'all';
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}
+
+/** GET /admin/academy/publish-runs */
+export class PublishRunsQueryDto {
+  @IsOptional() @Matches(/^\d{1,3}$/, { message: 'limit must be 1-100' }) limit?: string;
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
+}

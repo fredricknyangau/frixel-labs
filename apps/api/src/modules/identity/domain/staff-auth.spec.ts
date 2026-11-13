@@ -101,6 +101,11 @@ describe('permissions (ADR-0019)', () => {
     expect(instructor).not.toContain('identity.staff:write');
     expect(instructor).not.toContain('platform.audit:read');
   });
+  it('academy.catalogue:read is held by admin and instructor, not learners (ADR-0022)', () => {
+    expect(permissionsFor(['admin'])).toContain('academy.catalogue:read');
+    expect(permissionsFor(['instructor'])).toContain('academy.catalogue:read');
+    expect(permissionsFor(['learner'])).not.toContain('academy.catalogue:read');
+  });
   it('academy.pii:reveal is admin-only (ADR-0021)', () => {
     expect(permissionsFor(['admin'])).toContain('academy.pii:reveal');
     expect(permissionsFor(['instructor'])).not.toContain('academy.pii:reveal');

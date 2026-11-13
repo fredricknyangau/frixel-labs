@@ -30,3 +30,13 @@ export function greeting(now = new Date()): string {
 export function eatEyebrow(now = new Date()): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "short" }).format(now).replace(",", " ·") + " · EAT";
 }
+
+/** First 7 characters of a Git sha, or an em dash. */
+export function shortSha(sha: string | null | undefined): string {
+  return sha ? sha.slice(0, 7) : "—";
+}
+
+/** "12 Nov 2026, 14:05" in Nairobi time (the table versions that include the year). */
+export function eatFull(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+}

@@ -6,6 +6,8 @@ import { ContentValidationError, loadContent, type LoadedContent } from '../cont
 import { createRenderer, MarkdownContentError, type MarkdownRenderer } from '../content/markdown-renderer.js';
 import type { QuestionDefinition } from '../content/schemas.js';
 import { PublishRepository, type QuestionWrite } from '../repositories/publish.repository.js';
+import { summarise } from '../domain/publish-run.js';
+import { PublishRunService } from './publish-run.service.js';
 
 export interface PublishReport {
   courses: { slug: string; courseVersion: 'created' | 'unchanged'; lessonsCreated: string[]; lessonsUnchanged: string[] }[];
@@ -30,6 +32,7 @@ export class PublishService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly repo: PublishRepository,
+    private readonly runs: PublishRunService,
   ) {}
 
   /** Validation + rendering only; touches no database. Used by `publish-content --dry-run` and tests. */
@@ -65,6 +68,22 @@ export class PublishService {
     }
     if (problems.length > 0) throw new ContentValidationError(problems);
     return content;
+  }
+
+  /**
+   * Publish and record the run (ADR-0022): a `running` row first, then `succeeded` (with the system audit row) or
+   * `failed` (trimmed message). The original error is always rethrown.
+   */
+  async publishRecorded(root: string, options: { gitSha?: string; trigger: 'ci' | 'cli'; actor: string }): Promise<PublishReport> {
+    const runId = await this.runs.start({ trigger: options.trigger, actor: options.actor, gitSha: options.gitSha });
+    try {
+      const report = await this.publish(root, { gitSha: options.gitSha });
+      await this.runs.succeed(runId, summarise(report));
+      return report;
+    } catch (error) {
+      await this.runs.fail(runId, error);
+      throw error;
+    }
   }
 
   async publish(root: string, options: { gitSha?: string } = {}): Promise<PublishReport> {

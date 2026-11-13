@@ -216,3 +216,87 @@ export interface FunnelResponse {
     count: number;
   }>;
 }
+
+/* ---- Academy management, slice A (docs/04-product/admin/academy/api-contract.md) ---- */
+export interface LiveVersion {
+  version: number;
+  published_at: string;
+  git_sha: string | null;
+}
+
+export interface AcademyCourse {
+  slug: string;
+  title: string;
+  summary: string;
+  status: string;
+  status_label: string | null;
+  review_status: string;
+  self_enrol: boolean;
+  owner_name: string;
+  reviewer_name: string | null;
+  live_version: LiveVersion | null;
+  module_count: number;
+  lesson_count: number;
+  active_enrolments: number;
+}
+
+export interface AcademyPath {
+  slug: string;
+  title: string;
+  status: string;
+  review_status: string;
+  courses: Array<{ slug: string; position: number; optional: boolean }>;
+}
+
+export interface AcademyCoursesResponse {
+  paths: AcademyPath[];
+  courses: AcademyCourse[];
+}
+
+export interface AcademyCourseDetail {
+  course: AcademyCourse;
+  modules: Array<{
+    slug: string;
+    title: string;
+    position: number;
+    lessons: Array<{
+      slug: string;
+      title: string;
+      position: number;
+      estimated_minutes: number;
+      live_version: null | (LiveVersion & { review_status: string });
+      assessment: null | { pass_mark_percent: number; question_count: number; attempts_allowed: number | null };
+    }>;
+  }>;
+  versions: Array<{ version: number; published_at: string; git_sha: string | null; content_hash: string }>;
+}
+
+export interface CourseEnrolment {
+  user_id: string;
+  display_name: string;
+  email_masked: string;
+  source: string;
+  granted_by: string;
+  created_at: string;
+  revoked_at: string | null;
+}
+
+export type PublishRunStatus = "running" | "succeeded" | "failed" | "dry_run";
+
+export interface PublishRun {
+  id: string;
+  started_at: string;
+  finished_at: string | null;
+  status: PublishRunStatus;
+  trigger: "ci" | "cli";
+  actor: string;
+  git_sha: string | null;
+  summary: Partial<{ courses_created: number; courses_unchanged: number; lessons_created: number; lessons_unchanged: number; paths: number; guides: number }>;
+  error: string | null;
+}
+
+export interface ContentStatus {
+  live: null | { git_sha: string | null; finished_at: string; run_id: string };
+  latest_run: null | { id: string; status: PublishRunStatus; started_at: string; git_sha: string | null; error: string | null };
+  stale_running: boolean;
+}

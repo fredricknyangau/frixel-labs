@@ -312,6 +312,8 @@ model Enrolment {
 
   @@unique([userId, courseId])
   @@index([courseId])
+  /// Admin course enrolment list: newest first per course, keyset (ADR-0022).
+  @@index([courseId, createdAt(sort: Desc), id(sort: Desc)])
   @@map("enrolments")
   @@schema("academy")
 }
@@ -604,5 +606,27 @@ model CapstoneDefense {
 
   @@index([projectId])
   @@map("capstone_defenses")
+  @@schema("academy")
+}
+
+/// One content publish (ADR-0022): written by `publish-content` from CI or the CLI. Records what ran, who
+/// triggered it and what changed, so the admin Content page can show whether the live content is current.
+/// CHECK (status IN ('running','succeeded','failed','dry_run')), CHECK (trigger IN ('ci','cli')),
+/// CHECK (error IS NULL OR char_length(error) <= 2000): hand-written in the migration.
+model PublishRun {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(6)
+  status     String
+  trigger    String
+  /// For example `ci:github-actions run 123456` or `cli:fred`. No emails, no tokens.
+  actor      String
+  gitSha     String?   @map("git_sha")
+  /// { courses_created, courses_unchanged, lessons_created, lessons_unchanged, paths, guides }
+  summary    Json      @default("{}")
+  error      String?
+
+  @@index([startedAt(sort: Desc), id(sort: Desc)])
+  @@map("publish_runs")
   @@schema("academy")
 }

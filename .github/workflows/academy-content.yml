@@ -1,0 +1,70 @@
+# Academy content publishing (ADR-0022, amends ADR-0013).
+# - Pull requests that touch content get a DRY RUN: validate and render, no database, no secrets.
+# - Pushes to main that touch content (and manual runs) PUBLISH to the production database. Every run is
+#   recorded in academy.publish_runs and shown on the admin Content page.
+# This workflow never migrates the database: schema changes stay a separate, deliberate step.
+name: academy-content
+
+on:
+  pull_request:
+    paths:
+      - 'content/academy/**'
+      - 'apps/api/src/modules/academy/content/**'
+  push:
+    branches: [main]
+    paths:
+      - 'content/academy/**'
+      - 'apps/api/src/modules/academy/content/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One content job at a time. Never cancel a publish that is already running on main.
+concurrency:
+  group: academy-content
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run build
+      - name: Validate and render all content (no database is used)
+        working-directory: apps/api
+        env:
+          # Required by the API's env validation only. Nothing listens on port 1, so the optional dry-run
+          # record is skipped quickly; a dry run never needs a database.
+          DATABASE_URL: postgresql://dry-run:dry-run@127.0.0.1:1/dry_run
+          ALLOWED_ORIGINS: http://localhost:3000
+          LOG_LEVEL: error
+        run: npm run cli -- publish-content --dir ../../content/academy --dry-run
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A deliberately named environment is not used (it would need extra setup); the secret below is a repository secret.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run build
+      - name: Publish content (records a run)
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          ALLOWED_ORIGINS: http://localhost:3000
+          LOG_LEVEL: error
+        run: npm run cli -- publish-content --dir ../../content/academy

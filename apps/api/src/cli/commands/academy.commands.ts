@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { ContentValidationError } from '../../modules/academy/content/content-loader.js';
 import { PublishService } from '../../modules/academy/services/publish.service.js';
+import { PublishRunService } from '../../modules/academy/services/publish-run.service.js';
+import { summarise, triggerFromEnv } from '../../modules/academy/domain/publish-run.js';
 import { InviteService } from '../../modules/identity/services/invite.service.js';
 import { AccessAdminService } from '../../modules/academy/services/access-admin.service.js';
 import { CliUsageError, requireOption, type CliCommand } from '../types.js';
@@ -27,10 +29,15 @@ export const publishContent: CliCommand = {
     try {
       if (options['dry-run']) {
         const content = await service.validate(dir);
-        console.log(`Content is valid (${content.paths.length} path(s), ${content.courses.size} course(s)). Nothing was written.`);
+        // Recorded only when the database answers quickly; a dry run never needs one (CI pull requests have none).
+        const recorded = await app.get(PublishRunService).recordDryRun({
+          ...triggerFromEnv(process.env), gitSha: currentGitSha(),
+          summary: { paths: content.paths.length, courses_unchanged: content.courses.size },
+        });
+        console.log(`Content is valid (${content.paths.length} path(s), ${content.courses.size} course(s)). No content was written${recorded ? ' (dry run recorded)' : ''}.`);
         return;
       }
-      const report = await service.publish(dir, { gitSha: currentGitSha() });
+      const report = await service.publishRecorded(dir, { gitSha: currentGitSha(), ...triggerFromEnv(process.env) });
       for (const c of report.courses) {
         console.log(`course ${c.slug}: version ${c.courseVersion}`);
         for (const l of c.lessonsCreated) console.log(`  + lesson ${l}: new version`);
@@ -38,6 +45,7 @@ export const publishContent: CliCommand = {
       }
       for (const p of report.paths) console.log(`path ${p}: upserted`);
       for (const g of report.guides) console.log(`guide ${g}: new version`);
+      console.log(`Run recorded: ${JSON.stringify(summarise(report))}`);
     } catch (error) {
       if (error instanceof ContentValidationError) {
         console.error(error.message);
