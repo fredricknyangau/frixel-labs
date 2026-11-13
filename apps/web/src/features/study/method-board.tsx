@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Eyebrow } from "./paper";
+import { useShell } from "@/features/learn/shell/shell-context";
 import { apiSend, rememberedSession } from "./study-api";
 import type { Method, Trial } from "./types";
 
@@ -9,6 +10,7 @@ const RATINGS = [["helped", "Helped a lot"], ["somewhat", "Somewhat"], ["not", "
 
 /** Method (#6): six methods, a 3-session trial, "did it help?" next to quiz scores, and "make it my default". No learning-styles quiz. */
 export function MethodBoard({ methods, trials, defaultMethod }: { methods: Method[]; trials: Trial[]; defaultMethod: string | null }) {
+  const { userId } = useShell();
   const router = useRouter();
   const trying = trials.find((t) => t.status === "trying") ?? null;
   const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
@@ -19,7 +21,7 @@ export function MethodBoard({ methods, trials, defaultMethod }: { methods: Metho
     if (r.ok) router.refresh();
   }
   const rate = (rating: string) => {
-    const sid = rememberedSession();
+    const sid = rememberedSession(userId);
     if (!trying || !sid) { setMsg("Study a session with this method first, then tell us how it went."); return; }
     return call(() => apiSend("POST", `/academy/me/method-trials/${trying.id}/feedback`, { sessionId: sid, rating }), "Thanks, noted.");
   };

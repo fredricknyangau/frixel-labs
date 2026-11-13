@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { apiSend } from "@/lib/client-api";
+import { clearIfOtherUserData } from "@/lib/local-data";
+import { hardNavigate } from "@/lib/hard-navigate";
 import { errorClass, fieldClass, labelClass } from "./styles";
 
 export function LoginForm({ next }: { next: string }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -16,10 +16,11 @@ export function LoginForm({ next }: { next: string }) {
     setBusy(true);
     setError(null);
     const form = new FormData(e.currentTarget);
-    const res = await apiSend("POST", "/auth/login", { email: String(form.get("email")), password: String(form.get("password")) });
+    const res = await apiSend<{ user?: { id: string } }>("POST", "/auth/login", { email: String(form.get("email")), password: String(form.get("password")) });
     if (res.ok) {
-      router.replace(next);
-      router.refresh();
+      const id = res.data?.user?.id;
+      if (id) clearIfOtherUserData(id);
+      hardNavigate(next); // full load: no React state or router cache from the previous account
       return;
     }
     setBusy(false);

@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { apiSend } from "@/lib/client-api";
+import { hardNavigate } from "@/lib/hard-navigate";
 import { errorClass, fieldClass, labelClass } from "./styles";
 
 export function InviteForm({ token }: { token: string }) {
-  const router = useRouter();
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -19,7 +18,7 @@ export function InviteForm({ token }: { token: string }) {
     setBusy(true);
     setErrors([]);
     const res = await apiSend("POST", `/auth/invites/${encodeURIComponent(token)}/accept`, { displayName: String(form.get("displayName")), password });
-    if (res.ok) return router.replace("/login?created=1");
+    if (res.ok) return hardNavigate("/login?created=1");
     setBusy(false);
     if (res.code === "invite_invalid") return setErrors(["This invite link is invalid, already used, or has expired. Ask for a new one."]);
     if (res.code === "conflict") return setErrors(["An account with this e-mail already exists. Try signing in."]);

@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Paper, Eyebrow, HandTitle } from "./paper";
+import { useShell } from "@/features/learn/shell/shell-context";
 import { apiSend, rememberedSession, rememberSession } from "./study-api";
 import { useDraft } from "./use-draft";
 import type { JournalEntry, Session } from "./types";
@@ -10,6 +11,7 @@ const FIELDS = [["learned", "Today I learned…"], ["hard", "What was hard…"],
 
 /** Journal (#11): three prompts in Caveat on ruled paper. Private to the learner (ADR-0017). Drafts are kept until the server confirms. */
 export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; recap: Session | null }) {
+  const { userId } = useShell();
   const router = useRouter();
   const [learned, setLearned, c1] = useDraft("journal-learned"); const [hard, setHard, c2] = useDraft("journal-hard"); const [next, setNext, c3] = useDraft("journal-next");
   const vals = { learned, hard, next }; const setters = { learned: setLearned, hard: setHard, next: setNext };
@@ -21,17 +23,17 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
     if (!learned.trim() && !hard.trim() && !next.trim()) { setMsg("Write at least one thing first."); return; }
     setBusy(true); setMsg("");
     const body = { learned, hard, next };
-    const r = editing ? await apiSend("PUT", `/academy/me/journal/${editing}`, body) : await apiSend("POST", "/academy/me/journal", { ...body, sessionId: recap?.id ?? rememberedSession() ?? undefined });
+    const r = editing ? await apiSend("PUT", `/academy/me/journal/${editing}`, body) : await apiSend("POST", "/academy/me/journal", { ...body, sessionId: recap?.id ?? rememberedSession(userId) ?? undefined });
     setBusy(false);
     if (!r.ok) { setMsg(r.status === 404 && !editing ? "Saved without linking to a session." : "Could not save. Your words are kept on this device; try again."); if (r.status !== 404) return; if (!editing) { const r2 = await apiSend("POST", "/academy/me/journal", body); if (!r2.ok) return; } }
     c1(); c2(); c3(); setLearned(""); setHard(""); setNext(""); setEditing(null); setMsg("Saved. Only you can see it."); router.refresh();
   }
   /** Close the session (no penalty either way). Completing it counts towards this week's target. */
   async function finish(verb: "complete" | "abandon") {
-    const sid = recap?.id ?? rememberedSession();
+    const sid = recap?.id ?? rememberedSession(userId);
     if (!sid) { setMsg("There is no open session to close."); return; }
     setBusy(true); const r = await apiSend("POST", `/academy/me/sessions/${sid}/${verb}`); setBusy(false);
-    if (r.ok) { rememberSession(null); setMsg(verb === "complete" ? "Session finished. Nicely done." : "Session closed. No penalty."); router.refresh(); }
+    if (r.ok) { rememberSession(userId, null); setMsg(verb === "complete" ? "Session finished. Nicely done." : "Session closed. No penalty."); router.refresh(); }
     else setMsg(r.status === 409 ? "That session is already closed." : "Could not close the session. Try again.");
   }
   async function remove(id: string) {
