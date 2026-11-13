@@ -59,3 +59,10 @@ Branch: feat/admin-parity
 What: PR #21 https://github.com/fredricknyangau/frixel-labs/pull/21 (base main). Commit attribution check printed nothing; PR body check printed 0.
 Next: G2 (README P3) on fix/admin-defects; origin/fix/admin-defects did not exist when checked.
 Needs from Fred: none
+
+## 2026-11-13 · G2 · build + pr · done
+Branch: fix/admin-defects (from main), PR #22 https://github.com/fredricknyangau/frixel-labs/pull/22
+What: P1 area links from the registry (`lib/registry.ts`, first available nav item; Website has none so it is not linked), P2/P4 "Review request" wording kept as sr-only text instead of a mismatching aria-label, P3 Platform quick links built from the registry's platform area, P5 three tables made named focusable regions. One legacy-test deviation: `onboarding.spec.ts` `getByLabel("Invite link", { exact: true })` (strict-mode clash with the "New invite links" section, hidden until P2 stopped failing first). First attempt removed the aria-label entirely and broke three onboarding tests that find the button by /Review request/; fixed with the sr-only text.
+Checks: admin typecheck, lint, build pass. Playwright admin-shell + v2 13/13, onboarding 5/5, operations passed in the first combined run. api typecheck exit 0, lint exit 0. Commit attribution check printed nothing; PR body check printed 0.
+Not run (Fred: "cut it down"): full admin Playwright and full api suites; academy-b/c/d and reference specs were not re-run.
+Needs from Fred: none
