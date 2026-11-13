@@ -120,3 +120,10 @@ Also decided by default unless you say otherwise: erasure will also delete the l
 Checks: none run for slice D.
 Next: when you answer (1, 2 or 3), I continue slice D from `GET /admin/people` onwards. Slices A to C need no change.
 Needs from Fred: choose option 1, 2 or 3 for decision records on erasure.
+
+## 2026-11-13 · slice D · backend · answered
+Branch: feat/academy-admin-d
+What: Fred answered 2026-11-13. (1) Decision records on erasure: option 1, implemented as `20261114090000_decision_records_erasure_guard` and recorded in ADR-0022 (item 7) and on ADR-0017's amendment line. (2) Erasure also deletes pilot feedback; the staff export includes it. (3) The law is the Kenya Data Protection Act, 2019 (No. 24 of 2019); the two "2022" mentions on this branch were corrected. (4) #14, #15, #16 merged, #17 reverted the homepage draft; origin/main merged into this branch (clean). PR D will use --base main.
+Additional implementer decision, same principle: the learner's access-request rows cannot be deleted (an append-only decision row references them with a RESTRICT foreign key), so erasure overwrites their name, email, motivation and IP hash with placeholders (ADR-0022 item 8).
+Next: slice D endpoints, starting with GET /admin/people.
+Needs from Fred: none
