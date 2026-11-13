@@ -45,7 +45,7 @@ export default async function TeamPage() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1>
-        <p className="text-sm text-text-secondary">Staff need an authenticator app. Role changes, suspensions and authenticator resets ask for a fresh code. To make a learner staff, open them under Learners.</p>
+        <p className="text-sm text-text-secondary">Staff need an authenticator app. Role changes, suspensions and authenticator resets ask for a fresh code. After a reset, or for a new staff member, the operator issues a single-use enrolment code with the CLI (issue-staff-enrolment). To make a learner staff, open them under Learners.</p>
       </div>
       <TeamTable items={res.data.items} selfId={me.ok ? me.data.user.id : null} canWrite={canWrite} />
       <section aria-labelledby="perm-heading" className="space-y-3">

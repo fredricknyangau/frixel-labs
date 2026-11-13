@@ -20,12 +20,13 @@ model User {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  credential    PasswordCredential?
-  sessions      Session[]
-  roles         UserRole[]
-  invitesUsed   Invite[]
-  mfaFactor     MfaFactor?
-  recoveryCodes MfaRecoveryCode[]
+  credential      PasswordCredential?
+  sessions        Session[]
+  roles           UserRole[]
+  invitesUsed     Invite[]
+  mfaFactor       MfaFactor?
+  recoveryCodes   MfaRecoveryCode[]
+  enrolmentTokens MfaEnrolmentToken[]
 
   /// Admin People list, newest first (ADR-0022).
   @@index([createdAt(sort: Desc), id(sort: Desc)])
@@ -169,5 +170,26 @@ model SessionMfa {
   session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@map("session_mfa")
+  @@schema("identity")
+}
+
+/// Single-use, time-limited code that authorises a staff member's FIRST authenticator enrolment (ADR-0019,
+/// decided by Fred 2026-11-08). Issued out of band by the operator CLI, so a phished password alone cannot
+/// bind an attacker's authenticator. Only the SHA-256 is stored; the raw code is shown once.
+model MfaEnrolmentToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  /// Who issued it, for example "cli:fred". Free text, never a secret.
+  createdBy String    @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// CHECK (expires_at > created_at). Default lifetime 24 hours.
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_enrolment_tokens")
   @@schema("identity")
 }

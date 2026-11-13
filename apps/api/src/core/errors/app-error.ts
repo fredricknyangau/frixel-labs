@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'mfa_required'
   | 'step_up_required'
   | 'mfa_unavailable'
+  | 'enrolment_code_invalid'
   | 'invalid_mfa_code'
   | 'already_decided'
   | 'prerequisite_not_met'

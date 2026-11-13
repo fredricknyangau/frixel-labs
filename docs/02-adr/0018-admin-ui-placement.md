@@ -17,7 +17,7 @@ The criteria that actually govern a second frontend are in ADR-0003 ("Future fro
 
 ## Decision
 
-Create **`apps/admin`**, a separate Next.js 16 application, served at `admin.frixellabs.com` (config-driven; see "Host and local development").
+Create **`apps/admin`**, a separate Next.js 16 application, served at `admin.frixellabs.com` (config-driven; see "Host and local development"). Until the domain exists the interim hosts are `frixellabs.vercel.app` (site, Academy at `/academy`) and `frixel-api.onrender.com` (API).
 
 ### Why this clears the bar (and Academy did not)
 

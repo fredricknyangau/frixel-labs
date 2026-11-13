@@ -34,7 +34,7 @@ export default async function ProductsPage() {
           <tbody>
             {res.data.items.map((p) => (
               <tr key={p.id} className="border-t border-border align-top">
-                <td className="px-3 py-2"><div className="font-medium">{p.name}</div><div className="max-w-md text-text-secondary">{p.summary}</div></td>
+                <td className="px-3 py-2"><div className="font-medium">{p.name}</div>{p.publicUrl ? <a className="break-all text-info underline" href={p.publicUrl} target="_blank" rel="noreferrer noopener">{p.publicUrl.replace("https://", "")}</a> : null}<div className="max-w-md text-text-secondary">{p.summary}</div></td>
                 <td className="px-3 py-2"><StatusChip status={p.stage} /></td>
                 <td className="px-3 py-2"><StatusChip status={p.healthResult.state} /></td>
                 <td className="px-3 py-2 font-mono text-xs text-text-secondary">

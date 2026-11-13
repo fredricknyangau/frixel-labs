@@ -137,6 +137,7 @@ export interface ProductRow {
   name: string;
   stage: "live" | "pilot" | "pre_launch" | "internal";
   summary: string;
+  publicUrl: string | null;
   checkedAt: string;
   healthResult: { state: "up" | "down" | "not_configured"; httpStatus: number | null; latencyMs: number | null; reason: string | null };
 }

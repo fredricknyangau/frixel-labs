@@ -301,7 +301,7 @@ model Enrolment {
   /// Soft reference to identity.users.id (see header).
   userId    String    @map("user_id") @db.Uuid
   courseId  String    @map("course_id") @db.Uuid
-  /// CHECK (source IN ('cli_grant','self_enrol'))
+  /// CHECK (source IN ('cli_grant','self_enrol','admin_grant','invite_grant'))
   source    String
   grantedBy String    @map("granted_by")
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
