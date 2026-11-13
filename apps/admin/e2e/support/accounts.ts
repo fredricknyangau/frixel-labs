@@ -116,3 +116,27 @@ export async function createLearnerWithQuizAttempt(): Promise<{ email: string; d
   await api.dispose();
   return { email, displayName: "E2E learner" };
 }
+
+/**
+ * A learner who left feedback, started the capstone, submitted stage 1 and published a portfolio (all through the real API).
+ * Returns the portfolio slug so the test can find the row.
+ */
+export async function createLearnerWithCommunityData(): Promise<{ email: string; slug: string; feedback: string }> {
+  const { email } = await createAccount("learner");
+  runCli(["seed-capstone"]);
+  runCli(["grant-access", "--email", email, "--course", "prompt-engineering-pilot"]);
+  const tag = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const slug = `e2e-${tag}`;
+  const feedback = `E2E feedback ${tag}: the map page is confusing`;
+  const api = await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Origin: origin, "X-Frixel-Request": "1" } });
+  expect((await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status()).toBe(200);
+  expect((await api.post("/api/v1/academy/me/feedback", { data: { text: feedback, page: "/learn/map" } })).status()).toBe(201);
+  const base = "/api/v1/learn/capstone/prompt-engineering-capstone";
+  expect((await api.post(`${base}/project`, { data: { title: `E2E community project ${tag}`, summary: "A project created by the browser test." } })).status()).toBe(200);
+  expect((await api.post(`${base}/milestones/1/submissions`, { data: { links: ["https://github.com/example/e2e"], notes: `Discovery notes ${tag}.` } })).status()).toBe(201);
+  const mine = (await (await api.get("/api/v1/academy/me/portfolio")).json()) as { choices: { capstoneProjects: { refId: string }[] } };
+  expect((await api.put("/api/v1/academy/me/portfolio", { data: { slug, headline: `E2E builder ${tag}`, items: [{ kind: "capstone_project", refId: mine.choices.capstoneProjects[0]!.refId }] } })).status()).toBe(200);
+  expect((await api.post("/api/v1/academy/me/portfolio/consent", { data: { confirm: true } })).status()).toBe(200);
+  await api.dispose();
+  return { email, slug, feedback };
+}

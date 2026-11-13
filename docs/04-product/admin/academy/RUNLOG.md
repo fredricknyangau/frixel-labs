@@ -87,3 +87,10 @@ Contract notes / deviations:
  - Hide/unhide answer 204.
 Next: slice C frontend.
 Needs from Fred: none
+
+## 2026-11-13 · slice C · frontend · done
+Branch: feat/academy-admin-c
+What: /academy/feedback (status tabs, triage drawer with status and note), /academy/portfolios (Public and Hidden tabs, link to the public page, "Hide for review" and "Unhide" as ConfirmDialog level 2 with a reason), /academy/capstones (definitions with per-stage counts) and /academy/capstones/[slug] (project list linking to Submissions), and an "Outcomes" tab on /academy (public figures, suppressed count, notes). Instructors see Capstones only; Feedback and Portfolios pages refuse with a clear message.
+Checks: admin typecheck, lint pass; Playwright `academy-c.spec.ts` 7/7 (triage, hide + unhide, capstones, outcomes tab, instructor view, axe at 1440 and 390). Screenshots reviewed. Two real accessibility problems found by axe and fixed in my own code (an aria-label that did not contain the visible text; a link distinguished only by colour).
+Next: full checks, PR C.
+Needs from Fred: none
