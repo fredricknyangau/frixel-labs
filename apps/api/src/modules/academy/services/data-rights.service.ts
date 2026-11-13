@@ -160,7 +160,9 @@ export class DataRightsService {
       },
     };
     const document: Doc = { exported_at: new Date().toISOString(), kind: 'learner_self_export', ...account, ...record, ...priv };
-    const counts = { ...this.counts(record), ...Object.fromEntries(Object.entries(priv.private as Record<string, unknown[]>).map(([k, v]) => [k, v.length])) };
+    // The audit log is readable by staff: it records ONE total for the private categories, never a per-category count (ADR-0017).
+    const privateRows = Object.values(priv.private as Record<string, unknown[]>).reduce((n, rows) => n + rows.length, 0);
+    const counts = { ...this.counts(record), private_rows: privateRows };
     await this.prisma.$transaction((tx) =>
       this.audit.record(tx, { actor: { userId, role: 'learner' }, action: 'academy.learner.self_exported', targetType: 'user', targetId: userId, after: { sections: counts } }),
     );
@@ -209,13 +211,25 @@ export class DataRightsService {
           SET name = 'Erased', email = ('erased+' || id::text || '@invalid')::citext, motivation = '', ip_hash = 'erased'
           WHERE email = ${account.email}::citext`;
         const identity = await this.identity.eraseAccount(tx, userId);
+        // Staff can read the audit log: private categories are summed into one figure, never listed by name (ADR-0017).
+        const publicCounts = ['pilot_feedback', 'portfolio_items', 'portfolios', 'access_requests_anonymised'];
+        const privateRowsDeleted = Object.entries(deleted).filter(([k]) => !publicCounts.includes(k)).reduce((n, [, v]) => n + v, 0);
         await this.audit.record(tx, {
           ...ctx,
           action: 'platform.dsar.erased',
           targetType: 'user',
           targetId: userId,
           before: { status: account.status },
-          after: { status: 'disabled', ...deleted, sessions_revoked: identity.sessionsRevoked, invites_anonymised: identity.invitesAnonymised },
+          after: {
+            status: 'disabled',
+            private_rows_deleted: privateRowsDeleted,
+            pilot_feedback: deleted.pilot_feedback,
+            portfolio_items: deleted.portfolio_items,
+            portfolios: deleted.portfolios,
+            access_requests_anonymised: deleted.access_requests_anonymised,
+            sessions_revoked: identity.sessionsRevoked,
+            invites_anonymised: identity.invitesAnonymised,
+          },
           reason: input.reason,
           reasonRequired: true,
         });

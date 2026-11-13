@@ -256,8 +256,10 @@ describe('POST /admin/people/:id/erase', () => {
     // The audit row: counts and the reason, no personal data.
     const [event] = await t.prisma.auditEvent.findMany({ where: { action: 'platform.dsar.erased', targetId: ada.userId } });
     expect(event).toMatchObject({ actorUserId: admin.userId, reason: 'Data deletion request received by email' });
-    expect(event!.after).toMatchObject({ status: 'disabled', decision_records: 1, journal_entries: 2, pilot_feedback: 1, portfolios: 1 });
+    // 13 private rows: decision record, AI disclosure, 2 journal entries, focus block, session, trial, review item, twig, note, setup step, reflection, preferences
+    expect(event!.after).toMatchObject({ status: 'disabled', private_rows_deleted: 13, pilot_feedback: 1, portfolios: 1, portfolio_items: 2, access_requests_anonymised: 1 });
     expect(JSON.stringify(event)).not.toMatch(/era-ada@example|Ada|JOURNAL-SECRET|FEEDBACK-TEXT/);
+    expect(JSON.stringify(event)).not.toMatch(/journal|lesson_notes|study_sessions|decision_records|preferences|reflection/i); // staff read the audit log: no private category is named
 
     // Already erased: 409. Detail still works and shows the placeholder, masked.
     await erase(admin, ada.userId, { reason: 'again', confirm_email: 'era-ada@example.com' }).expect(409);
@@ -348,8 +350,9 @@ describe('GET /academy/me/export (the owner)', () => {
     expect(JSON.stringify(res.body)).not.toContain(bea.userId);
     const [event] = await t.prisma.auditEvent.findMany({ where: { action: 'academy.learner.self_exported', targetId: ada.userId } });
     expect(event).toMatchObject({ actorUserId: ada.userId, actorRole: 'learner' });
-    expect((event!.after as { sections: Record<string, number> }).sections).toMatchObject({ journal_entries: 1, decision_records: 1 });
-    expect(JSON.stringify(event)).not.toContain('SECRET');
+    // 12 private rows exported: the deleted journal entry is not included
+    expect((event!.after as { sections: Record<string, number> }).sections).toMatchObject({ enrolments: 1, pilot_feedback: 1, private_rows: 12 });
+    expect(JSON.stringify(event)).not.toMatch(/SECRET|journal|lesson_notes|study_sessions|decision_records|preferences|reflection/i); // the audit log names no private category
   });
 
   it('is throttled to 5 per 10 minutes per user', async () => {

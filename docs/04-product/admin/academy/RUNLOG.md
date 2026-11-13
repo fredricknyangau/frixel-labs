@@ -146,3 +146,8 @@ Checks: admin typecheck, lint pass; Playwright `academy-d.spec.ts` 9/9 (people s
 axe on the full /academy/requests page still fails on the pre-existing table `aria-label` mismatch (it also fails on main); my axe check there is scoped to the new export form. That belongs to fix/admin-e2e-legacy.
 Next: full checks, PR D.
 Needs from Fred: none
+
+## 2026-11-14 · slice D · backend · fix after the first full run
+Branch: feat/academy-admin-d
+What: the first full e2e run had 3 failing tests (admin-pii masking walk, admin-foundation, admin-people), all caused by my audit rows for `academy.learner.self_exported` and `platform.dsar.erased`, which listed counts under category names such as `journal_entries` and `lesson_notes`. The audit log is readable by staff, so those names (and the per-category amounts) contradict ADR-0017, and the privacy tripwire correctly rejected them. Both audit rows now record ONE total (`private_rows`, `private_rows_deleted`) next to the non-private counts, and the tests assert that no private category name appears in either row. admin-pii, admin-foundation and admin-people re-run: 3 files, 53/53. The full suite is re-run next.
+Needs from Fred: none
