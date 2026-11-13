@@ -364,8 +364,9 @@ jobs:
           curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000/login -H 'Host: academy.localhost:3000'
           npm -w web run e2e -- e2e/nav-timing.spec.ts
           kill "$(cat "$RUNNER_TEMP/web.pid")" || true
+          pkill -f next-server || true
           pkill -f "next start" || true
-          sleep 2
+          for i in $(seq 1 20); do (echo > /dev/tcp/127.0.0.1/3000) 2>/dev/null || break; sleep 1; done
       - name: Measure the PR base (before)
         env:
           TIMING_LABEL: before

@@ -10,6 +10,9 @@ async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel(/password/i).fill(password);
   await page.getByRole("button", { name: /^sign in$/i }).click();
   await page.waitForURL(/\/learn/);
+  // The learner routes now show a loading skeleton first, so the first-visit redirect to /learn/welcome can land a moment
+  // after the URL changes. Let it settle before the test navigates somewhere else.
+  await page.waitForLoadState("networkidle");
 }
 const keys = (page: Page) => page.evaluate(() => Object.keys(localStorage));
 async function expectSignedInAs(page: Page, name: string) {

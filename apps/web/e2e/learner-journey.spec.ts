@@ -22,6 +22,7 @@ async function signIn(page: Page, who: L) {
   await page.getByLabel(/password/i).fill(who.password);
   await page.getByRole("button", { name: /^sign in$/i }).click();
   await page.waitForURL(/\/learn/);
+  await page.waitForLoadState("networkidle");
 }
 const onboard = (page: Page) => page.request.post("/api/v1/academy/me/onboarding", { data: { experienceLevel: "some_experience", learningGoal: "Build and ship a small API" }, headers: CSRF });
 const api = async <T,>(page: Page, path: string) => (await (await page.request.get(`/api/v1${path}`)).json()) as T;
@@ -35,8 +36,7 @@ test.beforeAll(async () => {
 test("onboarding: two questions, each with its reason, no handwriting question; the goal shows on the dashboard", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, fresh);
-  await page.goto("/learn");
-  await page.waitForURL(/\/learn\/welcome/);
+  await page.waitForURL(/\/learn\/welcome/); // a first visit is sent to the welcome questions
   await expect(page.getByRole("group")).toHaveCount(2);
   await expect(page.getByText("So we can start you at the right place.")).toBeVisible();
   await expect(page.getByText(/So your dashboard keeps that goal in front of you/)).toBeVisible();
