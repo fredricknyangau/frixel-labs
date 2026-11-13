@@ -300,7 +300,7 @@ jobs:
         env:
           AUDIT: "1"
           AUDIT_DIR: ${{ github.workspace }}/audit-out
-        run: npm -w web run e2e -- e2e/ui-audit.spec.ts
+        run: npm -w web run e2e -- e2e/ui-audit.spec.ts e2e/nav-timing.spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
