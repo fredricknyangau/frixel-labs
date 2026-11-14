@@ -13,7 +13,7 @@ import { apiRead, rememberedSession, rememberSession } from "@/features/study/st
 import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
 import { CheckIcon, LockIcon, PencilIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { HAND_TITLE } from "@/features/study/paper";
 
 type Step = "plan" | "focus" | "check" | "reflect" | "done";
