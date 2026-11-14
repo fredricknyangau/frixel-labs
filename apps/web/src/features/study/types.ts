@@ -40,3 +40,6 @@ export type Profile = {
 export type FeedbackStatus = "received" | "planned" | "done" | "not_planned";
 export type FeedbackItem = { id: string; text: string; page: string; createdAt: string; status: FeedbackStatus; updatedAt: string };
 export type OwnSession = { id: string; createdAt: string; lastSeenAt: string; expiresAt: string; current: boolean };
+/** Learner tools that open one step at a time (journey v2). `have`/`need` drive "2 more sessions". */
+export type ToolState = { open: boolean; opensWhen: string; have: number; need: number };
+export type Unlocks = { journal: ToolState; review: ToolState; method: ToolState };

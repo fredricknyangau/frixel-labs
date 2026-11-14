@@ -79,16 +79,22 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
           </form>
         </Paper>
         {entries.length > 0 && (
-          <section aria-labelledby="past-h"><h2 id="past-h" className="text-lg font-medium">Earlier entries</h2>
-            <ul className="mt-3 space-y-3">{entries.map((e) => (
-              <li key={e.id} className="rounded-2xl border border-border p-4 text-sm">
-                <time className="font-mono text-xs text-text-secondary" dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleString()}</time>
-                {FIELDS.map(([k, l]) => e[k] && <p key={k} className="mt-1"><span className="text-text-secondary">{l} </span>{e[k]}</p>)}
+          <Paper aria-labelledby="past-h" className="journal-notebook">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-[1.5px] pb-0.5" style={{ borderColor: "var(--ink)" }}>
+              <h2 id="past-h" className="hand text-3xl font-bold">My study notes</h2>
+              <span className="font-mono text-[0.6875rem] tracking-[0.08em]" style={{ color: "var(--ink-soft)" }}>{entries.length} {entries.length === 1 ? "ENTRY" : "ENTRIES"}</span>
+            </div>
+            <ol className="mt-4 flex flex-col gap-6">{entries.map((e, n) => (
+              <li key={e.id} className="relative pl-[54px]">
+                <span aria-hidden="true" className="hand absolute left-0 top-0 flex size-10 items-center justify-center rounded-full border-[2.5px] text-[1.625rem] font-bold" style={{ borderColor: "var(--ink)" }}>{entries.length - n}</span>
+                <time className="font-mono text-xs" style={{ color: "var(--ink-soft)" }} dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}</time>
+                {FIELDS.map(([k, l]) => e[k] && <p key={k} className="ink-body mt-1"><span className="hand hl text-[1.5rem] font-bold">{l.replace("…", ":")}</span> {e[k]}</p>)}
                 <div className="mt-2 flex gap-2">
                   <button className="btn-pill" onClick={() => { setEditing(e.id); setLearned(e.learned); setHard(e.hard); setNext(e.next); window.scrollTo({ top: 0 }); }}>Edit</button>
                   <button className="btn-pill" onClick={() => remove(e.id)} aria-label={`Delete entry from ${new Date(e.createdAt).toLocaleDateString()}`}>Delete</button>
                 </div>
-              </li>))}</ul></section>
+              </li>))}</ol>
+          </Paper>
         )}
       </div>
     </div>

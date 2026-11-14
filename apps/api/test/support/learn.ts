@@ -60,3 +60,9 @@ export async function markStepsDone(t: TestApp, sessionId: string) {
   const at = new Date();
   await t.prisma.studySession.update({ where: { id: sessionId }, data: { planDoneAt: at, focusDoneAt: at, checkDoneAt: at, reflectDoneAt: at } });
 }
+
+/** Gives a learner `n` completed study sessions, the evidence that opens journey tools (journal at 1, method trial at 3). */
+export async function completeSessions(t: TestApp, userId: string, n: number) {
+  const at = new Date();
+  await t.prisma.studySession.createMany({ data: Array.from({ length: n }, () => ({ userId, status: 'completed', startedAt: at, endedAt: at, planDoneAt: at, focusDoneAt: at, checkDoneAt: at, reflectDoneAt: at })) });
+}

@@ -13,6 +13,7 @@ import { ReviewService } from '../services/study/review.service.js';
 import { ProfileService } from '../services/study/profile.service.js';
 import { SESSION_STEPS, SessionService, type SessionStep } from '../services/study/session.service.js';
 import { SetupService, WeekService } from '../services/study/setup-week.service.js';
+import { JourneyService } from '../services/study/journey.service.js';
 
 const uuid = new ParseUUIDPipe({ version: undefined });
 
@@ -25,6 +26,7 @@ export class StudyController {
     private readonly journal: JournalService, private readonly review: ReviewService, private readonly map: MapService,
     private readonly setup: SetupService, private readonly week: WeekService,
     private readonly notes: NotesService, private readonly pilot: FeedbackService, private readonly overviewSvc: OverviewService, private readonly profile: ProfileService,
+    private readonly journey: JourneyService,
   ) {}
 
   // preferences + onboarding
@@ -63,24 +65,24 @@ export class StudyController {
 
   // methods + trials
   @Get('methods') listMethods() { return this.methods.list(); }
-  @Get('me/method-trials') trials(@CurrentUser() u: AuthenticatedUser) { return this.methods.current(u.userId); }
-  @Post('me/method-trials') startTrial(@CurrentUser() u: AuthenticatedUser, @Body() b: StartTrialDto) { return this.methods.startTrial(u.userId, b.methodId); }
-  @Post('me/method-trials/:id/feedback') @HttpCode(200) feedback(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: TrialFeedbackDto) { return this.methods.feedback(u.userId, id, b); }
-  @Post('me/method-trials/:id/keep') @HttpCode(200) keep(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.methods.keep(u.userId, id); }
-  @Post('me/method-trials/:id/drop') @HttpCode(200) drop(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.methods.drop(u.userId, id); }
+  @Get('me/method-trials') async trials(@CurrentUser() u: AuthenticatedUser) { await this.journey.assertOpen(u.userId, 'method'); return this.methods.current(u.userId); }
+  @Post('me/method-trials') async startTrial(@CurrentUser() u: AuthenticatedUser, @Body() b: StartTrialDto) { await this.journey.assertOpen(u.userId, 'method'); return this.methods.startTrial(u.userId, b.methodId); }
+  @Post('me/method-trials/:id/feedback') @HttpCode(200) async feedback(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: TrialFeedbackDto) { await this.journey.assertOpen(u.userId, 'method'); return this.methods.feedback(u.userId, id, b); }
+  @Post('me/method-trials/:id/keep') @HttpCode(200) async keep(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { await this.journey.assertOpen(u.userId, 'method'); return this.methods.keep(u.userId, id); }
+  @Post('me/method-trials/:id/drop') @HttpCode(200) async drop(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { await this.journey.assertOpen(u.userId, 'method'); return this.methods.drop(u.userId, id); }
 
   // journal (private to the learner: ADR-0017)
   @Post('me/journal') createEntry(@CurrentUser() u: AuthenticatedUser, @Body() b: JournalCreateDto) { return this.journal.create(u.userId, b); }
-  @Get('me/journal') listEntries(@CurrentUser() u: AuthenticatedUser, @Query() q: PageQueryDto) { return this.journal.list(u.userId, q.limit, q.offset); }
-  @Get('me/journal/:id') getEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.journal.get(u.userId, id); }
-  @Put('me/journal/:id') updateEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: JournalUpdateDto) { return this.journal.update(u.userId, id, b); }
-  @Delete('me/journal/:id') deleteEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Query() q: DeleteQueryDto) { return this.journal.remove(u.userId, id, q.permanent === 'true'); }
+  @Get('me/journal') async listEntries(@CurrentUser() u: AuthenticatedUser, @Query() q: PageQueryDto) { await this.journey.assertOpen(u.userId, 'journal'); return this.journal.list(u.userId, q.limit, q.offset); }
+  @Get('me/journal/:id') async getEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { await this.journey.assertOpen(u.userId, 'journal'); return this.journal.get(u.userId, id); }
+  @Put('me/journal/:id') async updateEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: JournalUpdateDto) { await this.journey.assertOpen(u.userId, 'journal'); return this.journal.update(u.userId, id, b); }
+  @Delete('me/journal/:id') async deleteEntry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Query() q: DeleteQueryDto) { await this.journey.assertOpen(u.userId, 'journal'); return this.journal.remove(u.userId, id, q.permanent === 'true'); }
 
   // spaced review
-  @Get('me/review') due(@CurrentUser() u: AuthenticatedUser) { return this.review.due(u.userId); }
-  @Post('me/review/:id/result') @HttpCode(200) reviewResult(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewResultDto) { return this.review.result(u.userId, id, b); }
+  @Get('me/review') async due(@CurrentUser() u: AuthenticatedUser) { await this.journey.assertOpen(u.userId, 'review'); return this.review.due(u.userId); }
+  @Post('me/review/:id/result') @HttpCode(200) async reviewResult(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewResultDto) { await this.journey.assertOpen(u.userId, 'review'); return this.review.result(u.userId, id, b); }
 
-  @Post('me/review/:id/retry') @HttpCode(200) reviewRetry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewRetryDto) { return this.review.retry(u.userId, id, b); }
+  @Post('me/review/:id/retry') @HttpCode(200) async reviewRetry(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: ReviewRetryDto) { await this.journey.assertOpen(u.userId, 'review'); return this.review.retry(u.userId, id, b); }
 
   // map + twigs
   @Get('me/paths/:slug/map') pathMap(@CurrentUser() u: AuthenticatedUser, @Param('slug') slug: string) { return this.map.map(u.userId, slug); }
@@ -103,5 +105,7 @@ export class StudyController {
   @Get('me/setup-progress') getSetup(@CurrentUser() u: AuthenticatedUser) { return this.setup.get(u.userId); }
   @Put('me/setup-progress') putSetup(@CurrentUser() u: AuthenticatedUser, @Body() b: SetupStepDto) { return this.setup.put(u.userId, b.stepKey, b.done); }
   @Get('me/overview') overview(@CurrentUser() u: AuthenticatedUser) { return this.overviewSvc.overview(u.userId); }
+  /** Which learner tools are open, and what opens the rest (journey v2). */
+  @Get('me/unlocks') unlocks(@CurrentUser() u: AuthenticatedUser) { return this.journey.unlocks(u.userId); }
   @Get('me/week') getWeek(@CurrentUser() u: AuthenticatedUser) { return this.week.week(u.userId); }
 }

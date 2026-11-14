@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createInviteToken, createLearner, PASSWORD } from "./accounts";
+import { completeSessionsFor } from "./support";
 
 const tag = Date.now().toString(36);
 const A = { name: `Alice ${tag}`, email: "", password: PASSWORD };
@@ -69,6 +70,9 @@ test("/login?created=1 never redirects a signed-in visitor", async ({ page }) =>
 
 test("A's unsaved journal draft does not reach B, and no frixel.<A id>.* keys remain", async ({ page }) => {
   const b = await createLearner(`Ben ${tag}`);
+  // The journal page opens after a learner's first completed session (journey v2): give A and B one each.
+  test.skip(!process.env.E2E_DATABASE_URL, "needs E2E_DATABASE_URL to give the learners a completed session");
+  expect(completeSessionsFor(A.email) && completeSessionsFor(b.email)).toBe(true);
   await page.goto("/learn/journal");
   await page.getByLabel(/learn/i).first().fill("A's private draft");
   await expect.poll(async () => (await keys(page)).some((k) => k.startsWith(`frixel.${aId}.draft.`))).toBe(true);
