@@ -1,0 +1,61 @@
+# One-off clean slate for the PRODUCTION database (Fred, 2026-11-14). Run by hand only:
+# Actions → reset-database → Run workflow, type the database name and a reason.
+# - Empties every table in academy, identity, platform and site (accounts, MFA, Academy content and learner data,
+#   audit log, messages, website leads). Keeps academy.study_methods (seeded by migrations) and Prisma's migration table.
+# - One transaction: if anything fails, nothing changes. The reset becomes the first row of the new audit log.
+# - Then republishes content/academy, so the catalogue holds only what is in Git.
+# - Afterwards recreate your admin account from your own machine (never in CI: the link would land in the logs):
+#     npm run cli -- create-invite --email <you> --role admin      (open the link, set a password)
+#     npm run cli -- issue-staff-enrolment --email <you>           (set up the authenticator)
+# This workflow never migrates the database.
+name: reset-database
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type the name of the production database (the job refuses anything else)"
+        required: true
+        type: string
+      reason:
+        description: "Why the reset is happening (stored in the audit log)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Never run alongside a content publish.
+concurrency:
+  group: academy-content
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run build
+      - name: Reset the database (one transaction)
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          ALLOWED_ORIGINS: http://localhost:3000
+          LOG_LEVEL: error
+          # Passed as environment variables, never interpolated into the script.
+          CONFIRM: ${{ inputs.confirm }}
+          REASON: ${{ inputs.reason }}
+        run: npm run cli -- reset-database --confirm "$CONFIRM" --reason "$REASON"
+      - name: Republish content from Git
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          ALLOWED_ORIGINS: http://localhost:3000
+          LOG_LEVEL: error
+        run: npm run cli -- publish-content --dir ../../content/academy

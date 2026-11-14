@@ -4,13 +4,14 @@ import { CliModule } from './cli.module.js';
 import { exportAccessRequests, grantAccess, listAccessRequests, listSubmissions, recordDefense, publishContent, reviewSubmission, revokeAccess, seedCapstone } from './commands/academy.commands.js';
 import { createInvite, issueStaffEnrolment, listUsers } from './commands/identity.commands.js';
 import { migrateStatus } from './commands/migrate-status.command.js';
+import { resetDatabase } from './commands/reset-database.command.js';
 import { CliUsageError, type CliCommand } from './types.js';
 
 /**
  * Operator CLI: local development and emergencies only. Day-to-day jobs are done in the admin console.
  *   npm run build && npm run cli -- <command> [--option value]
  */
-const commands: CliCommand[] = [migrateStatus, publishContent, grantAccess, revokeAccess, seedCapstone, listSubmissions, reviewSubmission, createInvite, listUsers, issueStaffEnrolment, listAccessRequests, exportAccessRequests, recordDefense];
+const commands: CliCommand[] = [migrateStatus, publishContent, grantAccess, revokeAccess, seedCapstone, listSubmissions, reviewSubmission, createInvite, listUsers, issueStaffEnrolment, listAccessRequests, exportAccessRequests, recordDefense, resetDatabase];
 
 function help(): void {
   console.log('Frixel API operator CLI (local development and emergencies; use the admin console for day-to-day jobs)\n\nUsage: npm run cli -- <command> [options]\n');
