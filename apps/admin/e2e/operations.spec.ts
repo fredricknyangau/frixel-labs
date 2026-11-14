@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { ageStepUp, createAccount, createLearnerWithSubmission } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { appAlert, signInAsNewAdmin } from "./support/session";
-import { totp } from "./support/totp";
+import { freshCode } from "./support/totp";
 import { fillCode } from "./support/fill";
 
 test.describe("learners, submissions, team and audit", () => {
@@ -68,7 +68,7 @@ test.describe("learners, submissions, team and audit", () => {
     await fillCode(dialog.getByLabel("Authenticator code"), "000000");
     await dialog.getByRole("button", { name: "Grant instructor" }).click();
     await expect(appAlert(page)).toContainText(/not valid/i);
-    await fillCode(dialog.getByLabel("Authenticator code"), totp(secret, 1));
+    await fillCode(dialog.getByLabel("Authenticator code"), await freshCode(secret, 1));
     await dialog.getByRole("button", { name: "Grant instructor" }).click();
     await expect(page.getByRole("button", { name: "Grant staff role…" })).toHaveCount(0); // now staff
 

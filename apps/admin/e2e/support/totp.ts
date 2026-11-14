@@ -19,3 +19,24 @@ export function totp(base32Secret: string, offsetSteps = 0, now = Date.now()): s
   const n = ((d[o]! & 0x7f) << 24) | (d[o + 1]! << 16) | (d[o + 2]! << 8) | d[o + 3]!;
   return String(n % 1_000_000).padStart(6, "0");
 }
+
+const STEP_MS = 30_000;
+
+/**
+ * Milliseconds left in the current 30-second step. Pure, so it can be tested without waiting.
+ */
+export function msLeftInStep(now = Date.now()): number {
+  return STEP_MS - (now % STEP_MS);
+}
+
+/**
+ * A code that is safe to type a moment from now. The code is checked by the server some milliseconds to seconds after it is
+ * generated (the UI has to render, the form has to submit); if a step boundary falls in between, the code is outside the
+ * server's window and is rejected. So when fewer than `minRemainingMs` are left in the step, wait for the next one first.
+ * `offsetSteps` keeps its meaning (for example -1 at enrolment leaves +1 free for a later step-up), counted from that fresh step.
+ */
+export async function freshCode(base32Secret: string, offsetSteps = 0, minRemainingMs = 5_000): Promise<string> {
+  const left = msLeftInStep();
+  if (left < minRemainingMs) await new Promise((r) => setTimeout(r, left + 50));
+  return totp(base32Secret, offsetSteps);
+}
