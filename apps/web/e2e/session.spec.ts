@@ -17,7 +17,7 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await page.getByLabel("Goal for this session").fill("Turn a vague instruction into one I can check.");
   await page.getByRole("button", { name: /Read and annotate/ }).click();
   await expect(page.getByRole("button", { name: /Read and annotate/ })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "25 min" }).click();
+  await page.getByRole("group", { name: "Focus block length" }).getByRole("button", { name: "25 min" }).click(); // the plan also has a "Planned session length" group with a 25 min preset
   await page.getByRole("button", { name: "Start focus block" }).click();
 
   // FOCUS: the timer runs on the server clock; notes, summary and read aloud are available
