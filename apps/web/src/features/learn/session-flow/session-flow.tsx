@@ -40,6 +40,7 @@ export type FlowProps = {
 export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defaultBreak, defaultSession, lastFuzzyLine, initialNotes, quizSlot, own = false }: FlowProps) {
   const [step, setStep] = useState<Step>(initialStep);
   const [goal, setGoal] = useState("");
+  const [attempt, setAttempt] = useState("");
   const [methodId, setMethodId] = useState(methods[0]?.id ?? "");
   const [minutes, setMinutes] = useState(defaultMinutes);
   const [sessionMinutes, setSessionMinutes] = useState(defaultSession);
@@ -258,7 +259,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <div className="my-3 rounded-lg border-[1.5px] border-dashed border-[var(--ink)] bg-[var(--card)] px-4 py-3 leading-normal">
                   <p className="hand text-2xl font-bold">Try it first</p>
                   <label className="flex flex-col gap-1.5 text-sm">Before you read: how would you do what this lesson teaches? Write your attempt. (It stays on this page; nothing is scored.)
-                    <textarea rows={2} className="resize-y rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[var(--ink)]" />
+                    <textarea rows={2} value={attempt} onChange={(e) => setAttempt(e.target.value)} className="resize-y rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[var(--ink)]" />
                   </label>
                 </div>
               )}

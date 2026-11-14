@@ -21,8 +21,20 @@ export function DurationControl({ label, value, onChange, range, unit = "min", t
   const [custom, setCustom] = useState(!isPreset);
   const [text, setText] = useState(String(value));
   const [error, setError] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [seen, setSeen] = useState(value);
   const paper = tone === "paper";
   const chip = (on: boolean) => chipClass(on, paper ? "paper" : "dark");
+
+  // `value` can change from outside (a restored session). Follow it, except while the learner is typing in the field.
+  if (value !== seen) {
+    setSeen(value);
+    if (!focused) {
+      setText(String(value));
+      if (!presets.includes(value)) setCustom(true);
+      setError("");
+    }
+  }
 
   function check(raw: string) {
     setText(raw);
@@ -45,6 +57,7 @@ export function DurationControl({ label, value, onChange, range, unit = "min", t
           <span className="inline-flex items-center gap-2">
             <label htmlFor={`${id}-n`} className="sr-only">{label}, in {unit === "min" ? "minutes" : unit}</label>
             <input id={`${id}-n`} type="number" inputMode="numeric" min={range.min} max={range.max} step={1} value={text} aria-invalid={error ? true : undefined} aria-describedby={`${id}-h`}
+              onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               onChange={(e) => check(e.target.value)} className={paper ? pageInlineField : darkField} />
             <span aria-hidden="true" className={paper ? "text-sm text-[var(--ink-soft)]" : "text-sm text-text-secondary"}>{unit}</span>
           </span>

@@ -3,7 +3,10 @@ import { useId, useState } from "react";
 import { WEEKLY } from "./lengths";
 import { chipClass } from "./chip";
 
+import { pageInlineField } from "@/components/notebook/fields";
+
 const PRESETS = [3, 5, 7] as const;
+const darkField = "min-h-11 w-24 rounded-lg border border-border bg-black px-3 text-base text-text-primary";
 
 /**
  * Weekly session target: "No target", the usual 3 / 5 / 7, or a custom 1-28 (ADR-0024). `null` means no target. Like
@@ -37,7 +40,7 @@ export function TargetControl({ value, onChange, onValid, label = "Study session
           <span className="inline-flex items-center gap-2">
             <label htmlFor={`${id}-n`} className="sr-only">{label}, a number from {WEEKLY.min} to {WEEKLY.max}</label>
             <input id={`${id}-n`} type="number" inputMode="numeric" min={WEEKLY.min} max={WEEKLY.max} step={1} value={text} aria-invalid={error ? true : undefined} aria-describedby={`${id}-h`} onChange={(e) => check(e.target.value)}
-              className={paper ? "min-h-11 w-24 rounded-lg border border-[var(--ink-soft)] bg-transparent px-3 text-base text-[var(--ink)]" : "min-h-11 w-24 rounded-lg border border-border bg-black px-3 text-base text-text-primary"} />
+              className={paper ? pageInlineField : darkField} />
           </span>
         )}
       </div>

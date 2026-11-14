@@ -148,8 +148,12 @@ test("the custom focus length typed on the notebook page is visible ink, not pap
     const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
     const lum = ([r, g, b]: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!); };
     const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((x, y) => y - x);
-    return { ratio: (hi! + 0.05) / (lo! + 0.05), fill: cs.webkitTextFillColor, opacity: cs.opacity };
+    return { ratio: (hi! + 0.05) / (lo! + 0.05), fill: cs.webkitTextFillColor, color: cs.color, caret: cs.caretColor, opacity: cs.opacity };
   });
   expect(ratio.ratio).toBeGreaterThanOrEqual(4.5); // WCAG AA for text
   expect(ratio.opacity).toBe("1");
+  // The painted ink is the text colour (not transparent), and the caret is visible.
+  expect(ratio.fill).toBe(ratio.color);
+  expect(ratio.fill).not.toMatch(/rgba\([^)]*,\s*0\)|transparent/);
+  expect(ratio.caret).not.toMatch(/rgba\([^)]*,\s*0\)|transparent/);
 });
