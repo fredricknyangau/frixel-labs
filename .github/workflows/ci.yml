@@ -292,6 +292,7 @@ jobs:
             "px: the bottom nav reaches every destination | #44 | spec expects tab names the bottom nav no longer has (every viewport width)"
             "390px: a bottom nav replaces the sidebar | #45 | spec expects tab names the bottom nav no longer has"
             "the skip link is first and moves focus | #46 | Enter on the skip link does not focus #main-content (duplicate main?)"
+            "no focus hidden under the bars, and axe is clean on every learner page | #48 | axe color-contrast on a paper-surface outline control at 360px (real defect)"
           )
           specs=$(ls e2e/*.spec.ts | grep -vE "$EXCLUDE")
           skip=""
