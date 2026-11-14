@@ -60,7 +60,7 @@ export const siteConfig: SiteConfig = {
       title: "Academy",
       links: [
         { title: "Academy", href: academyHref("/") },
-        { title: "Request access", href: academyHref("/request-access?course=prompt-engineering") },
+        { title: "Request access", href: academyHref("/request-access?course=build-with-ai-ship-it-properly") },
         { title: "Learner sign-in", href: academyHref("/login") },
       ],
     },

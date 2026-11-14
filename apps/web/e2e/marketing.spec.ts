@@ -3,7 +3,7 @@ import { expectNoAxeViolations } from "./support";
 
 test("landing: one CTA label, Sign in link, native FAQ, no prices", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Learn prompt engineering");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Build with AI");
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   const ctas = page.getByRole("link", { name: "Request pilot access" });
   expect(await ctas.count()).toBeGreaterThanOrEqual(1);
@@ -31,7 +31,7 @@ test("request access: errors are inline and summarised, then success", async ({ 
   await page.getByRole("button", { name: "Request pilot access" }).last().click();
   await expect(page.getByText("Enter an email like amina@example.com.")).toBeVisible();
 
-  const why = page.getByLabel(/Why prompt engineering/);
+  const why = page.getByLabel(/Why this course/);
   await why.fill("To test the counter");
   await expect(page.getByText("19 of 500 characters")).toBeVisible();
   await page.getByLabel(/^Email/).fill(`e2e-${Date.now()}@example.com`);
