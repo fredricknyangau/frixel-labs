@@ -221,6 +221,9 @@ jobs:
       LOG_LEVEL: error
       # The job's own throwaway Postgres service: lets specs age a focus block or put rows in staff-only states (local/CI only).
       E2E_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
+      # HOST mode (ADR-0016), as in `next dev`: the Academy's clean URLs (/, /request-access, ...) exist only in this mode, and the
+      # specs browse academy.localhost. Inlined at build time, so it must be set for both `build` and `start` (job-level covers both).
+      NEXT_PUBLIC_ACADEMY_URL: http://academy.localhost:3000
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -266,6 +269,14 @@ jobs:
             -H 'Origin: http://academy.localhost:3000' -H 'X-Frixel-Request: 1' -H 'Content-Type: application/json' \
             -d "{\"displayName\":\"CI Learner\",\"password\":\"$password\"}" --output /dev/null
           node dist/cli/index.js grant-access --email "$email" --course build-with-ai-ship-it-properly
+          # Onboard through the API: a learner who has not answered the welcome questions is redirected to /learn/welcome from every page.
+          jar=$(mktemp)
+          hdrs=(-H 'Origin: http://academy.localhost:3000' -H 'X-Frixel-Request: 1' -H 'Content-Type: application/json')
+          curl --silent --show-error --fail --request POST http://127.0.0.1:4000/api/v1/auth/login "${hdrs[@]}" --cookie-jar "$jar" \
+            -d "{\"email\":\"$email\",\"password\":\"$password\"}" --output /dev/null
+          curl --silent --show-error --fail --request POST http://127.0.0.1:4000/api/v1/academy/me/onboarding "${hdrs[@]}" --cookie "$jar" \
+            -d '{"experienceLevel":"some_experience","learningGoal":"Build and ship a small API"}' --output /dev/null
+          rm -f "$jar"
           { echo "E2E_EMAIL=$email"; echo "E2E_PASSWORD=$password"; } >> "$GITHUB_ENV"
       - name: Learner e2e (every spec except the evidence-only ones; a new spec runs by default; traces are kept on failure)
         working-directory: apps/web
