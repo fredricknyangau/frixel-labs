@@ -12,7 +12,7 @@ export default async function Journal() {
   const u = await apiGet<Unlocks>("/academy/me/unlocks");
   const unlocks = (u.ok ? u.data : CLOSED) as Unlocks;
   if (!u.ok) unwrap(u, "/learn/journal");
-  const h = await loadDashboardHeader("/learn/journal");
+  const h = await loadDashboardHeader();
   const tagline = "Your private notes.";
   if (!unlocks.journal.open) {
     return (

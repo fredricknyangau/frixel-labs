@@ -32,10 +32,8 @@ function buildHeader(me: MeRes, week: Week | null, ov: Overview | null, goal: st
   return { dateLabel, first, goal, isNew: !ov || (ov.sessionsCompleted === 0 && ov.lessonsDone === 0), userId: me.ok ? me.data.user?.id ?? null : null, nextWindow: week?.nextWindow ?? null };
 }
 
-/** Just the header reads, for tabs that do not need the whole journey (Journal). Same redirect to the welcome questions as the journey. */
-export async function loadDashboardHeader(here: string): Promise<DashboardHeaderData> {
-  const prefs = unwrap(await apiGet<Prefs>("/academy/me/preferences"), here) as Prefs;
-  if (!prefs.onboardingCompleted) redirect("/learn/welcome");
+/** Just the header reads, for tabs that do not need the whole journey (Journal). Unlike the journey it never redirects: the Journal page has always been reachable on its own, and every read here degrades to a default. */
+export async function loadDashboardHeader(): Promise<DashboardHeaderData> {
   const [me, weekRes, ovRes, profRes] = await Promise.all([
     apiGet<{ user: { id: string; displayName: string } | null }>("/auth/me"), apiGet<Week>("/academy/me/week"), apiGet<Overview>("/academy/me/overview"), apiGet<Profile>("/academy/me/profile"),
   ]);
