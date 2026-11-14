@@ -41,7 +41,7 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
     setMsg(r.ok ? "Deleted for good." : "Could not delete. Try again."); if (r.ok) router.refresh();
   }
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 expanded:grid-cols-[300px_minmax(0,1fr)]">
       <aside className="h-fit rounded-2xl border border-border p-5 text-sm" aria-label="This session">
         <p className="text-text-secondary">This session</p>
         {recap ? (

@@ -1,5 +1,6 @@
-import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { BREAK_RANGE, FOCUS_RANGE, SESSION_RANGE, WEEKLY_TARGET_RANGE, rangeMessage } from '../domain/study.js';
 
 const LEVELS = ['new_to_tech', 'some_experience', 'working_developer'] as const;
 
@@ -7,17 +8,19 @@ export class UpdatePreferencesDto {
   @IsOptional() @IsBoolean() plainReading?: boolean;
   @IsOptional() @IsIn(['cream', 'graph']) paperTheme?: 'cream' | 'graph';
   @IsOptional() @IsString() @MaxLength(60) defaultMethodSlug?: string | null;
-  @IsOptional() @IsIn([12, 25, 50]) focusMinutes?: 12 | 25 | 50;
-  @IsOptional() @IsIn([3, 5, 10]) breakMinutes?: 3 | 5 | 10;
-  @IsOptional() @IsInt() @Min(1) @Max(14) weeklySessionTarget?: number;
+  @IsOptional() @IsInt() @Min(FOCUS_RANGE.min, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) @Max(FOCUS_RANGE.max, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) focusMinutes?: number;
+  @IsOptional() @IsInt() @Min(BREAK_RANGE.min, { message: `breakMinutes ${rangeMessage(BREAK_RANGE)}` }) @Max(BREAK_RANGE.max, { message: `breakMinutes ${rangeMessage(BREAK_RANGE)}` }) breakMinutes?: number;
+  /** 1-28, or null for "No target". */
+  @IsOptional() @IsInt() @Min(WEEKLY_TARGET_RANGE.min) @Max(WEEKLY_TARGET_RANGE.max) weeklySessionTarget?: number | null;
   @IsOptional() @IsIn(LEVELS) experienceLevel?: (typeof LEVELS)[number];
   @IsOptional() @IsBoolean() readAloudCode?: boolean;
 }
 
 export class OnboardingDto {
   @IsBoolean() plainReading!: boolean;
-  @IsIn([12, 25, 50]) focusMinutes!: 12 | 25 | 50;
-  @IsInt() @Min(1) @Max(14) weeklySessionTarget!: number;
+  @IsInt() @Min(FOCUS_RANGE.min, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) @Max(FOCUS_RANGE.max, { message: `focusMinutes ${rangeMessage(FOCUS_RANGE)}` }) focusMinutes!: number;
+  /** 1-28, null for "No target"; left out keeps the default. */
+  @IsOptional() @IsInt() @Min(WEEKLY_TARGET_RANGE.min) @Max(WEEKLY_TARGET_RANGE.max) weeklySessionTarget?: number | null;
   @IsIn(LEVELS) experienceLevel!: (typeof LEVELS)[number];
 }
 
@@ -26,7 +29,7 @@ export class PlanSessionDto {
   @IsOptional() @IsString() @MaxLength(120) courseSlug?: string;
   @IsOptional() @IsString() @MaxLength(500) goalText?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(20) @IsInt({ each: true }) @Min(0, { each: true }) @Max(50, { each: true }) outcomeKeys?: number[];
-  @IsOptional() @IsInt() @IsIn([25, 50, 75]) plannedMinutes?: number;
+  @IsOptional() @IsInt() @Min(SESSION_RANGE.min) @Max(SESSION_RANGE.max) plannedMinutes?: number;
   @IsOptional() @IsUUID() methodId?: string;
 }
 
@@ -73,4 +76,39 @@ export class FeedbackDto {
   @IsString() @MinLength(1) @MaxLength(2000) text!: string;
   /** The learner-app path the card was used on: printable ASCII, no spaces, starts with "/". */
   @IsOptional() @IsString() @Matches(/^\/[\x21-\x7E]{0,199}$/) page?: string;
+}
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+export const SITUATIONS = ['student', 'employed_in_tech', 'employed_other', 'self_employed', 'looking_for_work', 'other'] as const;
+/** Validate a link only when it is set: undefined, null and '' (clear) skip the rules. */
+const isSetLink = (_o: unknown, v: unknown) => v !== undefined && v !== null && v !== '';
+const HTTPS = /^https:\/\/[^\s]+$/;
+
+export class ProfileLinksDto {
+  @ValidateIf(isSetLink) @Transform(trim) @IsString() @MaxLength(200) @Matches(HTTPS, { message: 'must be an https:// link' }) github?: string | null;
+  @ValidateIf(isSetLink) @Transform(trim) @IsString() @MaxLength(200) @Matches(HTTPS, { message: 'must be an https:// link' }) linkedin?: string | null;
+  @ValidateIf(isSetLink) @Transform(trim) @IsString() @MaxLength(200) @Matches(HTTPS, { message: 'must be an https:// link' }) website?: string | null;
+}
+
+/** Every field is optional (PATCH). An empty string clears a text or link field; `situation` and links accept null. */
+export class UpdateProfileDto {
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(280) bio?: string;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(280) learningGoal?: string;
+  @IsOptional() @IsIn([...SITUATIONS]) situation?: (typeof SITUATIONS)[number] | null;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(80) location?: string;
+  @IsOptional() @ValidateNested() @Type(() => ProfileLinksDto) links?: ProfileLinksDto;
+  @IsOptional() @IsString() @MaxLength(64) timeZone?: string;
+}
+
+export class StudyWindowDto {
+  @IsInt() @Min(0) @Max(6) weekday!: number;
+  @IsString() @MaxLength(5) start!: string;
+  @IsString() @MaxLength(5) end!: string;
+}
+export class PutStudyWindowsDto {
+  @IsArray() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => StudyWindowDto) windows!: StudyWindowDto[];
+}
+
+export class FeedbackListQueryDto {
+  @IsOptional() @IsString() @MaxLength(200) cursor?: string;
 }

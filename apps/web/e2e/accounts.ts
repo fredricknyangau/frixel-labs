@@ -34,3 +34,26 @@ export async function createLearner(displayName: string): Promise<{ email: strin
   await api.dispose();
   return { email, password: PASSWORD, displayName };
 }
+
+const cli = (args: string[]) => execFileSync("node", ["dist/cli/index.js", ...args], { cwd: path.resolve(__dirname, "../../api"), encoding: "utf8" });
+/** Publishes the repository's Academy content (idempotent). Local API only. */
+export function publishContent() { assertLocal(); cli(["publish-content"]); }
+/** Grants a course to an existing learner. Local API only. */
+export function grantAccess(email: string, course = "prompt-engineering-pilot") { assertLocal(); cli(["grant-access", "--email", email, "--course", course]); }
+/** Seeds the pilot capstone definition so the capstone pages exist. Local API only. */
+export function seedCapstone() { assertLocal(); cli(["seed-capstone"]); }
+
+/**
+ * Runs SQL against the LOCAL test database through psql (stdin, so :'var' interpolation works). Used only to put a row in a
+ * state the product reaches through staff tools (a hidden portfolio, a triaged note) or to age a focus block.
+ * Returns false when E2E_DATABASE_URL is not set, so those checks can skip themselves.
+ */
+export function sql(statement: string, vars: Record<string, string> = {}): boolean {
+  const url = process.env.E2E_DATABASE_URL;
+  if (!url) return false;
+  const host = new URL(url).hostname;
+  if (!["127.0.0.1", "localhost"].includes(host)) throw new Error(`Refusing to run SQL on ${host}`);
+  const args = [url, "-X", "-q", "-v", "ON_ERROR_STOP=1", ...Object.entries(vars).flatMap(([k, v]) => ["-v", `${k}=${v}`])];
+  execFileSync("psql", args, { input: statement, stdio: ["pipe", "ignore", "inherit"] });
+  return true;
+}

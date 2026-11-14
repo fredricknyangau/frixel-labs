@@ -28,9 +28,9 @@ export function BottomNav({ counts, onFeedback }: { counts: NavCounts; onFeedbac
   const path = usePathname();
   const [more, setMore] = useState(false);
   const kb = useKeyboardLikelyOpen();
-  const cell = (on: boolean) => `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium no-underline ${focusRing} ${on ? "text-accent" : "text-[#B5B5B5]"}`;
+  const cell = (on: boolean) => `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium no-underline ${focusRing} ${on ? "text-accent" : "text-fx-muted"}`;
   const items = NAV_ITEMS.filter((i) => (BOTTOM as readonly string[]).includes(i.id));
-  const moreActive = NAV_ITEMS.some((i) => (i.id === "journal" || i.id === "trial") && i.match(path));
+  const moreActive = NAV_ITEMS.some((i) => (i.id === "journal" || i.id === "portfolio" || i.id === "trial") && i.match(path));
   return (
     <>
       <nav aria-label="Academy" hidden={kb} data-testid="bottom-nav" className="fixed inset-x-0 bottom-0 z-40 box-border h-[var(--bottom-nav-h)] border-t border-border bg-[#050505] pb-[env(safe-area-inset-bottom)] medium:hidden">
@@ -60,18 +60,18 @@ export function BottomNav({ counts, onFeedback }: { counts: NavCounts; onFeedbac
             <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-neutral-4" />
           </div>
           <div className="flex items-center justify-between px-1.5">
-            <h2 className="m-0 font-mono text-[0.6875rem] tracking-[0.12em] text-[#8A8A8A]">MORE</h2>
-            <button type="button" autoFocus onClick={() => setMore(false)} aria-label="Close" className={`inline-flex size-11 items-center justify-center rounded-md text-[#B5B5B5] ${focusRing}`}><Icon d="M6 6l12 12M18 6L6 18" /></button>
+            <h2 className="m-0 font-mono text-[0.6875rem] tracking-[0.12em] text-fx-subtle">MORE</h2>
+            <button type="button" autoFocus onClick={() => setMore(false)} aria-label="Close" className={`inline-flex size-11 items-center justify-center rounded-md text-fx-muted ${focusRing}`}><Icon d="M6 6l12 12M18 6L6 18" /></button>
           </div>
           <ul className="flex flex-col gap-0.5">
-            {NAV_ITEMS.filter((i) => i.id === "journal" || i.id === "trial").map((it) => (
+            {NAV_ITEMS.filter((i) => i.id === "journal" || i.id === "portfolio" || i.id === "trial").map((it) => (
               <li key={it.id}>
                 <Link href={it.href} onClick={() => setMore(false)} aria-current={it.match(path) ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm text-text-primary no-underline ${focusRing}`}><Icon d={it.d} />{it.label}</Link>
               </li>
             ))}
             <li><button type="button" onClick={() => { setMore(false); onFeedback(); }} className={`flex min-h-11 w-full items-center gap-3 rounded-lg p-2.5 text-left text-sm ${focusRing}`}><Icon d={FEEDBACK_D} />Send feedback</button></li>
             <li>
-              <div className="flex min-h-11 items-center gap-3 p-2.5 text-sm text-[#8A8A8A]"><Icon d={FEEDBACK_D} /><span className="flex-1">Study partner</span><span className="rounded border border-neutral-4 px-1.5 py-px font-mono text-[0.625rem]">PLANNED</span></div>
+              <div className="flex min-h-11 items-center gap-3 p-2.5 text-sm text-fx-subtle"><Icon d={FEEDBACK_D} /><span className="flex-1">Study partner</span><span className="rounded border border-neutral-4 px-1.5 py-px font-mono text-[0.625rem]">PLANNED</span></div>
             </li>
             <li><LogoutButton label="Sign out" className={`flex min-h-11 w-full items-center gap-3 rounded-lg p-2.5 text-left text-sm ${focusRing}`}><Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />Sign out</LogoutButton></li>
           </ul>

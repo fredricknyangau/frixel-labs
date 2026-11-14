@@ -10,9 +10,44 @@ import type { Overview, PathMap, Prefs, ReviewItem, Week } from "@/features/stud
 export const metadata = { title: "Dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const card = "rounded-xl border border-border p-6";
-const mono = "font-mono text-xs text-[#8A8A8A]";
+const card = "fx-card";
+const mono = "font-mono text-xs text-fx-subtle";
 const cta = "inline-flex min-h-11 items-center rounded-md bg-accent px-[18px] py-3 font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+/** "3 of 5 sessions" with a target, "3 sessions this week" without one (ADR-0024). More than 14 sessions shows a bar, not 28 cells. */
+function WeekGoal({ done, target }: { done: number; target: number | null }) {
+  if (target === null) {
+    return (
+      <>
+        <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{done}</span><span className="text-fx-muted">{done === 1 ? "session" : "sessions"} this week</span></div>
+        <p className="text-[0.8125rem] text-fx-muted">No weekly target. Each session counts. You can set a target in your profile.</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{done}</span><span className="text-fx-muted">of {target} sessions</span></div>
+      {target <= 14 ? (
+        <div aria-hidden="true" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${target}, minmax(0, 1fr))` }}>
+          {Array.from({ length: target }, (_, k) => <div key={k} className={`h-2 rounded ${k < done ? "bg-accent" : "bg-neutral-4"}`} />)}
+        </div>
+      ) : (
+        <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-neutral-4"><div className="h-full bg-accent" style={{ width: `${Math.min(100, Math.round((done / target) * 100))}%` }} /></div>
+      )}
+      <p className="text-[0.8125rem] text-fx-muted">{done >= target ? "Goal reached. Anything more is a bonus." : target - done === 1 ? "One more and the week is done." : "Each session counts, whatever the number."}</p>
+    </>
+  );
+}
+
+/** One quiet line from the learner's own study windows. No line without windows; never a nag (ADR-0024). */
+function WindowLine({ next }: { next: NonNullable<Week["nextWindow"]> }) {
+  const day = FULL_DAYS[next.weekday]!.slice(0, 3);
+  return (
+    <p className="text-sm text-fx-muted" data-testid="next-window">
+      {next.now ? <>Now: your study window until <span className="font-mono text-text-primary">{next.end}</span>.</> : <>Next study window: <span className="font-mono text-text-primary">{day} {next.start}–{next.end}</span></>}
+    </p>
+  );
+}
+
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -46,18 +81,19 @@ export default async function LearnDashboard() {
   const upNext = course && nextLesson ? course.lessons.slice(course.lessons.indexOf(nextLesson) + 1).filter((l) => l.state !== "completed").slice(0, 3) : [];
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 focus:outline-none medium:px-5 medium:pb-16 medium:pt-8">
+    <main id="main-content" tabIndex={-1} className="fx-page gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <p className={mono}>{dateLabel}</p>
-          <h1 className="text-[2rem] font-semibold leading-tight tracking-tight">
+          <h1 className="fx-title">
             {isNew ? `Karibu, ${first}.` : `Habari, ${first}.`} <span className="font-normal italic text-accent">{isNew ? "Let’s set up your workbench." : "One session today?"}</span>
           </h1>
         </div>
+      {week?.nextWindow && <WindowLine next={week.nextWindow} />}
       </div>
 
       {week?.welcomeBack && (
-        <p className="rounded-lg border border-accent/40 bg-accent/[0.05] p-4 text-sm text-[#B5B5B5]">Welcome back. {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}One easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.</p>
+        <p className="rounded-lg border border-accent/40 bg-accent/[0.05] p-4 text-sm text-fx-muted">Welcome back. {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}One easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.</p>
       )}
 
       {d.courses.length === 0 ? (
@@ -69,20 +105,20 @@ export default async function LearnDashboard() {
             <GoalPicker initial={week?.sessionTarget ?? prefs.weeklySessionTarget} />
             <div className="flex flex-wrap items-center gap-3">
               <Link href="/learn/plan" className={cta}>Start your first {prefs.focusMinutes}-min session</Link>
-              <span className="text-[0.8125rem] text-[#8A8A8A]">You can do the setup later. Lesson 1.1 needs only a browser.</span>
+              <span className="text-[0.8125rem] text-fx-subtle">You can do the setup later. Lesson 1.1 needs only a browser.</span>
             </div>
           </section>
           <section aria-labelledby="how-h" className={`${card} flex flex-col gap-4`}>
             <h2 id="how-h" className="text-lg font-semibold">How every session works</h2>
             <ol className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
               {[["1 PLAN", "One goal, one method, one block."], ["2 FOCUS", "Timer on, notes in the margin."], ["3 CHECK", "Questions with a hint before the answer."], ["4 REFLECT", "A journal line for next time."]].map(([h, t]) => (
-                <li key={h} className="flex flex-col gap-1 rounded-lg border border-border p-3.5"><span className="font-mono text-xs text-accent">{h}</span><span className="text-[0.8125rem] text-[#B5B5B5]">{t}</span></li>
+                <li key={h} className="flex flex-col gap-1 rounded-lg border border-border p-3.5"><span className="font-mono text-xs text-accent">{h}</span><span className="text-[0.8125rem] text-fx-muted">{t}</span></li>
               ))}
             </ol>
           </section>
           <section aria-labelledby="journal-empty-h" className="flex flex-col gap-1.5 rounded-xl border border-dashed border-neutral-4 p-6">
             <h2 id="journal-empty-h" className="text-base font-semibold">Journal</h2>
-            <p className="text-sm text-[#B5B5B5]">No entries yet. You&rsquo;ll write your first one at the end of your first session, and it will open your next plan.</p>
+            <p className="text-sm text-fx-muted">No entries yet. You&rsquo;ll write your first one at the end of your first session, and it will open your next plan.</p>
           </section>
         </div>
       ) : (
@@ -92,29 +128,25 @@ export default async function LearnDashboard() {
             <section aria-labelledby="continue-h" className="order-1 medium:order-none flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-[#2F3B10] bg-[#0B0E05] p-6">
               <div className="flex flex-wrap justify-between gap-2 font-mono text-[0.6875rem] tracking-[0.08em]">
                 <span className="text-accent">PICK UP WHERE YOU LEFT OFF</span>
-                {nextModule && lessonIdx >= 0 && <span className="text-[#8A8A8A]">{nextModule.number ? `MODULE ${nextModule.number} · ` : ""}LESSON {lessonIdx + 1} OF {nextModule.total}</span>}
+                {nextModule && lessonIdx >= 0 && <span className="text-fx-subtle">{nextModule.number ? `MODULE ${nextModule.number} · ` : ""}LESSON {lessonIdx + 1} OF {nextModule.total}</span>}
               </div>
               {week?.next ? (
                 <>
                   <div className="flex flex-col gap-1.5">
                     <h2 id="continue-h" className="text-[1.375rem] font-semibold tracking-tight">{week.next.code ? `${week.next.code} ` : ""}{week.next.title}</h2>
-                    {ov?.lastFuzzyLine && <p className="hand text-[1.375rem] text-[#B5B5B5]">your last journal line: “{ov.lastFuzzyLine}”</p>}
+                    {ov?.lastFuzzyLine && <p className="hand text-[1.375rem] text-fx-muted">your last journal line: “{ov.lastFuzzyLine}”</p>}
                   </div>
                   {nextModule && <div role="progressbar" aria-label={`${nextModule.title} progress`} aria-valuenow={Math.round((nextModule.completed / nextModule.total) * 100)} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-sm bg-border"><div className="h-full bg-accent" style={{ width: `${(nextModule.completed / nextModule.total) * 100}%` }} /></div>}
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href="/learn/plan" className={cta}>Start a {prefs.focusMinutes}-min session</Link>
-                    {ov?.lastMethod && <span className="text-[0.8125rem] text-[#8A8A8A]">Last time: {ov.lastMethod.toLowerCase()}</span>}
+                    {ov?.lastMethod && <span className="text-[0.8125rem] text-fx-subtle">Last time: {ov.lastMethod.toLowerCase()}</span>}
                   </div>
                 </>
-              ) : <><h2 id="continue-h" className="text-xl font-semibold">Nothing is open right now</h2><p className="text-sm text-[#B5B5B5]">Everything available is complete, or what is left is locked behind a prerequisite. Open the roadmap to see why.</p></>}
+              ) : <><h2 id="continue-h" className="text-xl font-semibold">Nothing is open right now</h2><p className="text-sm text-fx-muted">Everything available is complete, or what is left is locked behind a prerequisite. Open the roadmap to see why.</p></>}
             </section>
             <section aria-labelledby="goal-h" className={`${card} order-3 medium:order-none flex min-w-0 flex-[1_1_240px] flex-col gap-3.5`}>
-              <h2 id="goal-h" className="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-[#8A8A8A]">THIS WEEK’S GOAL</h2>
-              <div className="flex items-baseline gap-2"><span className="font-mono text-[2.75rem] leading-none">{week?.sessionsDone ?? 0}</span><span className="text-[#B5B5B5]">of {week?.sessionTarget ?? prefs.weeklySessionTarget} sessions</span></div>
-              <div aria-hidden="true" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(week?.sessionTarget ?? prefs.weeklySessionTarget, 14)}, minmax(0, 1fr))` }}>
-                {Array.from({ length: Math.min(week?.sessionTarget ?? prefs.weeklySessionTarget, 14) }, (_, k) => <div key={k} className={`h-2 rounded ${k < (week?.sessionsDone ?? 0) ? "bg-accent" : "bg-neutral-4"}`} />)}
-              </div>
-              <p className="text-[0.8125rem] text-[#B5B5B5]">{week && week.sessionsDone >= week.sessionTarget ? "Goal reached. Anything more is a bonus." : week && week.sessionTarget - week.sessionsDone === 1 ? "One more and the week is done." : "Each session counts, whatever the number."}</p>
+              <h2 id="goal-h" className="font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-fx-subtle">THIS WEEK’S GOAL</h2>
+              <WeekGoal done={week?.sessionsDone ?? 0} target={week ? week.sessionTarget : prefs.weeklySessionTarget} />
             </section>
           </div>
 
@@ -130,7 +162,7 @@ export default async function LearnDashboard() {
                   { label: "First-try answers", value: ov.firstTry.total ? `${Math.round((ov.firstTry.right / ov.firstTry.total) * 100)}%` : "—", sub: ov.firstTry.total ? `${ov.firstTry.right} of ${ov.firstTry.total}, all time` : "no quizzes yet" },
                   { label: "Lessons done", value: String(ov.lessonsDone), sub: "on your path" },
                 ].map((s) => (
-                  <li key={s.label} className="flex flex-col gap-1.5 bg-black p-5"><span className="text-xs text-[#B5B5B5]">{s.label}</span><span className="font-mono text-[1.75rem] tracking-tight">{s.value}</span><span className="text-xs text-[#8A8A8A]">{s.sub}</span></li>
+                  <li key={s.label} className="flex flex-col gap-1.5 bg-black p-5"><span className="text-xs text-fx-muted">{s.label}</span><span className="font-mono text-[1.75rem] tracking-tight">{s.value}</span><span className="text-xs text-fx-subtle">{s.sub}</span></li>
                 ))}
               </ul>
             </section>
@@ -145,13 +177,13 @@ export default async function LearnDashboard() {
                     const future = k > ov.focus.todayIndex;
                     return (
                       <div key={k} className="flex h-full flex-col items-center justify-end gap-1.5">
-                        <span className="font-mono text-[0.6875rem] text-[#B5B5B5]">{future ? "—" : m}</span>
+                        <span className="font-mono text-[0.6875rem] text-fx-muted">{future ? "—" : m}</span>
                         <div className={`w-full max-w-9 rounded-t ${future ? "bg-transparent" : m === 0 ? "bg-neutral-4" : k === ov.focus.todayIndex ? "bg-accent" : "bg-[#7A9620]"}`} style={{ height: Math.max(2, Math.round(Math.min(m / 60, 1) * 140)) }} />
                       </div>
                     );
                   })}
                 </div>
-                <div aria-hidden="true" className="grid grid-cols-7 gap-2.5">{DAYS.map((n, k) => <span key={n} className={`text-center text-xs ${k === ov.focus.todayIndex ? "text-accent" : "text-[#8A8A8A]"}`}>{k === ov.focus.todayIndex ? "Today" : n}</span>)}</div>
+                <div aria-hidden="true" className="grid grid-cols-7 gap-2.5">{DAYS.map((n, k) => <span key={n} className={`text-center text-xs ${k === ov.focus.todayIndex ? "text-accent" : "text-fx-subtle"}`}>{k === ov.focus.todayIndex ? "Today" : n}</span>)}</div>
               </section>
             )}
             {modules.length > 0 && (
@@ -160,11 +192,11 @@ export default async function LearnDashboard() {
                 <ul className="flex flex-col gap-3.5">
                   {modules.map((m) => (
                     <li key={m.key} className="flex flex-col gap-1.5">
-                      <div className="flex justify-between gap-2 text-[0.8125rem]"><span className={m.status === "done" ? "text-[#B5B5B5]" : m.status === "current" ? "font-semibold" : "text-[#8A8A8A]"}>{m.number ? `${m.number} ` : ""}{m.title}</span><span className="font-mono text-[0.6875rem] text-[#8A8A8A]">{m.label}</span></div>
+                      <div className="flex justify-between gap-2 text-[0.8125rem]"><span className={m.status === "done" ? "text-fx-muted" : m.status === "current" ? "font-semibold" : "text-fx-subtle"}>{m.number ? `${m.number} ` : ""}{m.title}</span><span className="font-mono text-[0.6875rem] text-fx-subtle">{m.label}</span></div>
                       <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-sm bg-border"><div className={`h-full ${m.status === "done" ? "bg-[#7A9620]" : "bg-accent"}`} style={{ width: `${(m.completed / m.total) * 100}%` }} /></div>
                     </li>
                   ))}
-                  {d.capstone && <li className="flex justify-between gap-2 text-[0.8125rem]"><Link href={`/learn/capstone/${d.capstone.slug}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Capstone: {d.capstone.title}</Link><span className="font-mono text-[0.6875rem] text-[#8A8A8A]">{d.capstone.accepted}/{d.capstone.total}</span></li>}
+                  {d.capstone && <li className="flex justify-between gap-2 text-[0.8125rem]"><Link href={`/learn/capstone/${d.capstone.slug}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Capstone: {d.capstone.title}</Link><span className="font-mono text-[0.6875rem] text-fx-subtle">{d.capstone.accepted}/{d.capstone.total}</span></li>}
                 </ul>
               </section>
             )}
@@ -172,20 +204,20 @@ export default async function LearnDashboard() {
 
           <div className="order-4 medium:order-none flex flex-wrap gap-4">
             <section id="trial" aria-labelledby="trial-h" className={`${card} flex min-w-0 flex-[1_1_360px] scroll-mt-4 flex-col gap-4`}>
-              <div className="flex flex-col gap-1"><h2 id="trial-h" className="text-base font-semibold">Which method works for you?</h2><span className="text-[0.8125rem] text-[#B5B5B5]">First-try quiz answers by how you studied. Your data, not a rule.</span></div>
+              <div className="flex flex-col gap-1"><h2 id="trial-h" className="text-base font-semibold">Which method works for you?</h2><span className="text-[0.8125rem] text-fx-muted">First-try quiz answers by how you studied. Your data, not a rule.</span></div>
               {ov && ov.methods.length > 0 ? (
                 <>
                   <ul className="flex flex-col gap-3.5">
                     {ov.methods.map((m) => (
                       <li key={m.slug} className="flex flex-col gap-1.5">
-                        <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{m.name}</span><span className="font-mono text-xs text-[#B5B5B5]">{m.total ? `${m.right}/${m.total}` : "no quiz"} · {m.sessions} {m.sessions === 1 ? "session" : "sessions"}</span></div>
+                        <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{m.name}</span><span className="font-mono text-xs text-fx-muted">{m.total ? `${m.right}/${m.total}` : "no quiz"} · {m.sessions} {m.sessions === 1 ? "session" : "sessions"}</span></div>
                         <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-border"><div className="h-full" style={{ width: `${m.total ? Math.round((m.right / m.total) * 100) : 0}%`, background: m.sessions < 2 ? "repeating-linear-gradient(45deg, #C6F115 0, #C6F115 4px, #4A5C12 4px, #4A5C12 8px)" : "#C6F115" }} /></div>
                       </li>
                     ))}
                   </ul>
-                  {ov.methods.some((m) => m.sessions < 2) && <p className="border-t border-border pt-3.5 text-[0.8125rem] leading-normal text-[#B5B5B5]">Too early to call: {ov.methods.filter((m) => m.sessions < 2).map((m) => <strong key={m.slug} className="text-text-primary">{m.name.toLowerCase()} </strong>)}{ov.methods.filter((m) => m.sessions < 2).length === 1 ? "has one session" : "have under two sessions"}. Striped bars have too few sessions to compare. Two sessions per method and it starts to mean something.</p>}
+                  {ov.methods.some((m) => m.sessions < 2) && <p className="border-t border-border pt-3.5 text-[0.8125rem] leading-normal text-fx-muted">Too early to call: {ov.methods.filter((m) => m.sessions < 2).map((m) => <strong key={m.slug} className="text-text-primary">{m.name.toLowerCase()} </strong>)}{ov.methods.filter((m) => m.sessions < 2).length === 1 ? "has one session" : "have under two sessions"}. Striped bars have too few sessions to compare. Two sessions per method and it starts to mean something.</p>}
                 </>
-              ) : <p className="text-sm text-[#B5B5B5]">No method data yet. Pick a method in the plan step of a session; after two sessions each, you can compare them here.</p>}
+              ) : <p className="text-sm text-fx-muted">No method data yet. Pick a method in the plan step of a session; after two sessions each, you can compare them here.</p>}
               <Link href="/learn/method" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Method trials</Link>
             </section>
 
@@ -210,7 +242,7 @@ export default async function LearnDashboard() {
               <h2 id="next-h" className="text-base font-semibold">Up next{nextModule ? ` in module ${nextModule.number ?? ""}`.trimEnd() : ""}</h2>
               <ol className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3">
                 {upNext.map((u) => (
-                  <li key={u.id} className="flex flex-col gap-1.5 rounded-lg border border-neutral-4 p-4"><span className="font-mono text-[0.6875rem] text-[#8A8A8A]">{u.code ?? ""}</span><span className="text-[0.9375rem] font-medium">{u.title}</span><span className="text-xs text-[#8A8A8A]">about {u.estimatedMinutes} min</span></li>
+                  <li key={u.id} className="flex flex-col gap-1.5 rounded-lg border border-neutral-4 p-4"><span className="font-mono text-[0.6875rem] text-fx-subtle">{u.code ?? ""}</span><span className="text-[0.9375rem] font-medium">{u.title}</span><span className="text-xs text-fx-subtle">about {u.estimatedMinutes} min</span></li>
                 ))}
               </ol>
             </section>

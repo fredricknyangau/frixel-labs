@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../core/database/prisma.service.js';
-import { lessonCode, minutesByWeekday, weekStartUtc } from '../../domain/study.js';
+import { lessonCode, localWeekday, minutesByLocalWeekday, weekStartInZone } from '../../domain/study.js';
+import { ProfileService } from './profile.service.js';
 
 type Result = { correct?: boolean };
 const tally = (results: unknown) => {
@@ -15,11 +16,12 @@ const tally = (results: unknown) => {
  */
 @Injectable()
 export class OverviewService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly profile: ProfileService) {}
 
   async overview(userId: string) {
     const now = new Date();
-    const weekStart = weekStartUtc(now);
+    const zone = await this.profile.zoneFor(userId); // "this week" is the learner's week (ADR-0024)
+    const weekStart = weekStartInZone(now, zone);
     const [blocks, attempts, lessonsDone, journalRows, sessions, sessionsCompleted] = await Promise.all([
       this.prisma.focusBlock.findMany({ where: { userId, kind: 'focus', completedAt: { gte: weekStart } }, select: { startedAt: true, completedAt: true, pausedTotalMs: true } }),
       this.prisma.assessmentAttempt.findMany({ where: { userId }, orderBy: { createdAt: 'asc' }, take: 1000, select: { assessmentId: true, results: true, createdAt: true, assessment: { select: { lessonVersion: { select: { lessonId: true } } } } } }),
@@ -29,8 +31,8 @@ export class OverviewService {
       this.prisma.studySession.count({ where: { userId, status: 'completed' } }),
     ]);
 
-    const minutes = minutesByWeekday(blocks.map((b) => ({ startedAt: b.startedAt, completedAt: b.completedAt!, pausedTotalMs: Number(b.pausedTotalMs) })), weekStart);
-    const todayIndex = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - weekStart.getTime()) / 86_400_000);
+    const minutes = minutesByLocalWeekday(blocks.map((b) => ({ startedAt: b.startedAt, completedAt: b.completedAt!, pausedTotalMs: Number(b.pausedTotalMs) })), now, zone);
+    const todayIndex = localWeekday(now, zone);
 
     const firstByAssessment = new Map<string, (typeof attempts)[number]>();
     for (const a of attempts) if (!firstByAssessment.has(a.assessmentId)) firstByAssessment.set(a.assessmentId, a);

@@ -89,6 +89,7 @@ An ADR should therefore not duplicate an entire architecture document.
 | [0021](0021-admin-area-registry.md) | Admin console areas come from a typed, static product registry served by the API and filtered by permission; adds `pre_launch` stage and `academy.pii:reveal`. *Accepted 2026-11-11.* |
 | [0022](0022-academy-management-in-admin.md) | Academy management in the admin console: CI content publishing with recorded runs (amends 0013), new permissions (amends 0019), portfolio hide, staff export vs learner self-export (amends 0017), erasure, email paused. *Accepted 2026-11-12.* |
 | [0023](0023-outbound-messages.md) | Transactional outbox in `platform` for email (Gmail API, Resend later) and Telegram staff alerts; encrypted payloads, 90-day retention, Telegram minimisation; new `site` module for company-site leads; one shared email layout. *Accepted 2026-11-13.* |
+| [0024](0024-learner-profile-and-study-time.md) | Learner profile and study windows are learner-private (amends 0017); bounded study lengths and optional weekly target; finish-early rule; learner-zone weeks; owner account routes (name, password, sessions). *Accepted 2026-11-13.* |
 
 ---
 

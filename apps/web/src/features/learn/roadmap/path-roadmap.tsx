@@ -111,7 +111,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
           {capstone && (<div className="mt-4"><h3 className="font-medium">Capstone milestones</h3><ol className="mt-2 list-decimal space-y-1.5 pl-6 text-sm">{capstone.milestones.map((m) => <li key={m.key}>{capstone.href ? <Link className="underline underline-offset-4" href={`${capstone.href}#stage-${m.stage}`}>{m.title}</Link> : m.title}: {MILESTONE_STATUS[m.status ?? "not_started"]}{m.lessons.length ? `. Supported by: ${m.lessons.map((l) => l.title).join(", ")}` : ""}</li>)}</ol></div>)}
         </nav>
       ) : (
-        <div className={`mt-4 grid gap-8 ${capstone ? "lg:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
+        <div className={`mt-4 grid gap-8 ${capstone ? "expanded:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
           <div>
             {courses.length > 0 && (
               <section aria-label="Courses in this path" className="mb-6">
@@ -129,7 +129,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
           </div>
 
           {capstone && (
-            <section aria-label="Capstone track" className="lg:border-l lg:border-dashed lg:border-neutral-4 lg:pl-6">
+            <section aria-label="Capstone track" className="expanded:border-l expanded:border-dashed expanded:border-neutral-4 expanded:pl-6">
               <h3 className="font-mono text-xs uppercase tracking-[0.08em] text-text-secondary">Capstone track (runs in parallel)</h3>
               <p className="mt-1 text-sm text-text-secondary">{capstone.title}. {capstone.started ? "" : "Start your project to open the milestones."}</p>
               <ol className="mt-3 space-y-2">
@@ -153,7 +153,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
                   );
                 })}
               </ol>
-              <StepArrow direction="down" className="mx-auto mt-2 hidden lg:block" />
+              <StepArrow direction="down" className="mx-auto mt-2 hidden expanded:block" />
             </section>
           )}
         </div>

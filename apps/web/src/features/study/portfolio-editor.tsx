@@ -1,18 +1,23 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import Link from "next/link";
+import { PortfolioStatus } from "./portfolio-status";
 import { apiSend } from "./study-api";
 
 type Choice = { refId: string; title: string };
 type Props = {
   choices: { capstoneProjects: Choice[]; decisionRecords: Choice[]; milestoneReviews: Choice[] };
-  portfolio: null | { slug: string; headline: string; isPublic: boolean; consentedAt: string | null; revokedAt: string | null; items: { kind: string; refId: string }[] };
-  publicBase: string;
+  portfolio: null | { hidden: null | { reason: string; at: string }; slug: string; headline: string; isPublic: boolean; consentedAt: string | null; revokedAt: string | null; items: { kind: string; refId: string }[] };
+  /** The full public address, built on the server from the host configuration. Null until a slug is saved. */
+  publicUrl: string | null;
+  /** Where "start your capstone" goes. */
+  capstoneHref: string;
 };
 const GROUPS = [["capstone_project", "capstoneProjects", "Capstone projects"], ["decision_record", "decisionRecords", "Decision records"], ["milestone_review", "milestoneReviews", "Milestone review results"]] as const;
 
 /** Portfolio editor (G9): choose items, headline and address; explicit consent dialog; revoke at any time. */
-export function PortfolioEditor({ choices, portfolio, publicBase }: Props) {
+export function PortfolioEditor({ choices, portfolio, publicUrl, capstoneHref }: Props) {
   const router = useRouter();
   const [slug, setSlug] = useState(portfolio?.slug ?? ""); const [headline, setHeadline] = useState(portfolio?.headline ?? "");
   const [picked, setPicked] = useState(new Set((portfolio?.items ?? []).map((i) => `${i.kind}|${i.refId}`)));
@@ -33,10 +38,21 @@ export function PortfolioEditor({ choices, portfolio, publicBase }: Props) {
     setMsg(r.ok ? "Your portfolio is now public." : (r.message ?? "Could not publish.")); if (r.ok) router.refresh();
   }
   async function revoke() { setBusy(true); const r = await apiSend("POST", "/academy/me/portfolio/revoke"); setBusy(false); setMsg(r.ok ? "Revoked. The page now shows not found." : (r.message ?? "Could not revoke.")); if (r.ok) router.refresh(); }
+  const nothingToShare = !portfolio && GROUPS.every(([, key]) => choices[key].length === 0);
+  if (nothingToShare) {
+    return (
+      <section aria-labelledby="pf-empty-h" className="flex flex-col gap-3 rounded-xl border border-dashed border-neutral-4 p-6" data-testid="portfolio-empty">
+        <h2 id="pf-empty-h" className="text-lg font-semibold">Nothing to share yet</h2>
+        <p className="max-w-prose text-sm text-text-secondary">Your portfolio shows work you choose: capstone projects, decision records and reviewed milestones. Start your capstone and they will appear here.</p>
+        <div><Link href={capstoneHref} className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start your capstone</Link></div>
+      </section>
+    );
+  }
+  const state = portfolio?.hidden ? "hidden" : portfolio?.isPublic ? "public" : "private";
   const inp = "mt-1 block min-h-11 w-full rounded-lg border border-border bg-black px-3 text-base";
   return (
     <div className="space-y-6">
-      <p className="rounded-xl border border-border p-4 text-sm text-text-secondary">Your portfolio is <strong className="text-text-primary">{portfolio?.isPublic ? "public" : "private"}</strong>. {portfolio?.isPublic ? <>Anyone with the link can see it: <span className="break-all font-mono">{publicBase}/p/{portfolio.slug}</span></> : "Nothing is shown to anyone until you consent."}</p>
+      <PortfolioStatus state={state} publicUrl={publicUrl} hiddenReason={portfolio?.hidden?.reason} />
       <div><label htmlFor="pf-slug" className="text-sm font-medium">Address (3-40 lowercase letters, numbers, hyphens)</label><input id="pf-slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} className={inp} maxLength={40} /></div>
       <div><label htmlFor="pf-head" className="text-sm font-medium">Headline (up to 120 characters)</label><input id="pf-head" value={headline} onChange={(e) => setHeadline(e.target.value)} className={inp} maxLength={120} /><p className="mt-1 text-xs text-text-secondary">Your name and email are never shown unless you type them here.</p></div>
       {GROUPS.map(([kind, key, label]) => (

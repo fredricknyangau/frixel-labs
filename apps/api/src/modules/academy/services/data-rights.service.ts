@@ -129,7 +129,7 @@ export class DataRightsService {
     const account = await this.identity.exportAccount(userId);
     if (!account) throw AppError.notFound('Account not found');
     const record = await this.record(userId, account.profile.email);
-    const [preferences, trials, sessions, blocks, journal, reviewItems, twigs, notes, setup, reflections, decisionRecords, disclosures] = await Promise.all([
+    const [preferences, trials, sessions, blocks, journal, reviewItems, twigs, notes, setup, reflections, decisionRecords, disclosures, learnerProfile, studyWindows] = await Promise.all([
       this.prisma.learnerPreference.findMany({ where: { userId } }),
       this.prisma.methodTrial.findMany({ where: { userId } }),
       this.prisma.studySession.findMany({ where: { userId } }),
@@ -142,6 +142,8 @@ export class DataRightsService {
       this.prisma.reflectionResponse.findMany({ where: { userId } }),
       this.prisma.decisionRecord.findMany({ where: { project: { userId } }, orderBy: [{ recordKey: 'asc' }, { version: 'asc' }] }),
       this.prisma.aiUseDisclosure.findMany({ where: { project: { userId } } }),
+      this.prisma.learnerProfile.findMany({ where: { userId } }),
+      this.prisma.studyWindow.findMany({ where: { userId }, orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }] }),
     ]);
     const priv: Doc = {
       private: {
@@ -157,6 +159,9 @@ export class DataRightsService {
         reflection_responses: reflections.map((r) => snakeKeys(r)),
         decision_records: decisionRecords.map((r) => snakeKeys(r)),
         ai_use_disclosures: disclosures.map((r) => snakeKeys(r)),
+        // ADR-0024. Nested under `private` (the top-level `profile` key is the account record).
+        learner_profile: learnerProfile.map((r) => snakeKeys(r)),
+        study_windows: studyWindows.map((r) => snakeKeys(r)),
       },
     };
     const document: Doc = { exported_at: new Date().toISOString(), kind: 'learner_self_export', ...account, ...record, ...priv };
@@ -201,6 +206,8 @@ export class DataRightsService {
         deleted.lesson_notes = await tx.$executeRaw`DELETE FROM academy.lesson_notes WHERE user_id = ${userId}::uuid`;
         deleted.setup_progress = await tx.$executeRaw`DELETE FROM academy.setup_progress WHERE user_id = ${userId}::uuid`;
         deleted.reflection_responses = await tx.$executeRaw`DELETE FROM academy.reflection_responses WHERE user_id = ${userId}::uuid`;
+        deleted.learner_profiles = await tx.$executeRaw`DELETE FROM academy.learner_profiles WHERE user_id = ${userId}::uuid`;
+        deleted.study_windows = await tx.$executeRaw`DELETE FROM academy.study_windows WHERE user_id = ${userId}::uuid`;
         deleted.learner_preferences = await tx.$executeRaw`DELETE FROM academy.learner_preferences WHERE user_id = ${userId}::uuid`;
         deleted.pilot_feedback = await tx.$executeRaw`DELETE FROM academy.pilot_feedback WHERE user_id = ${userId}::uuid`;
         deleted.portfolio_items = await tx.$executeRaw`DELETE FROM academy.portfolio_items WHERE portfolio_id IN (SELECT id FROM academy.portfolios WHERE user_id = ${userId}::uuid)`;

@@ -3,6 +3,7 @@
 **Status:** Accepted (decided by Fred 2026-11-06)
 **Date:** 2026-11-06
 **Amended by:** [ADR-0022](0022-academy-management-in-admin.md) (decision records may be deleted by an admin-run erasure, inside its transaction only; "never exported" becomes: never readable or exported by staff; the owner may download it)
+**Amended by:** [ADR-0024](0024-learner-profile-and-study-time.md) (the private categories gain the learner profile and study windows)
 
 ## Context
 

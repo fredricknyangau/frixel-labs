@@ -4,8 +4,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useReadAloud } from "@/features/learn/reader/read-aloud";
 import { Modal } from "@/features/learn/shell/modal";
 import { useShell } from "@/features/learn/shell/shell-context";
-import { fmtClock as fmt, useTimer } from "@/features/learn/shell/timer-context";
+import { useTimer } from "@/features/learn/shell/timer-context";
 import { useMedium } from "@/features/learn/shell/use-media";
+import { DurationControl } from "@/features/study/duration-control";
+import { FOCUS, SESSION } from "@/features/study/lengths";
+import { TimerPanel } from "./timer-panel";
 import type { Method, Session } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
 
@@ -20,16 +23,19 @@ const pill = "min-h-11 rounded-full border-[1.5px] border-[#1C1B19] bg-transpare
 
 export type FlowProps = {
   initialStep: Step; lesson: { id: string; courseSlug: string; slug: string; title: string; code: string | null; bodyHtml: string; summaryHtml: string; hasQuiz: boolean };
-  methods: Method[]; defaultMinutes: 25 | 50; lastFuzzyLine: string | null; initialNotes: { id: string; text: string }[];
+  methods: Method[]; defaultMinutes: number; defaultBreak: number; defaultSession: number; lastFuzzyLine: string | null; initialNotes: { id: string; text: string }[];
   quizSlot: ReactNode; // the server-scored quiz (Assessment), rendered by the page
 };
 
 /** The study session (Session board): plan -> focus -> check -> reflect -> done. All timing, scoring and saving is on the server. */
-export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, lastFuzzyLine, initialNotes, quizSlot }: FlowProps) {
+export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defaultBreak, defaultSession, lastFuzzyLine, initialNotes, quizSlot }: FlowProps) {
   const [step, setStep] = useState<Step>(initialStep);
   const [goal, setGoal] = useState("");
   const [methodId, setMethodId] = useState(methods[0]?.id ?? "");
-  const [minutes, setMinutes] = useState<25 | 50>(defaultMinutes);
+  const [minutes, setMinutes] = useState(defaultMinutes);
+  const [sessionMinutes, setSessionMinutes] = useState(defaultSession);
+  const [breakMinutes, setBreakMinutes] = useState(defaultBreak);
+  const [durationsOk, setDurationsOk] = useState({ focus: true, session: true });
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [formBusy, setFormBusy] = useState(false);
@@ -40,7 +46,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
   const [journal, setJournal] = useState({ learned: "", hard: "", next: "" });
   const [recap, setRecap] = useState<Session["recap"] | null>(null);
   const [rating, setRating] = useState(0);
-  const { block, remaining, busy, announce, setAnnounce, offerBreak, setOfferBreak, start, act, clear } = useTimer();
+  const { block, busy, start, clear } = useTimer();
   const { toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
   const medium = useMedium();
   const ra = useReadAloud("session-lesson");
@@ -59,7 +65,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
 
   async function ensureSession(): Promise<string | null> {
     if (sessionId) return sessionId;
-    const r = await apiSend<{ id: string }>("POST", "/academy/me/sessions", { lessonId: lesson.id, goalText: goal.trim().slice(0, 500), plannedMinutes: 25, methodId: methodId || undefined });
+    const r = await apiSend<{ id: string }>("POST", "/academy/me/sessions", { lessonId: lesson.id, goalText: goal.trim().slice(0, 500), plannedMinutes: sessionMinutes, methodId: methodId || undefined });
     if (!r.ok) { setMsg(r.message ?? "Could not start the session. Check your connection."); return null; }
     setSessionId(r.data.id); return r.data.id;
   }
@@ -99,33 +105,32 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
   }
 
   const cur = step === "done" ? 4 : ORDER.indexOf(step);
-  const isBreak = block?.kind === "break";
   const eyebrow = { plan: "STEP 1 OF 4 · PLAN", focus: `STEP 2 OF 4 · FOCUS${method ? ` · ${method.name.toUpperCase()}` : ""}`, check: "STEP 3 OF 4 · CHECK", reflect: "STEP 4 OF 4 · REFLECT", done: "SESSION COMPLETE" }[step];
   const h1 = "hand m-0 text-[2.5rem] font-bold leading-[72px]";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
+    <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
       <header className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
-          <Link href="/learn/map" className="inline-flex min-h-11 items-center text-[#B5B5B5] no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
+          <Link href="/learn/map" className="inline-flex min-h-11 items-center text-fx-muted no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
           <span>{lesson.code ? `${lesson.code} ` : ""}{lesson.title}</span>
         </div>
         <div className="flex w-full flex-col gap-2 medium:w-auto medium:flex-row medium:items-center medium:gap-3">
           <nav aria-label="Session steps" className="w-full medium:w-auto">
-            <p aria-hidden="true" className="mb-1.5 font-mono text-[0.6875rem] tracking-[0.1em] text-[#8A8A8A] medium:hidden">STEP {Math.min(cur + 1, 4)} OF 4</p>
+            <p aria-hidden="true" className="mb-1.5 font-mono text-[0.6875rem] tracking-[0.1em] text-fx-subtle medium:hidden">STEP {Math.min(cur + 1, 4)} OF 4</p>
             <ol className="grid grid-cols-4 gap-1.5 medium:flex medium:flex-wrap">
               {ORDER.map((id, i) => {
                 const active = i === cur, done = i < cur;
                 return (
                   <li key={id} className="contents"><button type="button" aria-current={active ? "step" : undefined} disabled={step === "done"} onClick={() => { stopSpeech(); setStep(id); }}
-                    className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-[#B5B5B5]"}`}`}>
+                    className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-fx-muted"}`}`}>
                     {done ? "✓ " : ""}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></button></li>
                 );
               })}
             </ol>
           </nav>
           <button type="button" aria-expanded={toolsVisible} aria-controls="session-tools" onClick={() => setToolsVisible(!toolsVisible)}
-            className="hidden min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-[#B5B5B5] hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:inline-flex">
+            className="hidden min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-fx-muted hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:inline-flex">
             {toolsVisible ? "Hide tools" : "Show tools"}
           </button>
         </div>
@@ -139,7 +144,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
             <div className="flex flex-col">
               <h1 className={h1}>Today&rsquo;s plan</h1>
               <label className="flex flex-col text-[0.9375rem]">Goal for this session
-                <input type="text" value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder="Turn a vague instruction into one I can check." className={`hand border-0 border-b-[1.5px] border-dashed border-[#8C8676] bg-transparent p-0 text-[1.625rem] leading-9 ${ink}`} />
+                <input type="text" value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder="Turn a vague instruction into one I can check." className={`hand min-h-11 border-0 border-b-[1.5px] border-dashed border-[#8C8676] bg-transparent p-0 text-[1.625rem] leading-9 ${ink}`} />
               </label>
               <div id="method-label" className="mt-7 text-[0.9375rem]">How do you want to study it today?</div>
               <div role="group" aria-labelledby="method-label" className="my-2 mb-6 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 leading-snug">
@@ -149,12 +154,12 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
                   </button>
                 ))}
               </div>
-              <div id="block-label" className="text-[0.9375rem]">Focus block length</div>
-              <div role="group" aria-labelledby="block-label" className="mb-7 mt-2 flex gap-2.5 leading-snug">
-                {([25, 50] as const).map((n) => <button key={n} type="button" aria-pressed={minutes === n} onClick={() => setMinutes(n)} className={`min-h-11 rounded-full border-[1.5px] border-[#1C1B19] px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${minutes === n ? "bg-[#1C1B19] text-[#F3EFE4]" : "bg-transparent text-[#1C1B19]"}`}>{n} min</button>)}
+              <div className="mb-7 mt-2 flex flex-col gap-5 leading-snug">
+                <DurationControl tone="paper" label="Focus block length" value={minutes} onChange={setMinutes} range={FOCUS} onValid={(ok) => setDurationsOk((d) => ({ ...d, focus: ok }))} />
+                <DurationControl tone="paper" label="Planned session length" value={sessionMinutes} onChange={setSessionMinutes} range={SESSION} onValid={(ok) => setDurationsOk((d) => ({ ...d, session: ok }))} />
               </div>
               {lastFuzzyLine && <p className="hand text-[1.375rem]" style={{ color: "var(--ink-soft)" }}>From your last journal: “{lastFuzzyLine}”</p>}
-              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy} onClick={goFocus} className={darkBtn}>Start focus block</button></div>
+              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy || !durationsOk.focus || !durationsOk.session} onClick={goFocus} className={darkBtn}>Start focus block</button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
@@ -248,76 +253,42 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, last
 
       {medium ? (
         <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="hidden min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none medium:flex medium:[&[hidden]]:hidden">
+        <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
 
-        <section aria-labelledby="timer-h" className={`flex flex-col gap-3.5 rounded-xl border bg-[#0A0A0A] p-[22px] ${isBreak ? "border-accent" : "border-neutral-4"}`}>
-          <div className="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.1em] text-[#8A8A8A]"><h2 id="timer-h" className="m-0 text-[0.6875rem] font-medium">{isBreak ? "BREAK" : "FOCUS BLOCK"}</h2><span className={block?.state === "running" ? "text-accent" : ""}>{block?.state === "running" ? "● RUNNING" : block?.state === "paused" ? "PAUSED" : offerBreak ? "DONE" : "READY"}</span></div>
-          <div role="timer" aria-label={block ? `${isBreak ? "Break" : "Focus block"}, ${Math.floor(remaining / 60000)} minutes ${Math.ceil((remaining % 60000) / 1000)} seconds left` : "Timer not running"} className="font-mono text-[3.5rem] leading-none tracking-tight">{block ? fmt(remaining) : fmt(minutes * 60_000)}</div>
-          <div className="flex gap-2">
-            {block ? <button type="button" disabled={busy || formBusy} onClick={() => act(block.state === "paused" ? "resume" : "pause")} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">{block.state === "paused" ? "Resume" : "Pause"}</button>
-              : <button type="button" disabled={busy || formBusy} onClick={() => startBlock("focus", minutes)} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">Start</button>}
-            <button type="button" disabled={busy || !block} onClick={() => act("cancel")} className="min-h-11 rounded-md border border-neutral-4 px-4 py-3 disabled:opacity-50">Reset</button>
-          </div>
-          <div className="min-h-5 text-[0.8125rem] leading-normal text-[#E5E5E5]" data-testid="panel-announce">{announce}</div>
-          {offerBreak && (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => startBlock("break", 5)} className="min-h-11 flex-1 rounded-md border border-accent px-2.5 py-2.5 font-semibold">Start 5-min break</button>
-              <button type="button" onClick={() => { setOfferBreak(false); setAnnounce("Break skipped."); }} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-[#B5B5B5]">Skip</button>
-            </div>
-          )}
-          {step !== "plan" && msg && <p role="alert" className="text-[0.8125rem] text-[#F2A07B]">{msg}</p>}
-        </section>
-
-        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-[22px]">
-          <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-[#8A8A8A]">THIS SESSION</h2>
+        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
+          <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
               const active = i === cur, done = i < cur;
-              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-[#8A8A8A]"}`} /><span className={done ? "text-[#B5B5B5] line-through" : active ? "" : "text-[#8A8A8A]"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
+              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-fx-muted line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
             })}
           </ol>
         </section>
 
-        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-[22px]">
-          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-[#B5B5B5]">PLANNED</span></div>
-          <p className="m-0 text-[0.8125rem] leading-normal text-[#B5B5B5]">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
+        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-5 medium:p-6">
+          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-fx-muted">PLANNED</span></div>
+          <p className="m-0 text-[0.8125rem] leading-normal text-fx-muted">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
         </section>
         </aside>
       ) : (
         <Modal open={sheetOpen} onClose={() => setSheetOpen(false)} label="Session tools" variant="sheet">
           <aside id="session-tools" aria-label="Session tools" className="flex flex-col gap-4 p-4">
             <div className="flex items-center justify-between"><span aria-hidden="true" className="h-1 w-10 rounded-full bg-neutral-4" /><button type="button" autoFocus onClick={() => setSheetOpen(false)} className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-4 text-sm font-medium">Close</button></div>
+        <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
 
-        <section aria-labelledby="timer-h" className={`flex flex-col gap-3.5 rounded-xl border bg-[#0A0A0A] p-[22px] ${isBreak ? "border-accent" : "border-neutral-4"}`}>
-          <div className="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.1em] text-[#8A8A8A]"><h2 id="timer-h" className="m-0 text-[0.6875rem] font-medium">{isBreak ? "BREAK" : "FOCUS BLOCK"}</h2><span className={block?.state === "running" ? "text-accent" : ""}>{block?.state === "running" ? "● RUNNING" : block?.state === "paused" ? "PAUSED" : offerBreak ? "DONE" : "READY"}</span></div>
-          <div role="timer" aria-label={block ? `${isBreak ? "Break" : "Focus block"}, ${Math.floor(remaining / 60000)} minutes ${Math.ceil((remaining % 60000) / 1000)} seconds left` : "Timer not running"} className="font-mono text-[3.5rem] leading-none tracking-tight">{block ? fmt(remaining) : fmt(minutes * 60_000)}</div>
-          <div className="flex gap-2">
-            {block ? <button type="button" disabled={busy || formBusy} onClick={() => act(block.state === "paused" ? "resume" : "pause")} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">{block.state === "paused" ? "Resume" : "Pause"}</button>
-              : <button type="button" disabled={busy || formBusy} onClick={() => startBlock("focus", minutes)} className="min-h-11 flex-1 rounded-md bg-accent px-3 py-3 font-semibold text-canvas">Start</button>}
-            <button type="button" disabled={busy || !block} onClick={() => act("cancel")} className="min-h-11 rounded-md border border-neutral-4 px-4 py-3 disabled:opacity-50">Reset</button>
-          </div>
-          <div className="min-h-5 text-[0.8125rem] leading-normal text-[#E5E5E5]" data-testid="panel-announce">{announce}</div>
-          {offerBreak && (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => startBlock("break", 5)} className="min-h-11 flex-1 rounded-md border border-accent px-2.5 py-2.5 font-semibold">Start 5-min break</button>
-              <button type="button" onClick={() => { setOfferBreak(false); setAnnounce("Break skipped."); }} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-[#B5B5B5]">Skip</button>
-            </div>
-          )}
-          {step !== "plan" && msg && <p role="alert" className="text-[0.8125rem] text-[#F2A07B]">{msg}</p>}
-        </section>
-
-        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-[22px]">
-          <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-[#8A8A8A]">THIS SESSION</h2>
+        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
+          <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
               const active = i === cur, done = i < cur;
-              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-[#8A8A8A]"}`} /><span className={done ? "text-[#B5B5B5] line-through" : active ? "" : "text-[#8A8A8A]"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
+              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-fx-muted line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
             })}
           </ol>
         </section>
 
-        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-[22px]">
-          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-[#B5B5B5]">PLANNED</span></div>
-          <p className="m-0 text-[0.8125rem] leading-normal text-[#B5B5B5]">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
+        <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-5 medium:p-6">
+          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-fx-muted">PLANNED</span></div>
+          <p className="m-0 text-[0.8125rem] leading-normal text-fx-muted">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
         </section>
           </aside>
         </Modal>

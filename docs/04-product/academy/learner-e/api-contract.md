@@ -9,6 +9,19 @@ Conventions are the ones already in place for the learner API:
 
 A needed change goes into this file in the same commit, with a RUNLOG entry.
 
+## Amendments made while building (2026-11-14)
+
+Each is recorded in `RUNLOG.md` (E1).
+
+1. **Validation errors are 400, not 422.** Every existing endpoint answers a failed validation with `400` and `error.code = "validation_error"`; `error.details` is `[{ "field": "minutes", "problems": ["must be between 5 and 120"] }]`. The new routes use the same shape (`AppError.validationFields`). Wherever this contract says "422 with a field map", read "400 `validation_error` with that `details` list". The web already parses it.
+2. **No foreign key on the new tables.** `learner_preferences` (the pattern this contract names) has no FK to `identity.users`, and no Academy table does (ADR-0011 module boundary). `learner_profiles.user_id` and `study_windows.user_id` are soft references like every other learner table. Users are never hard-deleted (erasure anonymises), so no orphan can arise.
+3. **Self-export keys.** The top-level `profile` key already holds the account record, so the new sections are `private.learner_profile` and `private.study_windows`. They count in the single `private_rows` total of the audit row.
+4. **Feedback list envelope** is `{ "items": [...], "nextCursor": "..." | null }` (the keyset convention of the admin lists), not a bare array.
+5. **`GET /academy/me/week`** gains `timeZone` and `nextWindow` (`{ weekday, start, end, now } | null`, computed by the pure `nextStudyWindow`) so the dashboard line needs no second call and no client-side zone maths. `sessionTarget` is `null` for "No target".
+6. **`PATCH /academy/me/preferences`** is added next to the existing `PUT` (same handler), because this contract names PATCH.
+7. **Study-session step columns** (`plan_done_at` ... `reflect_done_at`, section 7) are not in the E1 migration: contract section 2 lists the approved schema changes exactly and they are not among them. They go in the PR 2 migration (E7), which the build prompt allows.
+8. **Password and session audit.** Identity already audits security events, so `identity.password.changed` and `identity.sessions.revoked` are recorded (counts only, never a password).
+
 ## 1. ADR-0024: Learner profile and study-time choice
 
 `docs/02-adr/0024-learner-profile-and-study-time.md`, status *Accepted (Fred, 2026-11-13)*. It records the following:
@@ -277,3 +290,76 @@ Before fixing anything, screenshot every learner page signed in with a seeded le
 - Fix in learner components or learner-scoped classes.
 - A shared component used by `(site)` may only change in ways that leave `(site)` pages pixel-identical. Prove it with before and after screenshots of the homepage at 390 and 1440.
 - `globals.css` may gain learner-scoped rules. Existing token values and meanings don't change.
+
+
+## 7. Fred's observations: E6–E8 (second PR)
+
+### E6: onboarding that earns each question
+
+- Today `/learn/welcome` asks four things: experience level, "Is handwriting hard for you to read?", focus length and weekly sessions. Only experience level changes what the learner sees (it routes new-to-tech learners to Start here).
+- Keep **two** questions: "How much have you built with code?" (routes to Start here or the dashboard) and "What do you want to be able to do?" (one of three goals plus "Not sure yet"; stored on the learner profile as `learning_goal`, shown on the dashboard).
+- Under each question, one line says why it is asked, for example "So we can start you at the right place."
+- Remove the handwriting question. Reading style (plain text vs the notebook look), focus length and weekly target default sensibly (notebook look, 25 min, no target) and live in Profile → Study preferences. A one-time tip on the dashboard points there.
+- Existing learners keep their saved answers.
+
+### E7: a guided session flow
+
+**Steps in order (Plan → Focus → Check → Reflect → Done)**
+- The stepper shows every step, but only completed steps and the current step are clickable. Future steps are shown as locked, with "Finish <current step> first" as their accessible description. Today any step can be clicked (`session-flow.tsx` stepper `onClick={() => setStep(id)}`).
+- **Plan** is complete when the session has a goal (lesson or own goal text).
+- **Focus** is complete when at least one focus block is completed or finished early (E1 finish rule).
+- **Check** is complete when the learner has submitted the lesson check (pass not required; a wrong answer shows the explanation and offers a retry). A session with no lesson check marks Check complete with "No check for this session".
+- **Reflect** is complete when the journal line is saved.
+- The server records step completion on the study session (add `plan_done_at`, `focus_done_at`, `check_done_at`, `reflect_done_at` to `academy.study_sessions` in the E1 migration, additive, nullable) and refuses `complete` (409) until the earlier steps are done. Reloading the page restores the right step.
+
+**"Check yourself" restyled**
+- Use the same card, heading scale, spacing, button styles and tokens as Plan and Reflect. No hard-coded colours (today the step uses values like `#1C1B19` and `#F3EFE4`); use the paper-theme tokens so cream and graph themes both work.
+- Question, options, feedback and the retry button follow the lesson-reader assessment component, so a check looks the same in a lesson and in a session.
+
+**Learners start their own sessions**
+- Dashboard and Today get **Start my own session**: optional lesson, free goal text, length from presets or custom (E1 ranges), optional method. It goes straight to Plan with those filled in.
+- The dashboard's next-study-window line (E2) gets a **Start now** button.
+
+**Lessons unlock in path order**
+- Within a path, lesson n+1 is locked until lesson n is complete (and its quiz passed, if it has one). Locked lessons show in the roadmap and course pages with a lock, "Complete <previous lesson> first", and a link to it.
+- Enforced by the API: opening a locked lesson's content returns 403 `lesson_locked` with the lesson to finish first, and progress events for a locked lesson are refused. Staff views are unaffected.
+- Courses outside a path keep today's free order.
+- A learner who already has progress past a lock keeps access to what they reached (no learner loses work).
+
+### E8: the learner journey, regrouped, and fast on phones
+
+**Journey (document it in `docs/04-product/academy/learner-e/journey.md`, with a diagram)**
+1. Request access → approval email → create account (invite) → sign in.
+2. First visit: two-question welcome → Start here (new to tech) or the dashboard.
+3. Every visit: the dashboard shows one primary action ("Continue: <lesson>" or "Start my own session") and the next study window.
+4. A session: Plan → Focus → Check → Reflect → Done.
+5. Between sessions: Review (spaced repetition), Path (roadmap and courses), Journal.
+6. Later: Capstone → Portfolio → share.
+
+**Navigation grouped into four areas**
+
+| Group | Contains | Mobile bottom nav |
+|---|---|---|
+| **Today** | Dashboard, Today's session, Start my own session | Today |
+| **Path** | Roadmap, courses, lessons, guides, capstone | Path |
+| **Review** | Spaced review, (later) placement | Review |
+| **Me** | Journal, Portfolio, Method trial, Profile, Your feedback, Sign out | Me |
+
+- The desktop sidebar shows the same four groups with headings. Method trial moves under Me (it is an experiment about the learner's own study habits). Remove the separate "More" sheet idea from E3: Me is the sheet.
+- Current-page highlighting follows the group (a lesson highlights Path).
+
+**Fast navigation on phones** (cause found in the code: no `loading.tsx` exists under the learner routes, so each tap waits for a full server render, and Next.js can't prefetch a dynamic page without a loading boundary; the learner layout also makes three API calls one after another on every navigation)
+- Add `loading.tsx` with skeletons matching each page's layout for every learner route group, so a tap shows the new screen immediately and links prefetch.
+- Give the tapped nav item an immediate pressed state (Next's link status hook or equivalent) so the tap feels answered.
+- In the learner layout, fetch `/auth/me`, preferences and week **in parallel**, or add one `GET /api/v1/academy/me/shell` that returns all three; pages reuse it instead of repeating calls.
+- Check where the web functions run against the API and database regions (Neon is in eu-central-1). If Vercel runs functions far from Render and Neon, set the Vercel function region to match (`vercel.json` `regions`), and say what you changed.
+- Measure before and after on a throttled mobile profile in CI (Playwright with CPU and network throttling): time from tap to new heading visible, for each bottom-nav item. Target under 300 ms to show the skeleton and under 2 s to full content on a warm server. Report the numbers in the PR.
+- Render's free plan sleeps after inactivity; the first request after sleep is slow and no code change fixes it. Show a friendly "Waking up the server…" message if the shell call takes over 3 s.
+
+### Tests (CI only)
+- Onboarding: two questions, each with its reason; old answers kept.
+- Session flow: future steps locked; `complete` refused before Check and Reflect; reload restores the step; finish-early counts as Focus done.
+- Check yourself: screenshot comparison against Plan and Reflect for shared styles in both paper themes; axe.
+- Own session: create with custom goal and 37 minutes; it appears as the current session.
+- Lesson order: opening lesson 2 before lesson 1 shows the lock and the API answers 403 `lesson_locked`; a learner with existing progress past the lock keeps access.
+- Navigation: the four groups on desktop and mobile; tap-to-skeleton and tap-to-content timings recorded.

@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../core/database/prisma.service.js';
 import { LearnerRepository } from '../../repositories/learner.repository.js';
-import { lessonCode, needsReentry, weekStartUtc } from '../../domain/study.js';
+import { lessonCode, needsReentry, nextStudyWindow, weekStartInZone } from '../../domain/study.js';
 import { LearnerContextService } from '../learner-context.service.js';
 import { PreferencesService } from './preferences.service.js';
+import { ProfileService } from './profile.service.js';
 
 @Injectable()
 export class SetupService {
@@ -23,13 +24,14 @@ export class SetupService {
 /** "This week" + welcome-back (G5). No streaks, no shaming copy. */
 @Injectable()
 export class WeekService {
-  constructor(private readonly prisma: PrismaService, private readonly repo: LearnerRepository, private readonly context: LearnerContextService, private readonly prefs: PreferencesService) {}
+  constructor(private readonly prisma: PrismaService, private readonly repo: LearnerRepository, private readonly context: LearnerContextService, private readonly prefs: PreferencesService, private readonly profile: ProfileService) {}
 
   async week(userId: string) {
     const now = new Date();
-    const prefs = await this.prefs.get(userId);
+    const [prefs, zone, windowRows] = await Promise.all([this.prefs.get(userId), this.profile.zoneFor(userId), this.profile.windowRows(userId)]);
+    const weekStart = weekStartInZone(now, zone); // the learner's week, not UTC (ADR-0024)
     const [done, dueReview, lastSession, lastProgress, lastAttempt] = await Promise.all([
-      this.prisma.studySession.count({ where: { userId, status: 'completed', endedAt: { gte: weekStartUtc(now) } } }),
+      this.prisma.studySession.count({ where: { userId, status: 'completed', endedAt: { gte: weekStart } } }),
       this.prisma.reviewItem.count({ where: { userId, dueAt: { lte: now } } }),
       this.prisma.studySession.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
       this.prisma.lessonProgress.findFirst({ where: { userId, lastViewedAt: { not: null } }, orderBy: { lastViewedAt: 'desc' }, select: { lastViewedAt: true, lesson: { select: { slug: true, title: true, course: { select: { slug: true } } } } } }),
@@ -49,8 +51,8 @@ export class WeekService {
       }
     }
     return {
-      weekStart: weekStartUtc(now).toISOString(),
-      sessionsDone: done, sessionTarget: prefs.weeklySessionTarget, reviewDue: dueReview, next,
+      weekStart: weekStart.toISOString(), timeZone: zone, nextWindow: nextStudyWindow(now, zone, windowRows),
+      sessionsDone: done, sessionTarget: prefs.weeklySessionTarget, reviewDue: dueReview, next, // sessionTarget is null for "No target": show the count only
       welcomeBack: needsReentry(last, now)
         ? {
             lastLesson: lastProgress ? { courseSlug: lastProgress.lesson.course.slug, lessonSlug: lastProgress.lesson.slug, title: lastProgress.lesson.title } : null,

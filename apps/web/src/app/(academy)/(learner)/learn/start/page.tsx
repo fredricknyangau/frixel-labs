@@ -14,7 +14,7 @@ export default async function Start() {
   const guide = g.ok ? g.data : null; // not enrolled in a course that links it => 404: show an honest message
   const steps = (guide?.toc ?? []).filter((t) => /^step \d+/i.test(t.text));
   return (
-    <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-6xl flex-1 py-8 focus:outline-none md:py-10">
+    <main id="main-content" tabIndex={-1} className="fx-page">
       {guide && steps.length > 0 ? (
         <>
           <StartHere guideSlug={GUIDE} steps={steps} done={progress.done} verifiedOn={guide.platforms.filter((p) => p.verified).map((p) => p.label)} />

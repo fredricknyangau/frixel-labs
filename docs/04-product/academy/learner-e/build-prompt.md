@@ -1,6 +1,6 @@
 # Build prompt: Academy slice E (learner side)
 
-One Claude Code session, auto mode, in the main `frixel-labs` checkout. One branch, `feat/academy-learner-e`, and one PR against `main`. It builds parts E1 → E5 in order. Fred's jobs are to:
+One Claude Code session, auto mode, in the main `frixel-labs` checkout. Two stacked PRs: `feat/academy-learner-e` (E1–E5, against `main`) and `feat/academy-learner-journey` (E6–E8, against the first). It builds the parts in order. Fred's jobs are to:
 
 - review and merge the PR;
 - apply its migration to production;
@@ -35,7 +35,7 @@ Continue Academy slice E. Read docs/04-product/academy/learner-e/RUNLOG.md and g
    - `docs/02-adr/**`;
    - `docs/04-product/academy/learner-e/**`.
 
-   It must never touch `apps/admin/**`, `app/(site)/**`, `content/**` or `.github/**`.
+   It must never touch `apps/admin/**`, `app/(site)/**` or `content/**`. In `.github/` it may only extend `workflows/ci.yml` with a learner-app Playwright job that also uploads the E4 screenshots as an artifact.
 3. **ADR-0017 still holds.** The new data is learner-private. No staff route reads it.
 4. **Approved schema changes are exactly the contract's §2**: two new tables, three widened CHECKs and one `DROP NOT NULL`. Any other change to an existing column, constraint or index means STOP.
 5. **Approved auth changes are exactly the new routes in §3 "Account"**. Session lifetime, cookie attributes, rotation, CSRF, CORS and step-up don't change.
@@ -53,7 +53,8 @@ You are the engineer building "Academy slice E: learner profile, study-time choi
 consistency" in the frixel-labs monorepo (~/Dev/Projects/Personal/frixel-labs). Stack: NestJS + Prisma +
 PostgreSQL in apps/api; Next.js 16 App Router + React 19 + Tailwind v4 in apps/web (the learner app lives in
 app/(academy)/(learner) and features/learn, features/study). You work ALONE, in AUTO MODE, on ONE branch,
-feat/academy-learner-e, and open ONE pull request against main at the end. Build parts E1 -> E5 in order
+feat/academy-learner-e, and open a pull request against main for E1-E5, then a second PR for E6-E8 as
+described below. Build the parts in order
 without waiting for approval between them. Stop only for the STOP conditions. Fred has approved the plan,
 the decisions in README.md, the schema changes in api-contract.md §2, the new auth routes in §3, the push of
 this branch and this one PR. That approval covers what AGENTS.md §10 and CLAUDE.md ask you to confirm.
@@ -145,6 +146,17 @@ E5 · FEEDBACK STATUS (apps/web)
 - The "Your feedback" list in Portfolio and data, with status pills and dates and an empty state. RUNLOG
   "E5 · done".
 
+E6-E8 · JOURNEY, GUIDED SESSIONS, FAST NAV (second PR)
+- After PR 1 (E1-E5) is open: git switch -c feat/academy-learner-journey from feat/academy-learner-e.
+- Contract section 7, in order: E8 speed fixes first (loading.tsx, parallel or single shell call, region
+  check, measurements), then E6 onboarding, E7 session flow (stepper locks, server step completion, Check
+  yourself restyle, Start my own session, lesson unlocking enforced by the API), then the E8 navigation
+  regrouping and journey.md.
+- The study_sessions step columns are part of the E1 migration (additive); if PR 1's migration is already
+  committed, add a second additive migration instead.
+- Open PR 2 with --base feat/academy-learner-e. Its body lists Fred's eight observations and, for each, what
+  changed and how to see it.
+
 CHECKS (only scripts that exist; check the manifests)
 - TESTS RUN ON GITHUB CI ONLY (Fred's rule): locally run only typecheck and lint, and the local database only for
   prisma migrate dev --create-only. No local unit, e2e, Playwright or builds, including the screenshots in E4:
@@ -191,7 +203,7 @@ STOP (write a RUNLOG "question" entry, commit it, stop) ONLY IF
 - anything would need production access or a destructive command.
 
 FINAL REPORT
-PR link, endpoints, the migration, screens, E4 counts, checks with real results, what you could not verify,
+Both PR links, endpoints, the migration, screens, E4 counts, checks with real results, what you could not verify,
 risks, and what Fred must do after merging.
 ```
 

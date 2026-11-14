@@ -11,7 +11,7 @@ import { TimerChip } from "./timer-chip";
 const TITLES: [string, string][] = [
   ["/learn/study", "Today’s session"], ["/learn/plan", "Plan a session"], ["/learn/review", "Review"], ["/learn/map", "Roadmap"],
   ["/learn/journal", "Journal"], ["/learn/method", "Method trial"], ["/learn/welcome", "Welcome"], ["/learn/start", "Start here"],
-  ["/learn/portfolio", "Portfolio"], ["/learn/guides", "Guide"], ["/learn/capstone", "Capstone"], ["/learn/courses", "Lesson"],
+  ["/learn/portfolio", "Portfolio"], ["/learn/profile", "Profile"], ["/learn/guides", "Guide"], ["/learn/capstone", "Capstone"], ["/learn/courses", "Lesson"],
 ];
 export const titleFor = (path: string) => (path === "/learn" ? "Dashboard" : TITLES.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? "Academy");
 
@@ -35,6 +35,7 @@ function AvatarMenu({ name }: { name: string }) {
       </button>
       <div id={id} hidden={!open} className="absolute right-0 top-full z-50 mt-1 w-56 rounded-lg border border-border bg-surface-1 p-2 shadow-lg">
         <p className="truncate px-3 py-2 text-[0.8125rem] font-medium">{name}</p>
+        <Link href="/learn/profile" onClick={() => setOpen(false)} className={`flex min-h-11 w-full items-center rounded px-3 text-sm hover:bg-surface-2 ${focusRing}`}>Profile</Link>
         <LogoutButton label="Sign out" className={`flex min-h-11 w-full items-center rounded px-3 text-sm hover:bg-surface-2 ${focusRing}`}>Sign out</LogoutButton>
       </div>
     </div>
@@ -51,7 +52,7 @@ export function AppBar({ name, onToggleSidebar, sidebarExpanded, isExpandedViewp
     <header data-learner-header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-[#050505] pt-[env(safe-area-inset-top)]">
       <div className="flex h-[var(--app-bar-h)] items-center gap-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] medium:gap-2 medium:px-3">
         <button type="button" onClick={onToggleSidebar} aria-label={label} aria-expanded={sidebarExpanded} aria-controls={isExpandedViewport ? "fx-sidebar" : "fx-drawer"}
-          className={`hidden size-11 flex-none items-center justify-center rounded-md text-[#B5B5B5] hover:text-text-primary medium:inline-flex ${focusRing}`}>
+          className={`hidden size-11 flex-none items-center justify-center rounded-md text-fx-muted hover:text-text-primary medium:inline-flex ${focusRing}`}>
           <Icon d="M4 7h16M4 12h16M4 17h16" />
         </button>
         <Link href="/learn" aria-label="Frixel Academy home" className={`-mx-1 inline-flex min-h-11 flex-none items-center gap-2 px-2 ${focusRing}`}>

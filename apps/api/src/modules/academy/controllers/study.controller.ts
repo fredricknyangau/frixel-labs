@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
 import { PageQueryDto } from '../dto/page-query.dto.js';
-import { ClarityDto, DeleteQueryDto, FeedbackDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, ReviewResultDto, ReviewRetryDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto } from '../dto/study.dto.js';
+import { ClarityDto, DeleteQueryDto, FeedbackDto, FeedbackListQueryDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, PutStudyWindowsDto, ReviewResultDto, ReviewRetryDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto, UpdateProfileDto } from '../dto/study.dto.js';
 import { FeedbackService } from '../services/study/feedback.service.js';
 import { NotesService } from '../services/study/notes.service.js';
 import { JournalService } from '../services/study/journal.service.js';
@@ -10,6 +10,7 @@ import { MapService } from '../services/study/map.service.js';
 import { MethodService } from '../services/study/method.service.js';
 import { PreferencesService } from '../services/study/preferences.service.js';
 import { ReviewService } from '../services/study/review.service.js';
+import { ProfileService } from '../services/study/profile.service.js';
 import { SessionService } from '../services/study/session.service.js';
 import { SetupService, WeekService } from '../services/study/setup-week.service.js';
 
@@ -23,13 +24,19 @@ export class StudyController {
     private readonly prefs: PreferencesService, private readonly sessions: SessionService, private readonly methods: MethodService,
     private readonly journal: JournalService, private readonly review: ReviewService, private readonly map: MapService,
     private readonly setup: SetupService, private readonly week: WeekService,
-    private readonly notes: NotesService, private readonly pilot: FeedbackService, private readonly overviewSvc: OverviewService,
+    private readonly notes: NotesService, private readonly pilot: FeedbackService, private readonly overviewSvc: OverviewService, private readonly profile: ProfileService,
   ) {}
 
   // preferences + onboarding
   @Get('me/preferences') getPrefs(@CurrentUser() u: AuthenticatedUser) { return this.prefs.get(u.userId); }
+  @Patch('me/preferences') patchPrefs(@CurrentUser() u: AuthenticatedUser, @Body() b: UpdatePreferencesDto) { return this.prefs.update(u.userId, b); }
   @Put('me/preferences') putPrefs(@CurrentUser() u: AuthenticatedUser, @Body() b: UpdatePreferencesDto) { return this.prefs.update(u.userId, b); }
   @Post('me/onboarding') @HttpCode(200) onboard(@CurrentUser() u: AuthenticatedUser, @Body() b: OnboardingDto) { return this.prefs.onboard(u.userId, b); }
+
+  // profile + study windows (ADR-0024; private to the learner)
+  @Get('me/profile') getProfile(@CurrentUser() u: AuthenticatedUser) { return this.profile.get(u.userId); }
+  @Patch('me/profile') patchProfile(@CurrentUser() u: AuthenticatedUser, @Body() b: UpdateProfileDto) { return this.profile.patch(u.userId, b); }
+  @Put('me/study-windows') putWindows(@CurrentUser() u: AuthenticatedUser, @Body() b: PutStudyWindowsDto) { return this.profile.putWindows(u.userId, b.windows); }
 
   // sessions
   @Post('me/sessions') plan(@CurrentUser() u: AuthenticatedUser, @Body() b: PlanSessionDto) { return this.sessions.plan(u.userId, b); }
@@ -48,6 +55,7 @@ export class StudyController {
   @Post('me/blocks/:id/pause') @HttpCode(200) pause(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.pause(u.userId, id); }
   @Post('me/blocks/:id/resume') @HttpCode(200) resume(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.resume(u.userId, id); }
   @Post('me/blocks/:id/complete') @HttpCode(200) completeBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.completeBlock(u.userId, id); }
+  @Post('me/blocks/:id/finish') @HttpCode(200) finishBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.finish(u.userId, id); }
   @Post('me/blocks/:id/cancel') @HttpCode(200) cancelBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.cancel(u.userId, id); }
 
   // methods + trials
@@ -84,6 +92,9 @@ export class StudyController {
 
   // pilot feedback (write-only; rate-limited; the text is never logged)
   @Post('me/feedback') @HttpCode(201) sendFeedback(@CurrentUser() u: AuthenticatedUser, @Body() b: FeedbackDto) { return this.pilot.submit(u.userId, b); }
+
+  /** The learner's own feedback with its status (ADR-0024). Never the staff note. */
+  @Get('me/feedback') myFeedback(@CurrentUser() u: AuthenticatedUser, @Query() q: FeedbackListQueryDto) { return this.pilot.list(u.userId, q.cursor); }
 
   // setup + week
   @Get('me/setup-progress') getSetup(@CurrentUser() u: AuthenticatedUser) { return this.setup.get(u.userId); }

@@ -11,6 +11,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "review", label: "Review", href: "/learn/review", d: "M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4", match: eq("/learn/review") },
   { id: "roadmap", label: "Roadmap", href: "/learn/map", d: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 4l5.8 5.8M20 4l-5.8 5.8M4 20l5.8-5.8M20 20l-5.8-5.8", match: eq("/learn/map") },
   { id: "journal", label: "Journal", href: "/learn/journal", d: "M5 3h11l3 3v15H5zM9 8h6M9 12h6M9 16h3", match: eq("/learn/journal") },
+  { id: "portfolio", label: "Portfolio", href: "/learn/portfolio", d: "M4 8h16v11H4zM9 8V5h6v3M4 13h16", match: eq("/learn/portfolio") },
   { id: "trial", label: "Method trial", href: "/learn/method", d: "M9 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L15 9V3M8 3h8M7 15h10", match: eq("/learn/method") },
 ];
 
@@ -20,7 +21,7 @@ export const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
 export const FEEDBACK_D = "M4 5h16v11H9l-5 4z";
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const itemClass = (on: boolean) => `fx-item flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-[#B5B5B5] hover:text-text-primary"}`;
+const itemClass = (on: boolean) => `fx-item flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-fx-muted hover:text-text-primary"}`;
 
 /**
  * The learner nav list, used by the sidebar (full or rail by CSS) and by the medium drawer (always full).

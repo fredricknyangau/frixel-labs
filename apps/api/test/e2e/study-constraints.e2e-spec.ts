@@ -96,7 +96,7 @@ describe('academy v2 constraints', () => {
       const u = user();
       await t.prisma.learnerPreference.create({ data: { userId: u } });
       await expect(t.prisma.learnerPreference.create({ data: { userId: u } })).rejects.toThrow();
-      for (const bad of [{ focusMinutes: 30 }, { breakMinutes: 7 }, { weeklySessionTarget: 0 }, { weeklySessionTarget: 15 }, { paperTheme: 'neon' }, { experienceLevel: 'guru' }]) {
+      for (const bad of [{ focusMinutes: 4 }, { focusMinutes: 121 }, { breakMinutes: 0 }, { breakMinutes: 31 }, { weeklySessionTarget: 0 }, { weeklySessionTarget: 29 }, { paperTheme: 'neon' }, { experienceLevel: 'guru' }]) {
         await expect(t.prisma.learnerPreference.create({ data: { userId: user(), ...bad } })).rejects.toThrow();
       }
     });

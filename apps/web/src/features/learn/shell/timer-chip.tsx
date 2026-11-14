@@ -17,7 +17,7 @@ export function TimerChip() {
   const isBreak = block.kind === "break", paused = block.state === "paused";
   const state = paused ? "paused" : isBreak ? "break" : "running";
   const name = `${isBreak ? "Break" : "Focus"} timer ${fmtClock(remaining)}, ${paused ? "paused" : "running"}`;
-  const dot = paused ? "bg-[#8A8A8A]" : isBreak ? "bg-info" : "bg-accent";
+  const dot = paused ? "bg-fx-subtle" : isBreak ? "bg-info" : "bg-accent";
   const body = "inline-flex h-11 min-w-11 items-center gap-2 rounded-l-full pl-3 pr-2 font-mono text-sm tabular-nums text-text-primary no-underline";
 
   function openPanel() {
