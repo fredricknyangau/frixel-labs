@@ -86,6 +86,14 @@ test.describe("admin shell", () => {
     // 2. Secret shown; prove a code (previous step: the next sign-in will use the current one).
     const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
     expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    // The QR code is drawn in the browser (data URL), is at least 200px, and its alt text does not leak the secret.
+    const qr = page.getByRole("img", { name: /QR code for adding Frixel Admin/ });
+    await expect(qr).toBeVisible();
+    expect(await qr.getAttribute("src")).toMatch(/^data:image\//);
+    expect(await qr.getAttribute("alt")).not.toContain(secret);
+    const box = (await qr.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(200);
+    expect(box.height).toBeGreaterThanOrEqual(200);
     await expectNoAxeViolations(page);
     await fillCode(page.getByLabel("6-digit code"), totp(secret, -1));
     await page.getByRole("button", { name: "Verify and turn on" }).click();
