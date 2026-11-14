@@ -57,7 +57,7 @@ test.describe("Academy slice C", () => {
     await page.goto("/academy/capstones");
     await expect(page.getByRole("heading", { name: "Capstones", level: 1 })).toBeVisible();
     await expect(page.getByRole("table", { name: /Learners per stage/ }).filter({ hasText: "Discovery" }).first()).toBeVisible();
-    await page.locator('a[href="/academy/capstones/prompt-engineering-capstone"]').click();
+    await page.locator('a[href="/academy/capstones/build-with-ai-capstone"]').click();
     await expect(page.getByRole("table", { name: "Capstone projects" })).toContainText(/E2E community project/);
     await expect(page.getByRole("link", { name: /Submissions: projects and defences/ })).toBeVisible();
   });
@@ -102,7 +102,7 @@ test.describe("Academy slice C", () => {
         await page.screenshot({ path: `${SHOTS}/c-${name}-${size.name}.png`, fullPage: true });
       }
       await page.goto("/academy/capstones");
-      await page.locator('a[href="/academy/capstones/prompt-engineering-capstone"]').click();
+      await page.locator('a[href="/academy/capstones/build-with-ai-capstone"]').click();
       await expectNoAxeViolations(page);
       await page.screenshot({ path: `${SHOTS}/c-capstone-projects-${size.name}.png`, fullPage: true });
     });

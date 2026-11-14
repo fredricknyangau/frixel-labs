@@ -10,7 +10,7 @@ test.describe("academy onboarding", () => {
     await signInAsNewAdmin(page);
     const tag = unique();
     const name = `Applicant ${tag}`;
-    await submitAccessRequest(`applicant-${tag}@example.com`, "prompt-engineering-pilot", name);
+    await submitAccessRequest(`applicant-${tag}@example.com`, "build-with-ai-ship-it-properly", name);
 
     await page.goto("/");
     await expect(page.getByRole("link", { name: /access requests/i }).first()).toBeVisible();
@@ -28,7 +28,7 @@ test.describe("academy onboarding", () => {
     await expect(drawer.getByRole("heading", { name })).toBeVisible();
     await expect(page).toHaveURL(/review=/);
     await expectNoAxeViolations(page);
-    await expect(drawer.getByLabel("Course the invite grants")).toHaveValue("prompt-engineering-pilot");
+    await expect(drawer.getByLabel("Course the invite grants")).toHaveValue("build-with-ai-ship-it-properly");
     await drawer.getByRole("button", { name: "Approve", exact: true }).click();
 
     // The link is shown once.
@@ -120,7 +120,7 @@ test.describe("academy onboarding", () => {
       await page.getByRole("button", { name: "New invite" }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Email").fill(email);
-      await dialog.getByLabel("Course the invite grants").selectOption("prompt-engineering-pilot");
+      await dialog.getByLabel("Course the invite grants").selectOption("build-with-ai-ship-it-properly");
       await dialog.getByLabel("Reason").fill(reason);
       await dialog.getByRole("button", { name: "Create invite" }).click();
       return dialog;
@@ -134,7 +134,7 @@ test.describe("academy onboarding", () => {
     const masked = `${email[0]}•••••@example.com`;
     const row = page.getByRole("row").filter({ hasText: masked }).first();
     await expect(row.getByText("open", { exact: true })).toBeVisible();
-    await expect(row.getByText("prompt-engineering-pilot")).toBeVisible();
+    await expect(row.getByText("build-with-ai-ship-it-properly")).toBeVisible();
 
     // A second open invite for the same email is refused with a clear message.
     dialog = await create("Again");

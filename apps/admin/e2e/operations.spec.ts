@@ -26,12 +26,12 @@ test.describe("learners, submissions, team and audit", () => {
 
     await page.getByRole("button", { name: "Grant access…" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Course").selectOption("prompt-engineering-pilot");
+    await dialog.getByLabel("Course").selectOption("build-with-ai-ship-it-properly");
     await dialog.getByRole("button", { name: "Grant access" }).click();
     await expect(dialog.getByText("Enter a reason")).toBeVisible();
     await dialog.getByLabel("Reason").fill("Enrolled after the intro call");
     await dialog.getByRole("button", { name: "Grant access" }).click();
-    await expect(page.getByText(/prompt-engineering-pilot/).first()).toBeVisible();
+    await expect(page.getByText(/build-with-ai-ship-it-properly/).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Revoke access…" })).toBeEnabled();
 
     await page.getByRole("button", { name: "Revoke access…" }).click();

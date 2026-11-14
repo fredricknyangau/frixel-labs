@@ -71,7 +71,7 @@ test("navigation: four areas on desktop and on a phone; a lesson highlights Path
   await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  const map = await api<{ courses: { slug: string; lessons: { slug: string }[] }[] }>(page, "/academy/me/paths/prompt-engineering/map");
+  const map = await api<{ courses: { slug: string; lessons: { slug: string }[] }[] }>(page, "/academy/me/paths/build-with-ai/map");
   const course = map.courses.find((c) => c.lessons.length > 0)!;
   await page.goto(`/learn/courses/${course.slug}/${course.lessons[0]!.slug}`);
   await expect(page.getByTestId("bottom-nav").getByRole("link", { name: /Path/ })).toHaveAttribute("aria-current", "page");
@@ -160,7 +160,7 @@ test("Check yourself shares the Plan and Reflect styling in both paper themes, a
 test("lessons unlock in path order: lesson 2 is locked with a link to lesson 1, and progress past a lock keeps access", async ({ page, browser }) => {
   await signIn(page, L); await onboard(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const map = await api<{ courses: { slug: string; lessons: { slug: string; title: string; state: string }[] }[] }>(page, "/academy/me/paths/prompt-engineering/map");
+  const map = await api<{ courses: { slug: string; lessons: { slug: string; title: string; state: string }[] }[] }>(page, "/academy/me/paths/build-with-ai/map");
   const course = map.courses.find((c) => c.lessons.length >= 3)!;
   const [one, two, three] = course.lessons;
   const res = await page.request.get(`/api/v1/learn/courses/${course.slug}/lessons/${two!.slug}`);

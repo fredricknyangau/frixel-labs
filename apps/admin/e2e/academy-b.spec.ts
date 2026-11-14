@@ -10,9 +10,9 @@ const SIZES = [
   { name: "1440", width: 1440, height: 900 },
   { name: "390", width: 390, height: 844 },
 ] as const;
-const COURSE = "prompt-engineering";
-const LESSON = /What a model reads and writes/i;
-const LESSON_SLUG = "what-a-model-reads-and-writes";
+const COURSE = "build-with-ai-ship-it-properly";
+const LESSON = /Your study budget/i;
+const LESSON_SLUG = "your-study-budget";
 
 test.describe("Academy slice B", () => {
   test("admin: learning page shows per-lesson bars and most-missed questions, driven by the URL", async ({ page }) => {

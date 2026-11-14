@@ -202,7 +202,7 @@ for (const width of [390, 1440]) {
 
 test("no horizontal scroll at 360 on any learner page", async ({ page }) => {
   await at(page, 360, 740);
-  const map = await (await page.request.get("/api/v1/academy/me/paths/prompt-engineering/map")).json() as { capstone: { slug: string } | null; courses: { slug: string; lessons: { slug: string }[] }[] };
+  const map = await (await page.request.get("/api/v1/academy/me/paths/build-with-ai/map")).json() as { capstone: { slug: string } | null; courses: { slug: string; lessons: { slug: string }[] }[] };
   const course = map.courses.find((c) => c.lessons.length > 0);
   const paths = ["/learn", "/learn/study", "/learn/plan", "/learn/review", "/learn/map", "/learn/journal", "/learn/method", "/learn/portfolio", "/learn/profile", "/learn/start", "/learn/welcome",
     "/learn/guides/postgresql-nodejs-ubuntu-24-04"];
