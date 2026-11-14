@@ -78,7 +78,7 @@ test("the dashboard shows the learner's real numbers after a session, and the re
   await expectNoAxeViolations(page);
   // Progress: the path and the learner's own numbers on their own page
   await page.getByRole("navigation", { name: "Dashboard pages" }).getByRole("link", { name: "Progress" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Your progress" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Your progress" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The path, one module at a time" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Focus minutes" })).toBeVisible();
   await expect(page.getByText("Too early to call")).toBeVisible(); // one session only: striped bars, no verdict
@@ -86,6 +86,16 @@ test("the dashboard shows the learner's real numbers after a session, and the re
   // Journal: opened by the session just finished, showing the line just written
   await page.getByRole("navigation", { name: "Dashboard pages" }).getByRole("link", { name: /^Journal/ }).click();
   await expect(page.getByText("A contract I can count.")).toBeVisible();
+  // Deleting is permanent: it asks first, names the day, and Cancel keeps the entry and returns focus to the Delete button.
+  const del = page.getByRole("button", { name: /^Delete entry from/ }).first();
+  await del.click();
+  const dlg = page.getByRole("dialog", { name: "Delete journal entry" });
+  await expect(dlg).toBeVisible();
+  await expect(dlg).toContainText(/will be deleted for good/);
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByText("A contract I can count.")).toBeVisible();
+  await expect(del).toBeFocused();
   await expectNoAxeViolations(page);
   await page.goto("/learn");
 

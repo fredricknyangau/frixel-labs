@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadJourney } from "@/features/learn/dashboard/journey";
-import { DashboardTabs } from "@/features/learn/dashboard/tabs";
+import { DashboardHeader } from "@/features/learn/dashboard/header";
 import { StateBadge, type Status } from "@/features/learn/state-badge";
 
 export const metadata = { title: "Your progress", robots: { index: false } };
@@ -20,11 +20,11 @@ export default async function Progress() {
 
   return (
     <main id="main-content" tabIndex={-1} className="fx-page gap-6">
+      <DashboardHeader h={j} active="progress" journalLocked={!unlocks.journal.open} tagline="Where you are on the path." />
       <div className="flex flex-col gap-1.5">
-        {d.path && <p className="font-mono text-xs text-fx-subtle">{d.path.title.toUpperCase()}</p>}
-        <h1 className="fx-title">Your progress</h1>
+        {d.path && <p className="fx-mono-label text-fx-subtle">{d.path.title.toUpperCase()}</p>}
+        <h2 className="text-h3 font-semibold">Your progress</h2>
       </div>
-      <DashboardTabs active="progress" journalLocked={!unlocks.journal.open} />
 
       {modules.length > 0 && (
         <section aria-labelledby="path-h" className="fx-card flex flex-col gap-4">

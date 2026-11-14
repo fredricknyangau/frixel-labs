@@ -43,7 +43,7 @@ export function PortfolioEditor({ choices, portfolio, publicUrl, capstoneHref }:
     return (
       <section aria-labelledby="pf-empty-h" className="flex flex-col gap-3 rounded-xl border border-dashed border-neutral-4 p-6" data-testid="portfolio-empty">
         <h2 id="pf-empty-h" className="text-lg font-semibold">Nothing to share yet</h2>
-        <p className="max-w-prose text-sm text-text-secondary">Your portfolio shows work you choose: capstone projects, decision records and reviewed milestones. Start your capstone and they will appear here.</p>
+        <p className="max-w-prose text-sm text-text-secondary">Your portfolio shows work you choose: capstone projects, decision records and reviewed milestones. Your capstone is the focus of module 06. Lessons before it link optional milestones.</p>
         <div><Button shape="md" href={capstoneHref}>Start your capstone</Button></div>
       </section>
     );

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { GoalPicker } from "@/features/learn/dashboard/goal-picker";
 import { loadJourney } from "@/features/learn/dashboard/journey";
-import { ProfileTip } from "@/features/learn/dashboard/profile-tip";
 import { ReviewCard } from "@/features/learn/dashboard/review-card";
-import { DashboardTabs } from "@/features/learn/dashboard/tabs";
-import { WeekGoal, WindowLine } from "@/features/learn/dashboard/week";
+import { DashboardHeader } from "@/features/learn/dashboard/header";
+import { WeekGoal } from "@/features/learn/dashboard/week";
 import { apiGet } from "@/features/learn/session";
 import type { MapLesson, ReviewItem } from "@/features/study/types";
 import { CheckIcon } from "@/components/ui/icons";
@@ -17,7 +16,6 @@ export const dynamic = "force-dynamic";
 const cta = `${buttonClass({ shape: "md" })} no-underline`;
 const ghost = `${buttonClass({ shape: "md", variant: "outline" })} no-underline`;
 const mono = "fx-mono-label";
-const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Africa/Nairobi" }).toUpperCase() : "");
 
 /**
  * Today (journey v2): ONE next step, the module it belongs to with each lesson's real state, the week, and the tools that
@@ -36,20 +34,16 @@ export default async function Today() {
     return { state: "open" as Status, sub: "", on: false, link: true };
   };
 
+  // Only tools that are still closed; the section disappears once all three are open.
+  const toolList = [
+        { name: "Journal", s: unlocks.journal, href: "/learn/journal", text: "Your private notes after each session." },
+        { name: "Review", s: unlocks.review, href: "/learn/review", text: "Questions you missed come back on a schedule." },
+        { name: "Method trial", s: unlocks.method, href: "/learn/method", text: "Compare how you study once there is something to compare." },
+  ].filter((t) => !t.s.open);
+
   return (
     <main id="main-content" tabIndex={-1} className="fx-page gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <p className="font-mono text-xs text-fx-subtle">{j.dateLabel}</p>
-          <h1 className="fx-title">
-            {j.isNew ? `Karibu, ${j.first}.` : `Habari, ${j.first}.`} <span className="font-normal italic text-accent">{j.isNew ? "Your first step is below." : "One step today."}</span>
-          </h1>
-        </div>
-        {j.goal && <p className="text-sm text-text-secondary" data-testid="learning-goal">Your goal: <span className="text-text-primary">{j.goal}</span></p>}
-        {week?.nextWindow && <WindowLine next={week.nextWindow} />}
-      </div>
-      <DashboardTabs active="today" journalLocked={!unlocks.journal.open} />
-      {j.userId && <ProfileTip userId={j.userId} />}
+      <DashboardHeader h={j} active="today" journalLocked={!unlocks.journal.open} tagline={j.isNew ? "Your first step is below." : "One step today."} />
 
       {week?.welcomeBack && (
         <p className="rounded-lg border border-accent/40 bg-accent/[0.05] p-4 text-sm text-text-secondary">Welcome back. {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}One easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.</p>
@@ -59,8 +53,8 @@ export default async function Today() {
         <p className="max-w-prose text-text-secondary">You do not have access to any course yet. Access is granted by the Academy team during the pilot.</p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-4">
-            <section aria-labelledby="next-h" className="flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-accent-edge bg-accent-wash p-6">
+          <div className="contents medium:flex medium:flex-wrap medium:gap-4">
+            <section aria-labelledby="next-h" className="order-1 medium:order-none flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-accent-edge bg-accent-wash p-6">
               <div className={`flex flex-wrap justify-between gap-2 ${mono}`}>
                 <span className="text-accent">YOUR NEXT STEP</span>
                 {current && step > 0 && <span className="text-fx-subtle">{current.number ? `MODULE ${current.number} · ` : ""}STEP {step} OF {current.total}</span>}
@@ -87,17 +81,17 @@ export default async function Today() {
                 </>
               )}
             </section>
-            <section aria-labelledby="goal-h" className="fx-card flex min-w-0 flex-[1_1_240px] flex-col gap-3.5">
+            <section aria-labelledby="goal-h" className="fx-card order-3 medium:order-none flex min-w-0 flex-[1_1_240px] flex-col gap-3.5">
               <h2 id="goal-h" className={`${mono} font-medium text-fx-subtle`}>THIS WEEK</h2>
               <WeekGoal done={week?.sessionsDone ?? 0} target={week ? week.sessionTarget : prefs.weeklySessionTarget} />
               {j.isNew && <GoalPicker initial={week?.sessionTarget ?? prefs.weeklySessionTarget} />}
             </section>
           </div>
 
-          {review && review.ok && review.data.total > 0 && <ReviewCard items={review.data.items} total={review.data.total} />}
+          {review && review.ok && review.data.total > 0 && <div className="order-4 medium:order-none"><ReviewCard items={review.data.items} total={review.data.total} /></div>}
 
           {current && (
-            <section aria-labelledby="module-h" className="fx-card flex flex-col gap-4">
+            <section aria-labelledby="module-h" className="fx-card order-2 medium:order-none flex flex-col gap-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="module-h" className="text-base font-semibold">{current.number ? `Module ${current.number} · ` : ""}{current.title}</h2>
                 <span className={`${mono} text-fx-subtle`}>{current.completed} OF {current.total} DONE</span>
@@ -128,14 +122,11 @@ export default async function Today() {
             </section>
           )}
 
-          <section aria-labelledby="opens-h" className="fx-card flex flex-col gap-3">
+          {toolList.length > 0 && (
+          <section aria-labelledby="opens-h" className="fx-card order-5 medium:order-none flex flex-col gap-3">
             <h2 id="opens-h" className={`${mono} font-medium text-fx-subtle`}>OPENS AS YOU GO</h2>
             <ul className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
-              {[
-                { name: "Journal", s: unlocks.journal, href: "/learn/journal", text: "Your private notes after each session." },
-                { name: "Review", s: unlocks.review, href: "/learn/review", text: "Questions you missed come back on a schedule." },
-                { name: "Method trial", s: unlocks.method, href: "/learn/method", text: "Compare how you study once there is something to compare." },
-              ].map((t) => {
+              {toolList.map((t) => {
                 const left = t.s.need - t.s.have;
                 return (
                   <li key={t.name} className="flex flex-col gap-1 rounded-lg border border-border p-3.5">
@@ -152,8 +143,8 @@ export default async function Today() {
                 <span className="text-[0.8125rem] text-text-secondary">The focus of module 06. Lessons before it link optional capstone milestones.</span>
               </li>
             </ul>
-            {ov && ov.journal.length > 0 && unlocks.journal.open && <p className="text-xs text-fx-subtle">Last journal entry: {when(ov.journal[0]?.createdAt)}</p>}
           </section>
+          )}
         </>
       )}
     </main>

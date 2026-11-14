@@ -18,7 +18,7 @@ export default async function Review() {
   return (
     <main id="main-content" tabIndex={-1} className="fx-page fx-page-narrow">
       <h1 className="fx-title mb-4">Review</h1>
-      <ReviewCard items={r.items} total={r.total} />
+      <ReviewCard items={r.items} total={r.total} standalone />
       {r.upcoming > 0 && <p className="mt-3 text-sm text-text-secondary">{r.upcoming} more {r.upcoming === 1 ? "question comes" : "questions come"} back later.</p>}
     </main>
   );

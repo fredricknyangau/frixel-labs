@@ -554,6 +554,8 @@ body {
 .fx-shell { --sb-w: 0px; }
 @media (min-width: 600px) { .fx-shell { --sb-w: 72px; } }
 @media (min-width: 1024px) { .fx-shell[data-sidebar="full"] { --sb-w: 248px; } }
+/* Onboarding (/learn/welcome): no sidebar and no bottom nav, so no room is kept for them. */
+.fx-shell[data-onboarding="true"] { --sb-w: 0px; --bottom-nav-h: 0px; }
 .fx-body { min-height: 100dvh; padding-top: calc(var(--app-bar-h) + env(safe-area-inset-top)); padding-bottom: var(--bottom-nav-h); padding-left: var(--sb-w); transition: padding-left 150ms ease-out; }
 .fx-side { position: fixed; z-index: 30; left: 0; top: calc(var(--app-bar-h) + env(safe-area-inset-top)); bottom: 0; width: var(--sb-w); display: none; flex-direction: column; gap: 1.5rem; padding: 18px 12px; background: #050505; border-right: 1px solid var(--color-border); transition: width 150ms ease-out; overflow: visible; }
 @media (min-width: 600px) { .fx-side { display: flex; } }

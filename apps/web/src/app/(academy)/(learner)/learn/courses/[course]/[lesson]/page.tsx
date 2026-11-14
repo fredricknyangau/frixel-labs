@@ -50,7 +50,7 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
   return (
     <main id="main-content" tabIndex={-1} className="fx-page">
       <nav aria-label="Breadcrumb" className="mb-4 text-sm text-text-secondary">
-        <Link href="/learn" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Dashboard</Link> / <Link href={`/learn/courses/${course}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{lessonData.course.title}</Link>
+        <Link href="/learn/map" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Roadmap</Link> / <Link href={`/learn/courses/${course}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{lessonData.course.title}</Link> / <span aria-current="page">{lessonData.lesson.title}</span>
       </nav>
       <div className="mb-4"><DraftBanner reviewStatus={lessonData.lesson.reviewStatus} /></div>
       <LessonReader

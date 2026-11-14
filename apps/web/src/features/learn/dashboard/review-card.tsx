@@ -12,7 +12,7 @@ const Html = ({ html }: { html: string }) => <span dangerouslySetInnerHTML={{ __
  * "Due for review" (Dashboard board). Hint-first: the FIRST answer is scored on the server and moves the Leitner box;
  * a wrong answer gets the hint (never the answer), then the learner can try again (no schedule change) or ask to see it.
  */
-export function ReviewCard({ items, total }: { items: ReviewItem[]; total: number }) {
+export function ReviewCard({ items, total, standalone = false }: { items: ReviewItem[]; total: number; /** On the Review page the page title already says it, so the card heading is for screen readers only. */ standalone?: boolean }) {
   const [phase, setPhase] = useState<"idle" | "active" | "done">("idle");
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
   return (
     <section id="review" aria-labelledby="review-h" className="flex scroll-mt-4 flex-col gap-4 rounded-xl border border-border p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="review-h" className="text-lg font-semibold">Due for review</h2>
+        <h2 id="review-h" className={standalone ? "sr-only" : "text-lg font-semibold"}>Due for review</h2>
         <span className="font-mono text-xs text-fx-subtle">{phase === "done" || total === 0 ? "NOTHING DUE" : `${total} DUE TODAY`}</span>
       </div>
       <p className="text-sm leading-relaxed text-text-secondary">Questions you missed come back a few days later. Answer them again before they fade.</p>

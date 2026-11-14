@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppBar } from "./app-bar";
 import { BottomNav } from "./bottom-nav";
@@ -20,6 +21,8 @@ export function LearnerShell({ userId, name, counts, initialSidebar, initialTool
   const [drawer, setDrawer] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const expanded = useExpanded();
+  // Until onboarding is saved, the learner has one job: answer the welcome questions. No sidebar, drawer or bottom nav to wander into.
+  const onboarding = usePathname() === "/learn/welcome";
   // A page restored from the back/forward cache (e.g. Back after sign-out) must not show stale account data: reload it.
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
@@ -35,12 +38,12 @@ export function LearnerShell({ userId, name, counts, initialSidebar, initialTool
   return (
     <ShellProvider userId={userId} initialTools={initialTools}>
       <TimerProvider>
-        <div className="fx-shell contents" data-sidebar={sidebar} data-testid="fx-shell">
-          <AppBar name={name} onToggleSidebar={toggleSidebar} sidebarExpanded={expanded ? sidebar === "full" : drawer} isExpandedViewport={expanded} />
-          <Sidebar counts={counts} onFeedback={() => setFeedback(true)} />
-          <SidebarDrawer open={drawer && !expanded} onClose={() => setDrawer(false)} counts={counts} />
+        <div className="fx-shell contents" data-sidebar={sidebar} data-onboarding={onboarding ? "true" : undefined} data-testid="fx-shell">
+          <AppBar name={name} onToggleSidebar={toggleSidebar} sidebarExpanded={expanded ? sidebar === "full" : drawer} isExpandedViewport={expanded} hideNavToggle={onboarding} />
+          {!onboarding && <Sidebar counts={counts} onFeedback={() => setFeedback(true)} />}
+          {!onboarding && <SidebarDrawer open={drawer && !expanded} onClose={() => setDrawer(false)} counts={counts} />}
           <div className="fx-body flex flex-1 flex-col">{children}</div>
-          <BottomNav counts={counts} onFeedback={() => setFeedback(true)} />
+          {!onboarding && <BottomNav counts={counts} onFeedback={() => setFeedback(true)} />}
           <FeedbackDialog open={feedback} onClose={() => setFeedback(false)} />
         </div>
       </TimerProvider>

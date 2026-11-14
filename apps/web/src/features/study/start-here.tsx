@@ -30,7 +30,7 @@ export function StartHere({ guideSlug, steps, done: initial, verifiedOn }: { gui
             <li key={s.id} className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-3">
               <button type="button" aria-pressed={done.has(s.id)} aria-label={`${done.has(s.id) ? "Mark not done" : "Mark done"}: ${s.text}`} onClick={() => toggle(s.id)}
                 className="size-11 rounded-[10px] border-2 text-xl font-bold" style={{ borderColor: done.has(s.id) ? "var(--color-accent)" : "var(--ink-soft)", background: done.has(s.id) ? "var(--color-accent)" : "transparent", color: done.has(s.id) ? "var(--color-canvas)" : "var(--ink)" }}>{done.has(s.id) ? <CheckIcon size={20} className="mx-auto" /> : null}</button>
-              <p className="pt-2 font-semibold">{s.text} <Link href={`/learn/guides/${guideSlug}#${s.id}`} className="ml-1 text-sm font-normal underline">open the step</Link></p>
+              <p className="pt-2 font-semibold">{s.text} <Link href={`/learn/guides/${guideSlug}#${s.id}`} className="ml-1 inline-flex min-h-11 items-center px-1 text-sm font-normal underline">open the step</Link></p>
             </li>
           ))}
         </ol>

@@ -48,7 +48,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
 
   return (
     <main id="main-content" tabIndex={-1} className="fx-page fx-page-narrow">
-      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Dashboard</Link> / Capstone</nav>
+      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn/map" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Roadmap</Link> / Capstone</nav>
       <h1 className="fx-title mt-3">{c.definition.title}</h1>
       <div className="mt-3 space-y-3"><DraftBanner reviewStatus="draft" />
         <p role="note" className="rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm">Capstone pilot: reviewed by hand by the Academy team, with no fixed timeline. Level: {c.definition.level}. Completing it does not guarantee employment, commercial success, or production readiness.</p>

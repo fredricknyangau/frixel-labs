@@ -1,14 +1,13 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
 import { focusRing } from "@/components/ui/focus";
+import { GROUP_MATCH, MATCH, NEVER } from "./nav-match";
 
 /** `locks`: nav item id -> short label for a tool that has not opened yet (journey v2), e.g. "LOCKED" or "2 MORE SESSIONS". */
 export type NavCounts = { reviewDue: number; lessonCode: string | null; locks?: Partial<Record<"journal" | "review" | "trial", string>> };
 export type NavItem = { id: string; label: string; href: string; d: string; match: (p: string) => boolean };
 export type NavGroup = { id: "today" | "path" | "review" | "me"; label: string; /** Short name on the compact bottom nav. */ short: string; d: string; href: string; /** Highlights for every page that belongs to the group (a lesson highlights Path). */ match: (p: string) => boolean; items: NavItem[] };
 
-const eq = (...hrefs: string[]) => (p: string) => hrefs.some((h) => p === h || p.startsWith(`${h}/`));
-const NEVER = () => false;
 const ICON = {
   dashboard: "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z", session: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2.5M9 2h6", own: "M12 5v14M5 12h14",
   roadmap: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 4l5.8 5.8M20 4l-5.8 5.8M4 20l5.8-5.8M20 20l-5.8-5.8", review: "M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4",
@@ -22,22 +21,22 @@ const ICON = {
  * groups with headings; the compact bottom nav shows one tab per group (Me opens a sheet).
  */
 export const NAV_GROUPS: NavGroup[] = [
-  { id: "today", label: "Today", short: "Today", d: ICON.dashboard, href: "/learn", match: (p) => p === "/learn" || eq("/learn/welcome", "/learn/start", "/learn/study", "/learn/plan", "/learn/session", "/learn/progress")(p), items: [
-    { id: "dashboard", label: "Dashboard", href: "/learn", d: ICON.dashboard, match: (p) => p === "/learn" || p === "/learn/welcome" || p === "/learn/start" || p === "/learn/progress" },
-    { id: "session", label: "Today’s session", href: "/learn/study", d: ICON.session, match: eq("/learn/study", "/learn/plan") },
-    { id: "own", label: "Start my own session", href: "/learn/session/new", d: ICON.own, match: eq("/learn/session") },
+  { id: "today", label: "Today", short: "Today", d: ICON.dashboard, href: "/learn", match: GROUP_MATCH.today, items: [
+    { id: "dashboard", label: "Dashboard", href: "/learn", d: ICON.dashboard, match: MATCH.dashboard },
+    { id: "session", label: "Today’s session", href: "/learn/study", d: ICON.session, match: MATCH.session },
+    { id: "own", label: "Start my own session", href: "/learn/session/new", d: ICON.own, match: MATCH.own },
   ] },
-  { id: "path", label: "Path", short: "Path", d: ICON.roadmap, href: "/learn/map", match: eq("/learn/map", "/learn/courses", "/learn/guides", "/learn/capstone"), items: [
-    { id: "roadmap", label: "Roadmap", href: "/learn/map", d: ICON.roadmap, match: eq("/learn/map", "/learn/courses", "/learn/guides", "/learn/capstone") },
+  { id: "path", label: "Path", short: "Path", d: ICON.roadmap, href: "/learn/map", match: GROUP_MATCH.path, items: [
+    { id: "roadmap", label: "Roadmap", href: "/learn/map", d: ICON.roadmap, match: MATCH.roadmap },
   ] },
-  { id: "review", label: "Review", short: "Review", d: ICON.review, href: "/learn/review", match: eq("/learn/review"), items: [
-    { id: "review", label: "Review", href: "/learn/review", d: ICON.review, match: eq("/learn/review") },
+  { id: "review", label: "Review", short: "Review", d: ICON.review, href: "/learn/review", match: GROUP_MATCH.review, items: [
+    { id: "review", label: "Review", href: "/learn/review", d: ICON.review, match: MATCH.review },
   ] },
-  { id: "me", label: "Me", short: "Me", d: ICON.me, href: "/learn/profile", match: eq("/learn/journal", "/learn/portfolio", "/learn/method", "/learn/profile"), items: [
-    { id: "journal", label: "Journal", href: "/learn/journal", d: ICON.journal, match: eq("/learn/journal") },
-    { id: "portfolio", label: "Portfolio", href: "/learn/portfolio", d: ICON.portfolio, match: eq("/learn/portfolio") },
-    { id: "trial", label: "Method trial", href: "/learn/method", d: ICON.trial, match: eq("/learn/method") },
-    { id: "profile", label: "Profile", href: "/learn/profile", d: ICON.profile, match: eq("/learn/profile") },
+  { id: "me", label: "Me", short: "Me", d: ICON.me, href: "/learn/profile", match: GROUP_MATCH.me, items: [
+    { id: "journal", label: "Journal", href: "/learn/journal", d: ICON.journal, match: NEVER },
+    { id: "portfolio", label: "Portfolio", href: "/learn/portfolio", d: ICON.portfolio, match: MATCH.portfolio },
+    { id: "trial", label: "Method trial", href: "/learn/method", d: ICON.trial, match: MATCH.trial },
+    { id: "profile", label: "Profile", href: "/learn/profile", d: ICON.profile, match: MATCH.profile },
     { id: "feedback", label: "Your feedback", href: "/learn/profile#data", d: ICON.feedback, match: NEVER },
   ] },
 ];

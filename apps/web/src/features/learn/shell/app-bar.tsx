@@ -37,7 +37,7 @@ function AvatarMenu({ name }: { name: string }) {
 }
 
 /** The one sticky bar of the learner app: opaque, fixed at the top at every size, never hides on scroll. */
-export function AppBar({ name, onToggleSidebar, sidebarExpanded, isExpandedViewport }: { name: string; onToggleSidebar: () => void; sidebarExpanded: boolean; isExpandedViewport: boolean }) {
+export function AppBar({ name, onToggleSidebar, sidebarExpanded, isExpandedViewport, hideNavToggle = false }: { name: string; onToggleSidebar: () => void; sidebarExpanded: boolean; isExpandedViewport: boolean; hideNavToggle?: boolean }) {
   const path = usePathname();
   const { session } = useShell();
   const title = session ? `${session.code ?? "Session"} · ${session.step}` : titleFor(path);
@@ -46,7 +46,7 @@ export function AppBar({ name, onToggleSidebar, sidebarExpanded, isExpandedViewp
     <header data-learner-header className="fixed inset-x-0 top-0 z-40 border-b border-border bg-chrome pt-[env(safe-area-inset-top)]">
       <div className="flex h-[var(--app-bar-h)] items-center gap-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] medium:gap-2 medium:px-3">
         <button type="button" onClick={onToggleSidebar} aria-label={label} aria-expanded={sidebarExpanded} aria-controls={isExpandedViewport ? "fx-sidebar" : "fx-drawer"}
-          className={`hidden size-11 flex-none items-center justify-center rounded-md text-text-secondary hover:text-text-primary medium:inline-flex ${focusRing}`}>
+          className={`hidden size-11 flex-none items-center justify-center rounded-md text-text-secondary hover:text-text-primary ${hideNavToggle ? "" : "medium:inline-flex"} ${focusRing}`}>
           <Icon d="M4 7h16M4 12h16M4 17h16" />
         </button>
         <Link href="/learn" aria-label="Frixel Academy home" className={`-mx-1 inline-flex min-h-11 flex-none items-center gap-2 px-2 ${focusRing}`}>

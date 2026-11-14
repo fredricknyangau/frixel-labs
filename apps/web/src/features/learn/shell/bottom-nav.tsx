@@ -68,9 +68,6 @@ export function BottomNav({ counts, onFeedback }: { counts: NavCounts; onFeedbac
               </li>
             ))}
             <li><button type="button" onClick={() => { setMore(false); onFeedback(); }} className={`flex min-h-11 w-full items-center gap-3 rounded-lg p-2.5 text-left text-sm ${focusRing}`}><Icon d={FEEDBACK_D} />Send feedback</button></li>
-            <li>
-              <div className="flex min-h-11 items-center gap-3 p-2.5 text-sm text-fx-subtle"><Icon d={FEEDBACK_D} /><span className="flex-1">Study partner</span><span className="rounded border border-neutral-4 px-1.5 py-px font-mono text-[0.6875rem]">PLANNED</span></div>
-            </li>
             <li><LogoutButton label="Sign out" className={`flex min-h-11 w-full items-center gap-3 rounded-lg p-2.5 text-left text-sm ${focusRing}`}><Icon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />Sign out</LogoutButton></li>
           </ul>
         </div>
