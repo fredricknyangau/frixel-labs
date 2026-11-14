@@ -111,6 +111,38 @@ describe('the step flow', () => {
     await step(other.cookie, s.id, 'focus').expect(404);
   });
 
+  it('the server reports `unlocked.focus`; four parallel FIRST finishes make one transition and the same unlock', async () => {
+    const a = await learnerWithAccess(t, 'race@example.com');
+    const s = await newSession(a.cookie, { goalText: 'x' });
+    await step(a.cookie, s.id, 'plan').expect(200);
+    const view = async () => (await getAs(t, a.cookie, `${A}/me/sessions/${s.id}`).expect(200)).body;
+    expect((await view()).unlocked).toEqual({ focus: false });
+    const b = (await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/blocks`).send({ kind: 'focus', minutes: 25 }).expect(200)).body as { id: string };
+    expect((await view()).unlocked.focus).toBe(false); // a running block unlocks nothing
+    const plannedEndAt = new Date(Date.now() - 1000);
+    await t.prisma.focusBlock.update({ where: { id: b.id }, data: { startedAt: new Date(plannedEndAt.getTime() - 25 * 60_000), plannedEndAt } });
+    // the very first transition races: the row lock queues them, exactly one writes
+    const results = await Promise.all([1, 2, 3, 4].map(() => postAs(t, a.cookie, `${A}/me/blocks/${b.id}/finish`)));
+    expect(results.every((r) => r.status === 200 && r.body.state === 'completed' && r.body.outcome === 'completed')).toBe(true);
+    expect(await t.prisma.focusBlock.count({ where: { sessionId: s.id, completedAt: { not: null } } })).toBe(1);
+    expect((await t.prisma.focusBlock.findUniqueOrThrow({ where: { id: b.id } })).completedAt!.getTime()).toBe(plannedEndAt.getTime());
+    expect((await view()).unlocked).toEqual({ focus: true }); // the same rule `completeStep` applies
+    await step(a.cookie, s.id, 'focus').expect(200);
+    expect((await view()).unlocked.focus).toBe(true); // still true once the step is recorded
+  });
+
+  it('a block cancelled under a minute does not unlock, and a break never does', async () => {
+    const a = await learnerWithAccess(t, 'nounlock@example.com');
+    const s = await newSession(a.cookie, { goalText: 'x' });
+    await step(a.cookie, s.id, 'plan').expect(200);
+    const b = (await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/blocks`).send({ kind: 'focus', minutes: 25 }).expect(200)).body as { id: string };
+    await postAs(t, a.cookie, `${A}/me/blocks/${b.id}/finish`).expect(200); // cancelled: under a minute
+    const brk = (await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/blocks`).send({ kind: 'break', minutes: 5 }).expect(200)).body as { id: string };
+    await t.prisma.focusBlock.update({ where: { id: brk.id }, data: { startedAt: new Date(Date.now() - 6 * 60_000), plannedEndAt: new Date(Date.now() - 1000) } });
+    await postAs(t, a.cookie, `${A}/me/blocks/${brk.id}/finish`).expect(200);
+    expect((await getAs(t, a.cookie, `${A}/me/sessions/${s.id}`).expect(200)).body.unlocked).toEqual({ focus: false });
+  });
+
   it('the database refuses a later step without the earlier ones', async () => {
     const a = await learnerWithAccess(t, 'db@example.com');
     const s = await newSession(a.cookie);

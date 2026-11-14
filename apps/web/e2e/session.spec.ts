@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { cancelOpenBlock, completeLessonsBefore, expectNoAxeViolations, makeReviewDue, signIn } from "./support";
+import { ageOpenBlock, cancelOpenBlock, needsDatabase, completeLessonsBefore, expectNoAxeViolations, makeReviewDue, signIn } from "./support";
 
 test.describe.configure({ mode: "serial" });
 
 test("a full study session on lesson 2.1: plan, focus, check (hint first), reflect, done with a clarity rating", async ({ page }) => {
   test.setTimeout(120_000);
+  test.skip(needsDatabase(), "needs E2E_DATABASE_URL to age the focus block (a block under a minute does not count); skips locally, fails in CI");
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page);
   await completeLessonsBefore(page, "instructions-a-model-cant-misread");
@@ -37,8 +38,17 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await expect(page.getByText("Examples beat adjectives")).toBeVisible();
   await expectNoAxeViolations(page);
 
+  // FOCUS ends: the check is locked while the block runs. Age the block to 10 minutes and press "I'm done"; the screen unlocks from the server.
+  const checkMe = page.getByRole("button", { name: "I’ve read it, check me" });
+  await expect(checkMe).toBeDisabled();
+  expect(ageOpenBlock(10, 900)).toBe(true);
+  await page.reload();
+  await page.getByRole("button", { name: /I.m done/ }).click();
+  await page.getByRole("button", { name: "Log and finish" }).click();
+  await expect(checkMe).toBeEnabled();
+
   // CHECK: server-scored, hint-first. First attempt: pick a wrong option for every question.
-  await page.getByRole("button", { name: "I’ve read it, check me" }).click();
+  await checkMe.click();
   await expect(page.getByRole("heading", { level: 1, name: "Check yourself" })).toBeVisible();
   const groups = page.locator("fieldset");
   const n = await groups.count();

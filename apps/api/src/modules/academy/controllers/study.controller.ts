@@ -59,7 +59,6 @@ export class StudyController {
   @Post('me/sessions/:id/blocks') @HttpCode(200) startBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: StartBlockDto) { return this.sessions.startBlock(u.userId, id, b); }
   @Post('me/blocks/:id/pause') @HttpCode(200) pause(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.pause(u.userId, id); }
   @Post('me/blocks/:id/resume') @HttpCode(200) resume(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.resume(u.userId, id); }
-  @Post('me/blocks/:id/complete') @HttpCode(200) completeBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.completeBlock(u.userId, id); }
   @Post('me/blocks/:id/finish') @HttpCode(200) finishBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.finish(u.userId, id); }
   @Post('me/blocks/:id/cancel') @HttpCode(200) cancelBlock(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.cancel(u.userId, id); }
 
