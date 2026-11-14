@@ -57,6 +57,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [noteErr, setNoteErr] = useState("");
   const [journal, setJournal] = useState({ learned: "", hard: "", next: "" });
   const [recap, setRecap] = useState<Session["recap"] | null>(null);
+  const [lessonState, setLessonState] = useState<Session["lesson"]>(null); // where the lesson stands once the session is logged (the server decides)
   const [rating, setRating] = useState(0);
   const [focusUnlocked, setFocusUnlocked] = useState(false); // the server's `unlocked.focus`; never derived on the client
   const [syncFailed, setSyncFailed] = useState(false);
@@ -170,7 +171,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     const c = await apiSend<Session>("POST", `/academy/me/sessions/${id}/complete`);
     setFormBusy(false);
     if (!c.ok) { setMsg(c.message ?? "Could not log the session."); return; }
-    setRecap(c.data.recap); clear(); rememberSession(userId, null); setStep("done");
+    setRecap(c.data.recap); setLessonState(c.data.lesson); clear(); rememberSession(userId, null); setStep("done");
   }
   async function rate(n: number) {
     if (!sessionId) return;
@@ -331,7 +332,14 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <dt className="text-[var(--ink-soft)]">Focus</dt><dd className="m-0 font-semibold">{recap?.focusMinutes ?? 0} {recap?.focusMinutes === 1 ? "minute" : "minutes"}</dd>
                 <dt className="text-[var(--ink-soft)]">Quiz</dt><dd className="m-0 font-semibold">{recap?.quiz ? `best ${recap.quiz.bestPercent}% in ${recap.quiz.attempts} ${recap.quiz.attempts === 1 ? "attempt" : "attempts"}` : "none taken"}</dd>
                 <dt className="text-[var(--ink-soft)]">Margin notes</dt><dd className="m-0 font-semibold">{notes.length}</dd>
+                {lessonState && <><dt className="text-[var(--ink-soft)]">Lesson</dt><dd className="m-0 font-semibold" data-testid="lesson-status">{lessonState.completed ? "Completed" : "Not completed yet"}</dd></>}
               </dl>
+              {lessonState && !lessonState.completed && (
+                <p className="mt-3 text-base" data-testid="finish-prompt">
+                  <Link href={`/learn/courses/${encodeURIComponent(lessonState.courseSlug)}/${encodeURIComponent(lessonState.slug)}#finish`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Confirm you understand to complete this lesson</Link>
+                  <span className="block text-sm text-[var(--ink-soft)]">Logging a session counts as reading it. The lesson completes once you pass the quiz (if it has one) and confirm you understand.</span>
+                </p>
+              )}
               <p className="hand mt-3 text-2xl" style={{ color: "var(--ink-soft)" }}>Questions you missed will come back in your review queue.</p>
               <fieldset className="mt-6 border-0 p-0 leading-snug">
                 <legend className="mb-2.5 p-0 text-[0.9375rem] font-semibold">How clear was this lesson?</legend>

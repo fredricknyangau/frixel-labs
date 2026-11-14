@@ -274,6 +274,36 @@ export class LearnerService {
     return this.repo.updateProgress(row.id, { status: 'completed', firstCompletedAt: new Date(), completedVersionId: lessonVersionId }, tx);
   }
 
+  /**
+   * The session log (POST /me/sessions/:id/complete) calls this for a session with a lesson: studying it counts as "viewed",
+   * and the same completion rule as the lesson endpoints then runs. Runs inside the session's transaction, AFTER the session
+   * lock is taken (lock order everywhere: session, then progress; no path takes them the other way round).
+   * Idempotent: viewed is set once, so a retried log changes nothing. Never moves a completed lesson backwards.
+   * A locked lesson is skipped (the API does not hand out lesson content for it, so it cannot count as viewed).
+   */
+  async recordViewedFromSession(userId: string, lessonId: string, tx: Parameters<LearnerRepository['getProgress']>[2]) {
+    const version = await tx.lessonVersion.findFirst({ where: { lessonId }, orderBy: { version: 'desc' }, select: { id: true, assessment: { select: { id: true } } } });
+    if (!version) return;
+    await this.repo.ensureProgress(userId, lessonId, tx);
+    await this.repo.lockProgress(userId, lessonId, tx);
+    let row = await this.repo.getProgress(userId, lessonId, tx);
+    if (!row.firstViewedAt) {
+      const now = new Date();
+      await this.repo.addEvent(userId, lessonId, version.id, 'viewed', tx);
+      row = await this.repo.updateProgress(row.id, { firstViewedAt: now, lastViewedAt: now, status: row.status === 'completed' ? 'completed' : 'in_progress' }, tx);
+    }
+    await this.maybeComplete(userId, lessonId, version.id, version.assessment?.id ?? null, row, tx);
+  }
+
+  /** Whether the lesson is open to this learner (not locked by prerequisites or path order). */
+  async isLessonOpen(userId: string, lessonId: string): Promise<boolean> {
+    const lesson = await this.prisma.lesson.findFirst({ where: { id: lessonId, course: { enrolments: { some: { userId, revokedAt: null } } } }, select: { course: { select: { id: true } } } });
+    if (!lesson) return false;
+    const course = await this.prisma.course.findUniqueOrThrow({ where: { id: lesson.course.id } });
+    const ctx = await this.context.build(userId, course);
+    return ctx.states.get(lessonId) !== 'locked';
+  }
+
   progressView(row: { status: string; firstViewedAt: Date | null; understoodAt: Date | null; firstCompletedAt: Date | null }, hasAssessment: boolean) {
     return { status: row.status, viewed: !!row.firstViewedAt, understood: !!row.understoodAt, completed: row.status === 'completed', hasAssessment };
   }

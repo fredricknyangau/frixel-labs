@@ -3,6 +3,7 @@ import type { Prisma } from '../../../../generated/prisma/client.js';
 import { PrismaService } from '../../../../core/database/prisma.service.js';
 import { AppError } from '../../../../core/errors/app-error.js';
 import { blockRange, blockState, finishDecision, focusStepUnlocked, inRange, rangeMessage, remainingMs, type BlockTimes } from '../../domain/study.js';
+import { LearnerService } from '../learner.service.js';
 import { PreferencesService } from './preferences.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -16,7 +17,7 @@ export interface PlanInput { lessonId?: string; courseSlug?: string; goalText?: 
 
 @Injectable()
 export class SessionService {
-  constructor(private readonly prisma: PrismaService, private readonly prefs: PreferencesService) {}
+  constructor(private readonly prisma: PrismaService, private readonly prefs: PreferencesService, private readonly learner: LearnerService) {}
 
   // ---- sessions ----------------------------------------------------------
   async plan(userId: string, input: PlanInput) {
@@ -54,6 +55,9 @@ export class SessionService {
   abandon(userId: string, id: string) { return this.transition(userId, id, 'abandoned'); }
 
   private async transition(userId: string, id: string, to: 'active' | 'completed' | 'abandoned') {
+    // Read before the transaction: building the lesson-lock view is several queries and must not hold the session row lock.
+    const lessonId = to === 'completed' ? (await this.prisma.studySession.findFirst({ where: { id, userId }, select: { lessonId: true } }))?.lessonId ?? null : null;
+    const lessonOpen = lessonId ? await this.learner.isLessonOpen(userId, lessonId) : false;
     await this.prisma.$transaction(async (tx) => {
       await this.lockSession(tx, userId, id);
       const s = await tx.studySession.findFirstOrThrow({ where: { id, userId } });
@@ -68,6 +72,8 @@ export class SessionService {
       if (!allowed[to]!.includes(s.status)) throw AppError.conflict(`A ${s.status} session cannot become ${to}`);
       if (to !== 'active') await tx.focusBlock.updateMany({ where: { sessionId: id, userId, completedAt: null, cancelledAt: null }, data: { cancelledAt: now } });
       await tx.studySession.update({ where: { id }, data: to === 'active' ? { status: 'active', startedAt: s.startedAt ?? now } : { status: to, startedAt: s.startedAt ?? now, endedAt: now } });
+      // Logging a session for a lesson counts as viewing it; the shared rule may then complete it. Lock order: session (above), then progress.
+      if (to === 'completed' && s.lessonId && lessonOpen) await this.learner.recordViewedFromSession(userId, s.lessonId, tx);
     });
     return this.get(userId, id);
   }
@@ -237,7 +243,11 @@ export class SessionService {
     const attempts = s.lessonId
       ? await this.prisma.assessmentAttempt.findMany({ where: { userId: s.userId, createdAt: { gte: from, lte: s.endedAt ?? now }, assessment: { lessonVersion: { lessonId: s.lessonId } } }, orderBy: { createdAt: 'asc' }, select: { percent: true, passed: true } })
       : [];
+    const lesson = s.lessonId ? await this.prisma.lesson.findUnique({ where: { id: s.lessonId }, select: { slug: true, title: true, course: { select: { slug: true } }, progress: { where: { userId: s.userId }, select: { status: true, firstViewedAt: true, understoodAt: true } } } }) : null;
+    const p = lesson?.progress[0];
     return {
+      /** The lesson this session was for, and where it stands: Done shows it and links to the finish checklist when it is not completed. */
+      lesson: lesson ? { courseSlug: lesson.course.slug, slug: lesson.slug, title: lesson.title, viewed: !!p?.firstViewedAt, understood: !!p?.understoodAt, completed: p?.status === 'completed' } : null,
       id: s.id, status: s.status, goalText: s.goalText, outcomeKeys: s.outcomeKeys, plannedMinutes: s.plannedMinutes,
       lessonId: s.lessonId, courseId: s.courseId, method: s.method ? { id: s.method.id, slug: s.method.slug, name: s.method.name } : null,
       steps: { plan: !!s.planDoneAt, focus: !!s.focusDoneAt, check: !!s.checkDoneAt, reflect: !!s.reflectDoneAt },
