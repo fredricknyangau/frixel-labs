@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import type { Range } from "./lengths";
+import { chipClass } from "./chip";
 
 const field = "min-h-11 w-24 rounded-lg border border-border bg-black px-3 text-base text-text-primary";
 
@@ -20,9 +21,7 @@ export function DurationControl({ label, value, onChange, range, unit = "min", t
   const [text, setText] = useState(String(value));
   const [error, setError] = useState("");
   const paper = tone === "paper";
-  const chip = (on: boolean) => paper
-    ? `min-h-11 min-w-11 rounded-full border-[1.5px] border-[#1C1B19] px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${on ? "bg-[#1C1B19] text-[#F3EFE4]" : "bg-transparent text-[#1C1B19]"}`
-    : `min-h-11 min-w-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? "border-accent bg-accent text-canvas" : "border-neutral-4 text-text-primary"}`;
+  const chip = (on: boolean) => chipClass(on, paper ? "paper" : "dark");
 
   function check(raw: string) {
     setText(raw);
@@ -45,12 +44,12 @@ export function DurationControl({ label, value, onChange, range, unit = "min", t
           <span className="inline-flex items-center gap-2">
             <label htmlFor={`${id}-n`} className="sr-only">{label}, in {unit === "min" ? "minutes" : unit}</label>
             <input id={`${id}-n`} type="number" inputMode="numeric" min={range.min} max={range.max} step={1} value={text} aria-invalid={error ? true : undefined} aria-describedby={`${id}-h`}
-              onChange={(e) => check(e.target.value)} className={paper ? `${field} border-[#8C8676] bg-transparent text-[#1C1B19]` : field} />
-            <span aria-hidden="true" className={paper ? "text-sm text-[#4A463E]" : "text-sm text-text-secondary"}>{unit}</span>
+              onChange={(e) => check(e.target.value)} className={paper ? `${field} border-[var(--ink-soft)] bg-transparent text-[var(--ink)]` : field} />
+            <span aria-hidden="true" className={paper ? "text-sm text-[var(--ink-soft)]" : "text-sm text-text-secondary"}>{unit}</span>
           </span>
         )}
       </div>
-      <p id={`${id}-h`} className={`mt-1 text-[0.8125rem] ${paper ? "text-[#4A463E]" : "text-text-secondary"}`}>{range.min} to {range.max} {unit === "min" ? "minutes" : unit}.</p>
+      <p id={`${id}-h`} className={`mt-1 text-[0.8125rem] ${paper ? "text-[var(--ink-soft)]" : "text-text-secondary"}`}>{range.min} to {range.max} {unit === "min" ? "minutes" : unit}.</p>
       <p role="alert" className="mt-1 text-[0.8125rem] font-semibold text-danger">{error}</p>
     </div>
   );

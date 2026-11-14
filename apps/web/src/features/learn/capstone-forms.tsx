@@ -26,7 +26,7 @@ export function ProjectForm({ slug }: { slug: string }) {
       <label htmlFor="summary" className={`${labelClass} mt-4`}>What will you build? (a few sentences)</label>
       <textarea id="summary" name="summary" required minLength={10} maxLength={2000} rows={4} className={`${fieldClass} py-2`} />
       <div role="alert" aria-live="assertive">{error && <p className={errorClass}>{error}</p>}</div>
-      <Button type="submit" size="lg" className="mt-4" disabled={busy}>{busy ? "Creating…" : "Start my project"}</Button>
+      <Button shape="md" type="submit" size="lg" className="mt-4" disabled={busy}>{busy ? "Creating…" : "Start my project"}</Button>
     </form>
   );
 }
@@ -56,7 +56,7 @@ export function SubmissionForm({ slug, stage }: { slug: string; stage: number })
       <label htmlFor={`notes-${stage}`} className={`${labelClass} mt-3`}>Notes</label>
       <textarea id={`notes-${stage}`} name="notes" rows={4} maxLength={4000} className={`${fieldClass} py-2`} />
       <div role="alert" aria-live="assertive">{error && <p className={errorClass}>{error}</p>}</div>
-      <Button type="submit" size="md" className="mt-3" disabled={busy}>{busy ? "Submitting…" : "Submit for review"}</Button>
+      <Button shape="md" type="submit" size="md" className="mt-3" disabled={busy}>{busy ? "Submitting…" : "Submit for review"}</Button>
     </form>
   );
 }

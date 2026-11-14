@@ -40,7 +40,7 @@ export default async function CourseRoadmapPage({ params }: { params: Promise<{ 
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        {o.resume && <Button href={`/learn/courses/${o.course.slug}/${o.resume.lessonSlug}`} size="lg" className="!h-auto min-h-12 !whitespace-normal py-3 text-center">Continue: {o.resume.title}</Button>}
+        {o.resume && <Button shape="md" href={`/learn/courses/${o.course.slug}/${o.resume.lessonSlug}`} size="lg" className="!h-auto min-h-12 !whitespace-normal py-3 text-center">Continue: {o.resume.title}</Button>}
         <ProgressRing value={o.progress.completed} max={Math.max(1, o.progress.total)} label="lessons completed. Progress is a navigation aid, not a measure of mastery." />
       </div>
       {o.course.locked && (

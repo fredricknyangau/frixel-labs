@@ -6,6 +6,7 @@ import { useShell } from "@/features/learn/shell/shell-context";
 import { apiSend, rememberedSession, rememberSession } from "./study-api";
 import { useDraft } from "./use-draft";
 import type { JournalEntry, Session } from "./types";
+import { Button } from "@/components/ui/button";
 
 const FIELDS = [["learned", "Today I learned…"], ["hard", "What was hard…"], ["next", "Next time I will…"]] as const;
 
@@ -54,8 +55,8 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
         ) : <p className="mt-2 text-text-secondary">No session yet. You can still write.</p>}
         {recap && (recap.status === "planned" || recap.status === "active") && (
           <div className="mt-4 flex flex-wrap gap-2">
-            <button className="btn-pill btn-lime" disabled={busy} onClick={() => finish("complete")}>Finish session</button>
-            <button className="btn-pill" disabled={busy} onClick={() => finish("abandon")}>Close without finishing</button>
+            <Button shape="md" disabled={busy} onClick={() => finish("complete")}>Finish session</Button>
+            <Button shape="md" variant="outline" surface="paper" disabled={busy} onClick={() => finish("abandon")}>Close without finishing</Button>
           </div>
         )}
         {recap && (recap.status === "completed" || recap.status === "abandoned") && <p className="mt-3 text-text-secondary">This session is {recap.status === "completed" ? "finished" : "closed"}.</p>}
@@ -72,8 +73,8 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
               </div>
             ))}
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button type="submit" className="btn-pill btn-lime" disabled={busy}>{editing ? "Save changes" : "Save entry"}</button>
-              {editing && <button type="button" className="btn-pill" onClick={() => { setEditing(null); setLearned(""); setHard(""); setNext(""); }}>Cancel edit</button>}
+              <Button shape="md" type="submit" disabled={busy}>{editing ? "Save changes" : "Save entry"}</Button>
+              {editing && <Button shape="md" type="button" variant="outline" surface="paper" onClick={() => { setEditing(null); setLearned(""); setHard(""); setNext(""); }}>Cancel edit</Button>}
               <p role="status" className="hand text-2xl">{msg}</p>
             </div>
           </form>
@@ -82,7 +83,7 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
           <Paper aria-labelledby="past-h" className="journal-notebook">
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-[1.5px] pb-0.5" style={{ borderColor: "var(--ink)" }}>
               <h2 id="past-h" className="hand text-3xl font-bold">My study notes</h2>
-              <span className="font-mono text-[0.6875rem] tracking-[0.08em]" style={{ color: "var(--ink-soft)" }}>{entries.length} {entries.length === 1 ? "ENTRY" : "ENTRIES"}</span>
+              <span className="fx-mono-label" style={{ color: "var(--ink-soft)" }}>{entries.length} {entries.length === 1 ? "ENTRY" : "ENTRIES"}</span>
             </div>
             <ol className="mt-4 flex flex-col gap-6">{entries.map((e, n) => (
               <li key={e.id} className="relative pl-[54px]">
@@ -90,8 +91,8 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
                 <time className="font-mono text-xs" style={{ color: "var(--ink-soft)" }} dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).toUpperCase()}</time>
                 {FIELDS.map(([k, l]) => e[k] && <p key={k} className="ink-body mt-1"><span className="hand hl text-[1.5rem] font-bold">{l.replace("…", ":")}</span> {e[k]}</p>)}
                 <div className="mt-2 flex gap-2">
-                  <button className="btn-pill" onClick={() => { setEditing(e.id); setLearned(e.learned); setHard(e.hard); setNext(e.next); window.scrollTo({ top: 0 }); }}>Edit</button>
-                  <button className="btn-pill" onClick={() => remove(e.id)} aria-label={`Delete entry from ${new Date(e.createdAt).toLocaleDateString()}`}>Delete</button>
+                  <Button shape="md" variant="outline" surface="paper" onClick={() => { setEditing(e.id); setLearned(e.learned); setHard(e.hard); setNext(e.next); window.scrollTo({ top: 0 }); }}>Edit</Button>
+                  <Button shape="md" variant="outline" surface="paper" onClick={() => remove(e.id)} aria-label={`Delete entry from ${new Date(e.createdAt).toLocaleDateString()}`}>Delete</Button>
                 </div>
               </li>))}</ol>
           </Paper>

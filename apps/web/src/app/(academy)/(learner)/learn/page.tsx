@@ -8,13 +8,15 @@ import { WeekGoal, WindowLine } from "@/features/learn/dashboard/week";
 import { apiGet } from "@/features/learn/session";
 import type { MapLesson, ReviewItem } from "@/features/study/types";
 import { CheckIcon } from "@/components/ui/icons";
+import { StateBadge, type Status } from "@/features/learn/state-badge";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata = { title: "Today", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const cta = "inline-flex min-h-11 items-center rounded-md bg-accent px-[18px] py-3 font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const ghost = "inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-[18px] py-3 font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const mono = "font-mono text-[0.6875rem] tracking-[0.08em]";
+const cta = `${buttonClass({ shape: "md" })} no-underline`;
+const ghost = `${buttonClass({ shape: "md", variant: "outline" })} no-underline`;
+const mono = "fx-mono-label";
 const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-GB", { weekday: "short", timeZone: "Africa/Nairobi" }).toUpperCase() : "");
 
 /**
@@ -28,10 +30,10 @@ export default async function Today() {
   const lessonHref = (l: Pick<MapLesson, "slug">) => `/learn/courses/${course?.slug ?? week?.next?.courseSlug}/${l.slug}`;
 
   const rowState = (l: MapLesson, i: number, ls: MapLesson[]) => {
-    if (l.state === "completed") return { tag: "DONE", sub: "", on: false, link: true };
-    if (l.id === nextLesson?.id) return { tag: "NOW", sub: "", on: true, link: true };
-    if (l.state === "locked") return { tag: "", sub: `Opens after ${ls[i - 1]?.code ?? ls[i - 1]?.title ?? "the lesson before"}`, on: false, link: false };
-    return { tag: "OPEN", sub: "", on: false, link: true };
+    if (l.state === "completed") return { state: "completed" as Status, sub: "", on: false, link: true };
+    if (l.id === nextLesson?.id) return { state: "now" as Status, sub: "", on: true, link: true };
+    if (l.state === "locked") return { state: "locked" as Status, sub: `Opens after ${ls[i - 1]?.code ?? ls[i - 1]?.title ?? "the lesson before"}`, on: false, link: false };
+    return { state: "open" as Status, sub: "", on: false, link: true };
   };
 
   return (
@@ -43,14 +45,14 @@ export default async function Today() {
             {j.isNew ? `Karibu, ${j.first}.` : `Habari, ${j.first}.`} <span className="font-normal italic text-accent">{j.isNew ? "Your first step is below." : "One step today."}</span>
           </h1>
         </div>
-        {j.goal && <p className="text-sm text-fx-muted" data-testid="learning-goal">Your goal: <span className="text-text-primary">{j.goal}</span></p>}
+        {j.goal && <p className="text-sm text-text-secondary" data-testid="learning-goal">Your goal: <span className="text-text-primary">{j.goal}</span></p>}
         {week?.nextWindow && <WindowLine next={week.nextWindow} />}
       </div>
       <DashboardTabs active="today" journalLocked={!unlocks.journal.open} />
       {j.userId && <ProfileTip userId={j.userId} />}
 
       {week?.welcomeBack && (
-        <p className="rounded-lg border border-accent/40 bg-accent/[0.05] p-4 text-sm text-fx-muted">Welcome back. {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}One easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.</p>
+        <p className="rounded-lg border border-accent/40 bg-accent/[0.05] p-4 text-sm text-text-secondary">Welcome back. {week.welcomeBack.lastLesson ? <>You were last on <strong className="text-text-primary">{week.welcomeBack.lastLesson.title}</strong>. </> : null}One easy way back in: a {week.welcomeBack.suggestedSession.minutes}-minute session.</p>
       )}
 
       {d.courses.length === 0 ? (
@@ -58,7 +60,7 @@ export default async function Today() {
       ) : (
         <>
           <div className="flex flex-wrap gap-4">
-            <section aria-labelledby="next-h" className="flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-[#2F3B10] bg-[#0B0E05] p-6">
+            <section aria-labelledby="next-h" className="flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-xl border border-accent-edge bg-accent-wash p-6">
               <div className={`flex flex-wrap justify-between gap-2 ${mono}`}>
                 <span className="text-accent">YOUR NEXT STEP</span>
                 {current && step > 0 && <span className="text-fx-subtle">{current.number ? `MODULE ${current.number} · ` : ""}STEP {step} OF {current.total}</span>}
@@ -67,10 +69,10 @@ export default async function Today() {
                 <>
                   <div className="flex flex-col gap-2">
                     <h2 id="next-h" className="text-[1.5rem] font-semibold tracking-tight">{week.next.title}</h2>
-                    <p className="max-w-prose text-[0.9375rem] text-fx-muted">
+                    <p className="max-w-prose text-[0.9375rem] text-text-secondary">
                       {nextLesson?.outcomes[0] ? `${nextLesson.outcomes[0].replace(/\.$/, "")}. ` : ""}About {nextLesson?.estimatedMinutes ?? d.next?.estimatedMinutes ?? prefs.focusMinutes} minutes{d.next?.hasAssessment ? ", with a short check at the end" : ""}.
                     </p>
-                    {ov?.lastFuzzyLine && unlocks.journal.open && <p className="hand text-[1.375rem] text-fx-muted">your last journal line: “{ov.lastFuzzyLine}”</p>}
+                    {ov?.lastFuzzyLine && unlocks.journal.open && <p className="hand text-[1.375rem] text-text-secondary">your last journal line: “{ov.lastFuzzyLine}”</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href="/learn/plan" className={cta}>Start a {prefs.focusMinutes}-min session</Link>
@@ -80,7 +82,7 @@ export default async function Today() {
               ) : (
                 <>
                   <h2 id="next-h" className="text-xl font-semibold">Nothing is open right now</h2>
-                  <p className="text-sm text-fx-muted">Everything available is complete, or what is left is waiting on a lesson before it. Open the roadmap to see why.</p>
+                  <p className="text-sm text-text-secondary">Everything available is complete, or what is left is waiting on a lesson before it. Open the roadmap to see why.</p>
                   <div><Link href="/learn/map" className={ghost}>Open the roadmap</Link></div>
                 </>
               )}
@@ -105,12 +107,12 @@ export default async function Today() {
                   const s = rowState(l, i, ls);
                   const body = (
                     <>
-                      <span aria-hidden="true" className={`inline-flex size-6 flex-none items-center justify-center rounded-full border-[1.5px] text-xs font-bold ${l.state === "completed" ? "border-[#7A9620] bg-[#7A9620] text-canvas" : s.on ? "border-accent text-accent" : "border-neutral-4 text-fx-subtle"}`}>{l.state === "completed" ? <CheckIcon size={12} /> : i + 1}</span>
+                      <span aria-hidden="true" className={`inline-flex size-6 flex-none items-center justify-center rounded-full border-[1.5px] text-xs font-bold ${l.state === "completed" ? "border-accent-dim bg-accent-dim text-canvas" : s.on ? "border-accent text-accent" : "border-neutral-4 text-fx-subtle"}`}>{l.state === "completed" ? <CheckIcon size={12} /> : i + 1}</span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className={`text-[0.9375rem] ${s.on ? "font-semibold" : l.state === "locked" ? "text-fx-subtle" : ""}`}>{l.code ? `${l.code} ` : ""}{l.title}</span>
                         {s.sub && <span className="text-xs text-fx-subtle">{s.sub}</span>}
                       </span>
-                      {s.tag && <span className={`${mono} ${s.on ? "text-accent" : "text-fx-subtle"}`}>{s.tag}</span>}
+                      <StateBadge state={s.state} />
                     </>
                   );
                   return (
@@ -138,16 +140,16 @@ export default async function Today() {
                 return (
                   <li key={t.name} className="flex flex-col gap-1 rounded-lg border border-border p-3.5">
                     <div className="flex items-baseline justify-between gap-2">
-                      {t.s.open ? <Link href={t.href} className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold underline-offset-4 hover:underline">{t.name}</Link> : <span className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-fx-muted">{t.name}</span>}
-                      <span className={`${mono} ${t.s.open ? "text-accent" : "text-fx-subtle"}`}>{t.s.open ? "OPEN" : t.s.need > 1 ? `${left} MORE` : "LOCKED"}</span>
+                      {t.s.open ? <Link href={t.href} className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold underline-offset-4 hover:underline">{t.name}</Link> : <span className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-text-secondary">{t.name}</span>}
+                      <StateBadge state={t.s.open ? "open" : "locked"} label={t.s.open || t.s.need <= 1 ? undefined : `${left} more`} />
                     </div>
-                    <span className="text-[0.8125rem] text-fx-muted">{t.s.open ? t.text : `${t.s.opensWhen}.`}</span>
+                    <span className="text-[0.8125rem] text-text-secondary">{t.s.open ? t.text : `${t.s.opensWhen}.`}</span>
                   </li>
                 );
               })}
               <li className="flex flex-col gap-1 rounded-lg border border-border p-3.5">
-                <div className="flex items-baseline justify-between gap-2"><span className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-fx-muted">Capstone and portfolio</span><span className={`${mono} text-fx-subtle`}>MODULE 06</span></div>
-                <span className="text-[0.8125rem] text-fx-muted">The focus of module 06. Lessons before it link optional capstone milestones.</span>
+                <div className="flex items-baseline justify-between gap-2"><span className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-text-secondary">Capstone and portfolio</span><span className={`${mono} text-fx-subtle`}>MODULE 06</span></div>
+                <span className="text-[0.8125rem] text-text-secondary">The focus of module 06. Lessons before it link optional capstone milestones.</span>
               </li>
             </ul>
             {ov && ov.journal.length > 0 && unlocks.journal.open && <p className="text-xs text-fx-subtle">Last journal entry: {when(ov.journal[0]?.createdAt)}</p>}

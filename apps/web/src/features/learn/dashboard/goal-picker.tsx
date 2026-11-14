@@ -19,7 +19,7 @@ export function GoalPicker({ initial }: { initial: number | null }) {
   return (
     <div className="flex flex-col gap-2.5">
       <TargetControl label="Weekly goal" value={goal} onChange={change} />
-      <p role="alert" className="text-sm text-[#F2A07B]">{msg}</p>
+      <p role="alert" className="text-sm text-error-text">{msg}</p>
     </div>
   );
 }

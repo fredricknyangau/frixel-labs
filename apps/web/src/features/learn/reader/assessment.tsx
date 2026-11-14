@@ -7,6 +7,7 @@ import { apiSend } from "@/lib/client-api";
 import { useDraft } from "@/features/study/use-draft";
 import { Html, QuestionFeedback } from "../feedback-card";
 import type { AssessmentPayload, AttemptView } from "../types";
+import { Chip } from "@/features/study/chip";
 
 /** Deterministic shuffle (seeded per lesson version + question), so server and client render the same order. Scoring never depends on order. */
 function shuffled<T>(items: T[], seed: string): T[] {
@@ -43,11 +44,11 @@ function ExplainWhy({ q, index, courseSlug, lessonSlug, versionId }: { q: Assess
       <legend className="px-1 font-medium ink"><span className="font-mono">{index}.</span> <Html html={q.promptHtml} /> <span className="ml-2 text-xs font-normal text-text-secondary">(explain it; not scored)</span></legend>
       <label htmlFor={`ew-${q.id}`} className="sr-only">Your explanation</label>
       <textarea id={`ew-${q.id}`} rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} disabled={!!ref} className="mt-2 w-full rounded-lg border border-border bg-black p-3 text-base" />
-      {!ref ? <Button type="button" variant="secondary" size="md" className="mt-2" onClick={compare} disabled={busy}>Compare with the model answer</Button> : (
+      {!ref ? <Button shape="md" type="button" variant="secondary" size="md" className="mt-2" onClick={compare} disabled={busy}>Compare with the model answer</Button> : (
         <div role="status" aria-live="polite" className="mt-3 border-l-2 border-accent pl-3 text-sm">
           <p className="font-medium">Model answer</p><p className="text-text-secondary"><Html html={ref.modelAnswerHtml} /></p>
           <p className="mt-2 font-medium">How close was your explanation?</p>
-          <div className="mt-1 flex flex-wrap gap-2">{RATE.map(([v, l]) => <button key={v} type="button" aria-pressed={ref.selfRating === v} onClick={() => rate(v)} className={`min-h-11 rounded-full border px-4 text-sm ${ref.selfRating === v ? "border-accent bg-accent text-canvas" : "border-border"}`}>{l}</button>)}</div>
+          <div className="mt-1 flex flex-wrap gap-2">{RATE.map(([v, l]) => <Chip key={v} on={ref.selfRating === v} onClick={() => rate(v)}>{l}</Chip>)}</div>
           <p className="mt-1 text-xs text-text-secondary">Your own rating is kept as reflection. It does not change your score.</p>
         </div>
       )}
@@ -138,9 +139,9 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
             })}
           </ol>
           <div className="mt-4 flex flex-wrap gap-3">
-            {!exhausted && !result.passed && <Button type="button" size="lg" onClick={retry}>Try again</Button>}
-            {result.canReveal && <Button type="button" variant="secondary" size="lg" onClick={showAnswer} disabled={busy}>Show the answer</Button>}
-            {result.passed && !exhausted && <Button type="button" variant="secondary" size="md" onClick={retry}>Retake for practice</Button>}
+            {!exhausted && !result.passed && <Button shape="md" type="button" size="lg" onClick={retry}>Try again</Button>}
+            {result.canReveal && <Button shape="md" type="button" variant="secondary" size="lg" onClick={showAnswer} disabled={busy}>Show the answer</Button>}
+            {result.passed && !exhausted && <Button shape="md" type="button" variant="secondary" size="md" onClick={retry}>Retake for practice</Button>}
           </div>
           <p className="mt-3 text-sm text-text-secondary">{result.passed ? "Next: confirm your understanding in the checklist below." : "Your earlier attempts stay in your history."}</p>
           <div role="alert" aria-live="assertive">{error && <p className="mt-3 rounded-lg border border-danger/60 bg-danger/10 px-3 py-2 text-sm">{error}</p>}</div>
@@ -164,7 +165,7 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
                     return (
                       <label key={o.id} htmlFor={id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-1 hover:bg-surface-2 has-[:checked]:border-accent has-[:checked]:bg-accent/10">
                         <input id={id} type={multi ? "checkbox" : "radio"} name={q.id} value={o.id} checked={(answers[q.id] ?? []).includes(o.id)}
-                          onChange={(e) => set(q.id, o.id, multi, e.target.checked)} className="size-5 accent-[#C6F115]" />
+                          onChange={(e) => set(q.id, o.id, multi, e.target.checked)} className="size-5 accent-accent" />
                         <span><Html html={o.labelHtml} /></span>
                       </label>
                     );
@@ -174,7 +175,7 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
             );
           })}
           <div role="alert" aria-live="assertive">{error && <p className="rounded-lg border border-danger/60 bg-danger/10 px-3 py-2 text-sm">{error}</p>}</div>
-          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={busy}>{busy ? "Checking…" : "Submit answers"}</Button>
+          <Button shape="md" type="submit" size="lg" className="w-full sm:w-auto" disabled={busy}>{busy ? "Checking…" : "Submit answers"}</Button>
         </form>
       )}
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { apiSend } from "@/lib/client-api";
 import type { ReviewItem } from "@/features/study/types";
 import { CheckIcon, CrossIcon } from "@/components/ui/icons";
+import { buttonClass } from "@/components/ui/button";
 
 type Resp = { correct: boolean; correctOptionIds?: string[]; explanationHtml?: string; hintHtml?: string | null; whyHtml?: string[]; canRetry?: boolean };
 const Html = ({ html }: { html: string }) => <span dangerouslySetInnerHTML={{ __html: html }} />; // inline Markdown rendered at publish time with html:false
@@ -45,7 +46,8 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
     if (i + 1 < items.length) { setI(i + 1); setPicked(null); setResp(null); setTries(0); } else setPhase("done");
   }
 
-  const btn = "min-h-11 rounded-md px-[18px] py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const primary = buttonClass({ shape: "md" });
+  const outline = buttonClass({ shape: "md", variant: "outline" });
   const revealed = !!resp?.correctOptionIds;
   return (
     <section id="review" aria-labelledby="review-h" className="flex scroll-mt-4 flex-col gap-4 rounded-xl border border-border p-6">
@@ -53,13 +55,13 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
         <h2 id="review-h" className="text-lg font-semibold">Due for review</h2>
         <span className="font-mono text-xs text-fx-subtle">{phase === "done" || total === 0 ? "NOTHING DUE" : `${total} DUE TODAY`}</span>
       </div>
-      <p className="text-sm leading-relaxed text-fx-muted">Questions you missed come back a few days later. Answer them again before they fade.</p>
+      <p className="text-sm leading-relaxed text-text-secondary">Questions you missed come back a few days later. Answer them again before they fade.</p>
 
-      {total === 0 && phase !== "done" && <p className="text-sm text-fx-muted">Nothing is due. Questions you miss on a first attempt will appear here after a day, then after 3, 7, 14 and 30 days.</p>}
+      {total === 0 && phase !== "done" && <p className="text-sm text-text-secondary">Nothing is due. Questions you miss on a first attempt will appear here after a day, then after 3, 7, 14 and 30 days.</p>}
 
       {total > 0 && phase === "idle" && (
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => setPhase("active")} className={`${btn} border border-neutral-4 hover:border-text-secondary`}>Review {items.length} question{items.length === 1 ? "" : "s"} · about {minutes} min</button>
+          <button type="button" onClick={() => setPhase("active")} className={outline}>Review {items.length} question{items.length === 1 ? "" : "s"} · about {minutes} min</button>
           {items[0] && <span className="text-[0.8125rem] text-fx-subtle">From {[...new Set(items.map((x) => x.lesson.title))].slice(0, 2).join(" and ")}</span>}
         </div>
       )}
@@ -76,21 +78,21 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
             const isWrong = isPicked && resp && !resp.correct && !revealed;
             return (
               <button key={o.id} type="button" aria-pressed={isPicked} disabled={busy} onClick={() => pick(o.id)}
-                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border-[1.5px] px-3.5 py-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isRight ? "border-accent bg-[#11160A]" : isWrong ? "border-[#F2A07B] bg-[#1A0F0A]" : "border-neutral-4 bg-black"}`}>
+                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border-[1.5px] px-3.5 py-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isRight ? "border-accent bg-accent-wash" : isWrong ? "border-error-text bg-error-wash" : "border-neutral-4 bg-black"}`}>
                 <span><span aria-hidden="true">{String.fromCharCode(65 + oi)}. </span><Html html={o.labelHtml} /></span>
                 <span className="inline-flex items-center gap-1 font-mono text-xs">{isRight ? <><CheckIcon />Correct</> : isWrong ? <><CrossIcon />Not this</> : null}</span>
               </button>
             );
           })}
-          <div aria-live="polite" className="min-h-[22px] text-sm leading-normal text-[#E5E5E5]">
+          <div aria-live="polite" className="min-h-[22px] text-sm leading-normal text-text-soft">
             {resp?.correct && <>Right. {resp.explanationHtml && <Html html={resp.explanationHtml} />}</>}
-            {resp && !resp.correct && !revealed && <>{resp.hintHtml ? <>Hint: <Html html={resp.hintHtml} /></> : "Not this one."} Try again.{resp.whyHtml?.map((w, k) => <span key={k} className="block text-fx-muted"><Html html={w} /></span>)}</>}
+            {resp && !resp.correct && !revealed && <>{resp.hintHtml ? <>Hint: <Html html={resp.hintHtml} /></> : "Not this one."} Try again.{resp.whyHtml?.map((w, k) => <span key={k} className="block text-text-secondary"><Html html={w} /></span>)}</>}
             {revealed && !resp!.correct && <>The answer is marked above. {resp!.explanationHtml && <Html html={resp!.explanationHtml} />}</>}
-            {error && <span role="alert" className="text-[#F2A07B]">{error}</span>}
+            {error && <span role="alert" className="text-error-text">{error}</span>}
           </div>
           <div className="flex flex-wrap gap-3">
-            {resp && !resp.correct && !revealed && <button type="button" disabled={busy} onClick={show} className={`${btn} border border-neutral-4`}>Show the answer</button>}
-            {(resp?.correct || revealed) && <button type="button" onClick={next} className={`${btn} bg-accent text-canvas`}>{i + 1 < items.length ? "Next question" : "Finish review"}</button>}
+            {resp && !resp.correct && !revealed && <button type="button" disabled={busy} onClick={show} className={outline}>Show the answer</button>}
+            {(resp?.correct || revealed) && <button type="button" onClick={next} className={primary}>{i + 1 < items.length ? "Next question" : "Finish review"}</button>}
           </div>
         </fieldset>
       )}
@@ -98,7 +100,7 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
       {phase === "done" && (
         <div role="status" className="flex flex-col gap-1">
           <span className="font-semibold">Review done: {first.filter(Boolean).length} of {first.length} right first time.</span>
-          <span className="text-sm text-fx-muted">Right answers come back later, misses come back tomorrow.</span>
+          <span className="text-sm text-text-secondary">Right answers come back later, misses come back tomorrow.</span>
         </div>
       )}
     </section>

@@ -20,9 +20,9 @@ export function DashboardTabs({ active, journalLocked = false }: { active: Dashb
           return (
             <li key={t.id}>
               <Link href={t.href} aria-current={on ? "page" : undefined}
-                className={`relative -mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? "border-accent font-semibold text-text-primary" : "border-transparent font-medium text-fx-muted hover:text-text-primary"}`}>
+                className={`relative -mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? "border-accent font-semibold text-text-primary" : "border-transparent font-medium text-text-secondary hover:text-text-primary"}`}>
                 {t.label}
-                {t.id === "journal" && journalLocked && <span className="font-mono text-[0.625rem] tracking-[0.08em] text-fx-subtle">LOCKED<span className="sr-only">, opens after your first study session</span></span>}
+                {t.id === "journal" && journalLocked && <span className="fx-mono-label text-fx-subtle">LOCKED<span className="sr-only">, opens after your first study session</span></span>}
               </Link>
             </li>
           );

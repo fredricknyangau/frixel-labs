@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 import { usePathname } from "next/navigation";
 import { apiSend } from "@/lib/client-api";
+import { Button } from "@/components/ui/button";
 
 type Phase = "idle" | "open" | "sending" | "sent";
 
@@ -27,7 +28,7 @@ export function PilotFeedbackCard({ startOpen = false }: { startOpen?: boolean }
   const ghost = "min-h-11 rounded-md border border-neutral-4 bg-transparent px-3 text-[0.8125rem] font-medium text-text-primary hover:border-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   return (
     <section aria-label="Pilot feedback" className="flex flex-col gap-2.5 rounded-xl border border-border p-3.5">
-      <p className="font-mono text-[0.6875rem] tracking-[0.12em] text-accent">PILOT · FREE</p>
+      <p className="fx-mono-label text-accent">PILOT · FREE</p>
       {phase === "idle" && (
         <>
           <p className="text-[0.8125rem] leading-normal text-text-secondary">Tell us what&rsquo;s working and what isn&rsquo;t. It shapes the next module.</p>
@@ -41,10 +42,10 @@ export function PilotFeedbackCard({ startOpen = false }: { startOpen?: boolean }
               className="resize-y rounded-md border border-neutral-4 bg-black p-2 text-[0.8125rem] text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" />
           </label>
           <div className="flex gap-2">
-            <button type="button" disabled={phase === "sending"} onClick={send} className="min-h-11 flex-1 rounded-md bg-accent px-3 text-[0.8125rem] font-semibold text-canvas disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{phase === "sending" ? "Sending…" : "Send"}</button>
+            <Button shape="md" type="button" disabled={phase === "sending"} onClick={send} className="flex-1">{phase === "sending" ? "Sending…" : "Send"}</Button>
             <button type="button" className={ghost} onClick={() => { setPhase("idle"); setText(""); setError(""); }}>Cancel</button>
           </div>
-          <p id={errId} role="alert" className="text-xs text-[#F2A07B]">{error}</p>
+          <p id={errId} role="alert" className="text-xs text-error-text">{error}</p>
         </div>
       )}
       {phase === "sent" && <p role="status" className="text-[0.8125rem] leading-normal">Thanks. Your note is with the Academy team.</p>}

@@ -6,6 +6,7 @@ import { unwrap, apiGet } from "@/features/learn/session";
 import type { CapstonePayload } from "@/features/learn/types";
 import { AiDisclosure, DecisionRecords, type DecisionRecord } from "@/features/study/capstone-v2";
 import { ArrowRightIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Capstone", robots: { index: false } };
@@ -56,7 +57,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
 
       {brief && (
         <section aria-labelledby="brief-h" className="nb-panel nb-grid mt-6 p-5 sm:p-6">
-          <p className="font-mono text-xs uppercase tracking-[0.08em] text-text-secondary">Client brief · the client below is fictional</p>
+          <p className="fx-mono-label uppercase text-text-secondary">Client brief · the client below is fictional</p>
           <h2 id="brief-h" className="mt-1 text-h3 font-medium">{brief.client}</h2>
           <p className="mt-3 max-w-prose text-sm">{brief.problem}</p>
           <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
@@ -142,7 +143,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
               <ul className="mt-3 space-y-3">{defs.data.items.map((d) => <li key={d.id} className="rounded-xl border border-border p-4 text-sm"><p className="font-medium">{d.format === "live" ? "Live" : "Recorded"} defence: {d.outcome === "passed" ? "passed" : "revisit some points"}</p><p className="mt-1 text-text-secondary">Change task: {d.changeTaskResult}</p>{d.reviewerQuestions.length > 0 && <ul className="mt-1 list-disc pl-5 text-text-secondary">{d.reviewerQuestions.map((q) => <li key={q}>{q}</li>)}</ul>}{d.notes && <p className="mt-1">{d.notes}</p>}</li>)}</ul>
             ) : <p className="mt-3 text-sm text-text-secondary">No defence recorded yet.</p>}
           </section>
-          <p className="mt-10"><Link href="/learn/portfolio" className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-medium hover:border-accent">Build your proof portfolio (optional, private until you consent)<ArrowRightIcon className="ml-1.5" /></Link></p>
+          <p className="mt-10"><Button shape="md" variant="outline" href="/learn/portfolio">Build your proof portfolio (optional, private until you consent)<ArrowRightIcon /></Button></p>
         </>
       )}
 

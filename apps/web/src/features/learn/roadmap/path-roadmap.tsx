@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { CircledNumber, NotebookPanel, StepArrow } from "@/components/notebook";
 import { StateBadge } from "../state-badge";
 import type { MilestoneRef, NodeState } from "../types";
+import { Button } from "@/components/ui/button";
 
 export type RoadmapNode = {
   id: string; title: string; state: NodeState; estimate: number; outcomes: string[]; requires: string[];
@@ -55,7 +56,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
         </span>
         <button
           type="button" aria-expanded={isOpen} aria-controls={panelId} onClick={() => select(n.id)}
-          className={`flex min-h-12 w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isOpen ? "border-accent bg-white/[0.04]" : related ? "border-accent/60" : "border-border bg-surface-1"}`}
+          className={`flex min-h-12 w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors hover:border-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isOpen ? "border-accent bg-white/[0.04]" : related ? "border-accent/60" : "border-border bg-surface-1"}`}
         >
           <span className="min-w-0 font-medium text-balance">{n.title}{n.optional && <span className="ml-2 text-xs font-normal text-text-secondary">(optional)</span>}</span>
           <span className="flex items-center gap-2"><span className="font-mono text-xs text-text-secondary">~{n.estimate} min</span><StateBadge state={n.state} /></span>
@@ -74,7 +75,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
             )}
             <div className="mt-3">
               {n.state === "locked" ? <p className="text-warning">Locked: {n.requires.length ? `finish ${n.requires.join(", ")} first.` : "a prerequisite is not met yet."}</p>
-                : n.href ? <Link href={n.href} className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-canvas hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black">{n.state === "completed" ? "Review lesson" : n.state === "in_progress" ? "Continue" : "Open"}</Link>
+                : n.href ? <Button shape="md" href={n.href}>{n.state === "completed" ? "Review lesson" : n.state === "in_progress" ? "Continue" : "Open"}</Button>
                 : preview ? <p className="text-text-secondary">Lessons open after you are invited and signed in.</p> : null}
             </div>
           </NotebookPanel>
@@ -90,7 +91,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
         <div role="group" aria-label="Roadmap view" className="inline-flex rounded-full border border-border p-0.5">
           {(["map", "outline"] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
-              className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${view === v ? "bg-accent font-medium text-canvas" : "text-text-secondary hover:text-text-primary"}`}>
+              className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${view === v ? "bg-accent font-medium text-canvas" : "text-text-secondary hover:text-text-primary"}`}>
               {v === "map" ? "Map" : "Outline"}
             </button>
           ))}
@@ -115,7 +116,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
           <div>
             {courses.length > 0 && (
               <section aria-label="Courses in this path" className="mb-6">
-                <h3 className="font-mono text-xs uppercase tracking-[0.08em] text-text-secondary">Courses in this path</h3>
+                <h3 className="fx-mono-label uppercase text-text-secondary">Courses in this path</h3>
                 <ol className="relative mt-3 space-y-3 before:absolute before:left-3.5 before:top-4 before:h-[calc(100%-2rem)] before:border-l before:border-dashed before:border-neutral-4">{courses.map(nodeRow)}</ol>
               </section>
             )}
@@ -130,7 +131,7 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
 
           {capstone && (
             <section aria-label="Capstone track" className="expanded:border-l expanded:border-dashed expanded:border-neutral-4 expanded:pl-6">
-              <h3 className="font-mono text-xs uppercase tracking-[0.08em] text-text-secondary">Capstone track (runs in parallel)</h3>
+              <h3 className="fx-mono-label uppercase text-text-secondary">Capstone track (runs in parallel)</h3>
               <p className="mt-1 text-sm text-text-secondary">{capstone.title}. {capstone.started ? "" : "Start your project to open the milestones."}</p>
               <ol className="mt-3 space-y-2">
                 {capstone.milestones.map((m, i) => {
@@ -138,13 +139,13 @@ export function PathRoadmap({ label, courses = [], groups, capstone, preview = f
                   return (
                     <li key={m.key}>
                       <button type="button" aria-pressed={stage === m.stage} onClick={() => setStage((cur) => (cur === m.stage ? null : m.stage))}
-                        className={`flex min-h-12 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${active ? "border-accent bg-accent/[0.06]" : "border-border bg-surface-1"}`}>
+                        className={`flex min-h-12 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left hover:border-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active ? "border-accent bg-accent/[0.06]" : "border-border bg-surface-1"}`}>
                         <CircledNumber n={m.stage} />
                         <span className="min-w-0"><span className="block font-medium">{m.title}</span><span className="block text-xs text-text-secondary">{MILESTONE_STATUS[m.status ?? "not_started"]}</span></span>
                       </button>
                       {stage === m.stage && (
                         <div className="ml-4 mt-1 border-l-2 border-accent pl-3 text-sm">
-                          {m.lessons.length ? (<><p className="text-text-secondary">Supported by:</p><ul className="mt-1 space-y-1">{m.lessons.map((l) => <li key={l.id}><button type="button" onClick={() => { setOpen(l.id); document.getElementById(`${uid}-${l.id}`)?.scrollIntoView({ block: "center" }); }} className="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{l.title}</button></li>)}</ul></>) : <p className="text-text-secondary">No lesson in this course is linked to this milestone yet.</p>}
+                          {m.lessons.length ? (<><p className="text-text-secondary">Supported by:</p><ul className="mt-1 space-y-1">{m.lessons.map((l) => <li key={l.id}><button type="button" onClick={() => { setOpen(l.id); document.getElementById(`${uid}-${l.id}`)?.scrollIntoView({ block: "center" }); }} className="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{l.title}</button></li>)}</ul></>) : <p className="text-text-secondary">No lesson in this course is linked to this milestone yet.</p>}
                           {capstone.href && <Link href={`${capstone.href}#stage-${m.stage}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Open this milestone</Link>}
                         </div>
                       )}

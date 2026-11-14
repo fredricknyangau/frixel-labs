@@ -13,6 +13,8 @@ import { apiRead, rememberedSession, rememberSession } from "@/features/study/st
 import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
 import { CheckIcon, LockIcon, PencilIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
+import { Button, buttonClass } from "@/components/ui/button";
+import { HAND_TITLE } from "@/features/study/paper";
 
 type Step = "plan" | "focus" | "check" | "reflect" | "done";
 const ORDER: Exclude<Step, "done">[] = ["plan", "focus", "check", "reflect"];
@@ -20,8 +22,9 @@ const LABEL: Record<Step, string> = { plan: "Plan", focus: "Focus", check: "Chec
 const LONG: Record<Exclude<Step, "done">, string> = { plan: "Plan the goal and method", focus: "Focus block on the lesson", check: "End-of-lesson questions", reflect: "Journal line for next time" };
 const RATING_WORDS = ["Confusing", "Unclear in places", "OK", "Clear", "Very clear"];
 const ink = "text-[var(--ink)]";
-const darkBtn = "min-h-12 rounded-md bg-[var(--ink)] px-[22px] py-3.5 text-[0.9375rem] font-semibold text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
-const pill = "min-h-11 rounded-full border-[1.5px] border-[var(--ink)] bg-transparent px-3.5 py-2 text-[0.8125rem] font-medium text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
+const primaryBtn = buttonClass({ shape: "md", size: "lg" });
+const outlineBtn = buttonClass({ shape: "md", size: "lg", variant: "outline", surface: "paper" });
+const pill = buttonClass({ shape: "md", variant: "outline", surface: "paper", size: "sm", className: "px-3.5 text-[0.8125rem]" });
 
 export type FlowProps = {
   initialStep: Step; lesson: { id: string; courseSlug: string; slug: string; title: string; code: string | null; bodyHtml: string; summaryHtml: string; hasQuiz: boolean };
@@ -153,18 +156,18 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const reach = ORDER.findIndex((k) => !steps[k]) === -1 ? 3 : ORDER.findIndex((k) => !steps[k]);
   const reachName = ORDER[reach]!;
   const eyebrow = { plan: "STEP 1 OF 4 · PLAN", focus: `STEP 2 OF 4 · FOCUS${method ? ` · ${method.name.toUpperCase()}` : ""}`, check: "STEP 3 OF 4 · CHECK", reflect: "STEP 4 OF 4 · REFLECT", done: "SESSION COMPLETE" }[step];
-  const h1 = "hand m-0 text-[2.5rem] font-bold leading-[72px]";
+  const h1 = `${HAND_TITLE} m-0 leading-[72px]`;
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
       <header className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2.5 text-sm">
-          <Link href="/learn/map" className="inline-flex min-h-11 items-center text-fx-muted no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
+          <Link href="/learn/map" className="inline-flex min-h-11 items-center text-text-secondary no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
           <span>{lesson.code ? `${lesson.code} ` : ""}{lesson.title}</span>
         </div>
         <div className="flex w-full flex-col gap-2 medium:w-auto medium:flex-row medium:items-center medium:gap-3">
           <nav aria-label="Session steps" className="w-full medium:w-auto">
-            <p aria-hidden="true" className="mb-1.5 font-mono text-[0.6875rem] tracking-[0.1em] text-fx-subtle medium:hidden">STEP {Math.min(cur + 1, 4)} OF 4</p>
+            <p aria-hidden="true" className="mb-1.5 fx-mono-label text-fx-subtle medium:hidden">STEP {Math.min(cur + 1, 4)} OF 4</p>
             <ol className="grid grid-cols-4 gap-1.5 medium:flex medium:flex-wrap">
               {ORDER.map((id, i) => {
                 const active = i === cur, done = steps[id], locked = i > reach && step !== "done";
@@ -172,7 +175,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                   <li key={id} className="contents">
                     <button type="button" aria-current={active ? "step" : undefined} aria-disabled={locked || step === "done" ? true : undefined} aria-describedby={locked ? `lock-${id}` : undefined}
                       onClick={() => { if (locked || step === "done") return; stopSpeech(); setStep(id); }}
-                      className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-fx-muted"} ${locked ? "cursor-not-allowed opacity-60" : ""}`}`}>
+                      className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-text-secondary"} ${locked ? "cursor-not-allowed opacity-60" : ""}`}`}>
                       {done ? <CheckIcon className="mr-1 inline align-[-2px]" /> : locked ? <LockIcon className="mr-1 inline align-[-2px]" /> : null}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : locked ? " (locked)" : ""}</span></button>
                     {locked && <span id={`lock-${id}`} className="sr-only">Finish {LABEL[reachName]} first</span>}
                   </li>
@@ -181,7 +184,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
             </ol>
           </nav>
           <button type="button" aria-expanded={toolsVisible} aria-controls="session-tools" onClick={() => setToolsVisible(!toolsVisible)}
-            className="hidden min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-fx-muted hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:inline-flex">
+            className="hidden min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-text-secondary hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:inline-flex">
             {toolsVisible ? "Hide tools" : "Show tools"}
           </button>
         </div>
@@ -189,7 +192,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-[999_1_600px] focus:outline-none">
         <div className="paper paper-ruled paper-margin min-h-[760px] py-8 pr-7">
-          <p className="font-mono text-[0.6875rem] tracking-[0.1em]" style={{ color: "var(--ink-soft)" }}>{eyebrow}</p>
+          <p className="fx-mono-label" style={{ color: "var(--ink-soft)" }}>{eyebrow}</p>
 
           {step === "plan" && (
             <div className="flex flex-col">
@@ -211,7 +214,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <DurationControl tone="paper" label="Planned session length" value={sessionMinutes} onChange={setSessionMinutes} range={SESSION} onValid={(ok) => setDurationsOk((d) => ({ ...d, session: ok }))} />
               </div>
               {lastFuzzyLine && <p className="hand text-[1.375rem]" style={{ color: "var(--ink-soft)" }}>From your last journal: “{lastFuzzyLine}”</p>}
-              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy || !durationsOk.focus || !durationsOk.session} onClick={goFocus} className={darkBtn}>Start focus block</button></div>
+              <div className="mt-6 leading-snug"><Button shape="md" size="lg" type="button" disabled={busy || formBusy || !durationsOk.focus || !durationsOk.session} onClick={goFocus}>Start focus block</Button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
@@ -259,7 +262,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               </section>
               </>)}
               <div className="mt-7 leading-snug">
-                <button type="button" disabled={formBusy || (!steps.focus && !offerBreak)} onClick={goCheck} className={`${darkBtn} disabled:opacity-50`}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</button>
+                <Button shape="md" size="lg" type="button" disabled={formBusy || (!steps.focus && !offerBreak)} onClick={goCheck}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</Button>
                 {!steps.focus && !offerBreak && <p className="mt-2 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Finish your focus block first (or press &ldquo;I&rsquo;m done&rdquo; in the timer). It unlocks the check.</p>}
                 <p role="alert" className="mt-2 text-sm font-semibold note-red">{msg}</p>
               </div>
@@ -272,7 +275,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               {lesson.hasQuiz && !own
                 ? <div className="leading-normal">{quizSlot}<p className="mt-3 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Submit your answers to unlock the next step. You do not have to pass: a wrong answer shows the explanation and you can try again.</p></div>
                 : <p className="text-[0.9375rem]">No check for this session. Go on to your journal line.</p>}
-              <div className="leading-snug"><button type="button" disabled={formBusy} onClick={goReflect} className={`${darkBtn} disabled:opacity-50`}>Write my journal line</button></div>
+              <div className="leading-snug"><Button shape="md" size="lg" type="button" disabled={formBusy} onClick={goReflect}>Write my journal line</Button></div>
               <p role="alert" className="text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
@@ -286,14 +289,14 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 </label>
               ))}
               <p className="mt-3 text-[0.8125rem] leading-normal" style={{ color: "var(--ink-soft)" }}>Your last line opens the plan step of your next session. Only you can read your journal.</p>
-              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy} onClick={logSession} className={darkBtn}>Log this session</button></div>
+              <div className="mt-6 leading-snug"><Button shape="md" size="lg" type="button" disabled={busy || formBusy} onClick={logSession}>Log this session</Button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
 
           {step === "done" && (
             <div className="flex flex-col">
-              <div className="flex items-center gap-3"><h1 className="hand m-0 text-[2.75rem] font-bold leading-[72px]">Session logged</h1><CheckIcon size={32} className="text-[var(--ink)]" /></div>
+              <div className="flex items-center gap-3"><h1 className={h1}>Session logged</h1><CheckIcon size={32} className="text-[var(--ink)]" /></div>
               <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 text-base">
                 <dt className="text-[var(--ink-soft)]">Method</dt><dd className="m-0 font-semibold">{method?.name ?? "Not chosen"}</dd>
                 <dt className="text-[var(--ink-soft)]">Focus</dt><dd className="m-0 font-semibold">{recap?.focusMinutes ?? 0} {recap?.focusMinutes === 1 ? "minute" : "minutes"}</dd>
@@ -310,8 +313,8 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <p role="status" className="mt-2 min-h-5 text-sm">{rating ? "Thanks. This goes to the Academy team." : msg}</p>
               </fieldset>
               <div className="mt-5 flex flex-wrap gap-3 leading-snug">
-                <a href="/learn/plan" className={`${darkBtn} no-underline`}>Plan the next session</a>
-                <Link href="/learn" className="inline-flex min-h-12 items-center rounded-md border-[1.5px] border-[var(--ink)] px-[22px] text-[0.9375rem] font-semibold text-[var(--ink)] no-underline">Back to dashboard</Link>
+                <a href="/learn/plan" className={`${primaryBtn} no-underline`}>Plan the next session</a>
+                <Link href="/learn" className={`${outlineBtn} no-underline`}>Back to dashboard</Link>
               </div>
             </div>
           )}
@@ -323,18 +326,18 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
         <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
 
         <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
-          <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
+          <h2 id="checklist-h" className="m-0 fx-mono-label font-medium text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
               const active = i === cur, done = steps[id];
-              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-fx-muted line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
+              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-text-secondary line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
             })}
           </ol>
         </section>
 
         <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-5 medium:p-6">
-          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-fx-muted">PLANNED</span></div>
-          <p className="m-0 text-[0.8125rem] leading-normal text-fx-muted">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
+          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-text-secondary">PLANNED</span></div>
+          <p className="m-0 text-[0.8125rem] leading-normal text-text-secondary">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
         </section>
         </aside>
       ) : (
@@ -344,18 +347,18 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
         <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
 
         <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
-          <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
+          <h2 id="checklist-h" className="m-0 fx-mono-label font-medium text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
               const active = i === cur, done = steps[id];
-              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-fx-muted line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
+              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-text-secondary line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
             })}
           </ol>
         </section>
 
         <section aria-labelledby="partner-h" className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-4 p-5 medium:p-6">
-          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-fx-muted">PLANNED</span></div>
-          <p className="m-0 text-[0.8125rem] leading-normal text-fx-muted">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
+          <div className="flex items-center justify-between"><h2 id="partner-h" className="m-0 text-sm font-semibold">Ask about this lesson</h2><span className="font-mono text-[0.6875rem] text-text-secondary">PLANNED</span></div>
+          <p className="m-0 text-[0.8125rem] leading-normal text-text-secondary">An AI study partner limited to this lesson. Not in the pilot until we can test its answers.</p>
         </section>
           </aside>
         </Modal>

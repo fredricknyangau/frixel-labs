@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { WEEKLY } from "./lengths";
+import { chipClass } from "./chip";
 
 const PRESETS = [3, 5, 7] as const;
 
@@ -15,9 +16,7 @@ export function TargetControl({ value, onChange, onValid, label = "Study session
   const [text, setText] = useState(value === null ? "" : String(value));
   const [error, setError] = useState("");
   const paper = tone === "paper";
-  const chip = (on: boolean) => paper
-    ? `min-h-11 min-w-11 rounded-full border-[1.5px] border-[#1C1B19] px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${on ? "bg-[#1C1B19] text-[#F3EFE4]" : "bg-transparent text-[#1C1B19]"}`
-    : `min-h-11 min-w-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${on ? "border-accent bg-accent text-canvas" : "border-neutral-4 text-text-primary"}`;
+  const chip = (on: boolean) => chipClass(on, paper ? "paper" : "dark");
   const pick = (n: number | null) => { setCustom(false); setError(""); onValid?.(true); onChange(n); if (n !== null) setText(String(n)); };
   function check(raw: string) {
     setText(raw);
@@ -38,11 +37,11 @@ export function TargetControl({ value, onChange, onValid, label = "Study session
           <span className="inline-flex items-center gap-2">
             <label htmlFor={`${id}-n`} className="sr-only">{label}, a number from {WEEKLY.min} to {WEEKLY.max}</label>
             <input id={`${id}-n`} type="number" inputMode="numeric" min={WEEKLY.min} max={WEEKLY.max} step={1} value={text} aria-invalid={error ? true : undefined} aria-describedby={`${id}-h`} onChange={(e) => check(e.target.value)}
-              className={paper ? "min-h-11 w-24 rounded-lg border border-[#8C8676] bg-transparent px-3 text-base text-[#1C1B19]" : "min-h-11 w-24 rounded-lg border border-border bg-black px-3 text-base text-text-primary"} />
+              className={paper ? "min-h-11 w-24 rounded-lg border border-[var(--ink-soft)] bg-transparent px-3 text-base text-[var(--ink)]" : "min-h-11 w-24 rounded-lg border border-border bg-black px-3 text-base text-text-primary"} />
           </span>
         )}
       </div>
-      <p id={`${id}-h`} className={`mt-1 text-[0.8125rem] ${paper ? "text-[#4A463E]" : "text-text-secondary"}`}>A target, not a rule. Missing it has no penalty. {WEEKLY.min} to {WEEKLY.max}, or no target.</p>
+      <p id={`${id}-h`} className={`mt-1 text-[0.8125rem] ${paper ? "text-[var(--ink-soft)]" : "text-text-secondary"}`}>A target, not a rule. Missing it has no penalty. {WEEKLY.min} to {WEEKLY.max}, or no target.</p>
       <p role="alert" className="mt-1 text-[0.8125rem] font-semibold text-danger">{error}</p>
     </div>
   );

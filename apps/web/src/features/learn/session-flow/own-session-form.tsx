@@ -44,8 +44,8 @@ export function OwnSessionForm({ next, methods, defaultMinutes }: { next: { less
       {next && (
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-sm font-medium">What do you want to study?</legend>
-          <label className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="what" className="size-5 accent-[#C6F115]" checked={!useLesson} onChange={() => setUseLesson(false)} />My own topic</label>
-          <label className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="what" className="size-5 accent-[#C6F115]" checked={useLesson} onChange={() => setUseLesson(true)} />My next lesson: {next.label}</label>
+          <label className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="what" className="size-5 accent-accent" checked={!useLesson} onChange={() => setUseLesson(false)} />My own topic</label>
+          <label className="flex min-h-11 items-center gap-3 text-sm"><input type="radio" name="what" className="size-5 accent-accent" checked={useLesson} onChange={() => setUseLesson(true)} />My next lesson: {next.label}</label>
         </fieldset>
       )}
       <Field id="os-goal" label={useLesson ? "Goal (optional)" : "Goal for this session"} counter={`${goal.length}/500`} error={fields.goalText ?? fields.goal}>
