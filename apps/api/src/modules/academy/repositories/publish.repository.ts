@@ -195,6 +195,18 @@ export class PublishRepository {
     return tx.learningPath.upsert({ where: { slug: d.slug }, create: { slug: d.slug, ...data }, update: data });
   }
 
+  /**
+   * Retire paths and courses that are no longer in content (Git is the source of truth, ADR-0013). Rows, versions and
+   * learner attempts are kept; only `status` changes, so they leave the public catalogue. Returns the retired slugs.
+   */
+  async retireMissing(tx: DbClient, keep: { pathSlugs: string[]; courseSlugs: string[] }): Promise<{ paths: string[]; courses: string[] }> {
+    const paths = await tx.learningPath.findMany({ where: { slug: { notIn: keep.pathSlugs }, status: { not: 'retired' } }, select: { slug: true } });
+    const courses = await tx.course.findMany({ where: { slug: { notIn: keep.courseSlugs }, status: { not: 'retired' } }, select: { slug: true } });
+    if (paths.length > 0) await tx.learningPath.updateMany({ where: { slug: { in: paths.map((p) => p.slug) } }, data: { status: 'retired' } });
+    if (courses.length > 0) await tx.course.updateMany({ where: { slug: { in: courses.map((c) => c.slug) } }, data: { status: 'retired' } });
+    return { paths: paths.map((p) => p.slug), courses: courses.map((c) => c.slug) };
+  }
+
   async replacePathCourses(tx: DbClient, pathId: string, rows: { courseId: string; position: number; optional: boolean }[]) {
     await tx.pathCourse.deleteMany({ where: { pathId } });
     await tx.pathCourse.createMany({ data: rows.map((r) => ({ pathId, ...r })) });

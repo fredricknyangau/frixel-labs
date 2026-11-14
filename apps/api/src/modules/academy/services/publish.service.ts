@@ -13,6 +13,8 @@ export interface PublishReport {
   courses: { slug: string; courseVersion: 'created' | 'unchanged'; lessonsCreated: string[]; lessonsUnchanged: string[] }[];
   paths: string[];
   guides: string[];
+  /** Paths and courses marked `retired` because they are no longer in content (only with `retireMissing`). */
+  retired: { paths: string[]; courses: string[] };
 }
 
 /** Stable JSON (sorted keys) so the same content always hashes the same. */
@@ -74,10 +76,10 @@ export class PublishService {
    * Publish and record the run (ADR-0022): a `running` row first, then `succeeded` (with the system audit row) or
    * `failed` (trimmed message). The original error is always rethrown.
    */
-  async publishRecorded(root: string, options: { gitSha?: string; trigger: 'ci' | 'cli'; actor: string }): Promise<PublishReport> {
+  async publishRecorded(root: string, options: { gitSha?: string; trigger: 'ci' | 'cli'; actor: string; retireMissing?: boolean }): Promise<PublishReport> {
     const runId = await this.runs.start({ trigger: options.trigger, actor: options.actor, gitSha: options.gitSha });
     try {
-      const report = await this.publish(root, { gitSha: options.gitSha });
+      const report = await this.publish(root, { gitSha: options.gitSha, retireMissing: options.retireMissing });
       await this.runs.succeed(runId, summarise(report));
       return report;
     } catch (error) {
@@ -86,10 +88,15 @@ export class PublishService {
     }
   }
 
-  async publish(root: string, options: { gitSha?: string } = {}): Promise<PublishReport> {
+  /**
+   * `retireMissing`: treat `root` as the COMPLETE content set and mark every path or course in the database that is not
+   * in it as `retired` (kept, hidden from the catalogue). The CLI and CI pass it; tests that publish partial fixtures
+   * into a shared database do not.
+   */
+  async publish(root: string, options: { gitSha?: string; retireMissing?: boolean } = {}): Promise<PublishReport> {
     const content = await this.validate(root); // nothing is written if this throws
     const renderer = await createRenderer();
-    const report: PublishReport = { courses: [], paths: [], guides: [] };
+    const report: PublishReport = { courses: [], paths: [], guides: [], retired: { paths: [], courses: [] } };
 
     await this.prisma.$transaction(
       async (tx) => {
@@ -252,6 +259,10 @@ export class PublishService {
             bodyHtml: rendered.html, toc: rendered.toc as unknown as Prisma.InputJsonValue, contentHash: hash, gitSha: options.gitSha,
           });
           report.guides.push(slug);
+        }
+
+        if (options.retireMissing) {
+          report.retired = await this.repo.retireMissing(tx, { pathSlugs: content.paths.map((p) => p.slug), courseSlugs: [...content.courses.keys()] });
         }
       },
       // Publishing renders and writes many rows; the 5s default is too short.

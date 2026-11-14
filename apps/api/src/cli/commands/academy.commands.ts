@@ -37,7 +37,8 @@ export const publishContent: CliCommand = {
         console.log(`Content is valid (${content.paths.length} path(s), ${content.courses.size} course(s)). No content was written${recorded ? ' (dry run recorded)' : ''}.`);
         return;
       }
-      const report = await service.publishRecorded(dir, { gitSha: currentGitSha(), ...triggerFromEnv(process.env) });
+      // The content directory is the complete source of truth: anything no longer in it is retired (kept, hidden).
+      const report = await service.publishRecorded(dir, { gitSha: currentGitSha(), ...triggerFromEnv(process.env), retireMissing: true });
       for (const c of report.courses) {
         console.log(`course ${c.slug}: version ${c.courseVersion}`);
         for (const l of c.lessonsCreated) console.log(`  + lesson ${l}: new version`);
@@ -45,6 +46,8 @@ export const publishContent: CliCommand = {
       }
       for (const p of report.paths) console.log(`path ${p}: upserted`);
       for (const g of report.guides) console.log(`guide ${g}: new version`);
+      for (const p of report.retired.paths) console.log(`path ${p}: retired (no longer in content)`);
+      for (const c of report.retired.courses) console.log(`course ${c}: retired (no longer in content)`);
       console.log(`Run recorded: ${JSON.stringify(summarise(report))}`);
     } catch (error) {
       if (error instanceof ContentValidationError) {
@@ -93,9 +96,9 @@ import { CapstoneService } from '../../modules/academy/services/capstone.service
 export const seedCapstone: CliCommand = {
   name: 'seed-capstone',
   summary: '[dev-only fallback: publish-content already seeds capstones from capstone.yaml] Create/update the pilot capstone definition for a path',
-  usage: 'seed-capstone [--path prompt-engineering]',
+  usage: 'seed-capstone [--path build-with-ai]',
   async run({ app, options }) {
-    const path = typeof options.path === 'string' ? options.path : 'prompt-engineering';
+    const path = typeof options.path === 'string' ? options.path : 'build-with-ai';
     const def = await app.get(CapstoneService).seedPilotDefinition(path);
     console.log(`Capstone "${def.slug}" ready.`);
   },
