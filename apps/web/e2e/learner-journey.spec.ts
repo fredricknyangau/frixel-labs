@@ -148,7 +148,7 @@ test("Check yourself shares the Plan and Reflect styling in both paper themes, a
     await expect(page.getByRole("heading", { level: 1, name: "Check yourself" })).toBeVisible(); // restored from the server
     const style = (name: string) => page.getByRole("heading", { level: 1, name }).evaluate((e) => { const s = getComputedStyle(e); return `${s.fontFamily}|${s.fontSize}|${s.fontWeight}|${s.color}`; });
     const checkH = await style("Check yourself");
-    const btn = () => page.locator("main button.min-h-12, main button[class*='min-h-12']").first().evaluate((e) => { const s = getComputedStyle(e); return `${s.backgroundColor}|${s.color}|${s.borderRadius}`; });
+    const btn = () => page.locator("main [data-variant=primary]").first().evaluate((e) => { const s = getComputedStyle(e); return `${s.backgroundColor}|${s.color}|${s.borderRadius}`; });
     const checkBtn = await btn();
     await page.getByRole("button", { name: "Write my journal line" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeVisible();

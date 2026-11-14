@@ -53,9 +53,9 @@ const sizeStyles: Record<ButtonSize, string> = {
 
 /** The button's classes, for the few elements that cannot be a <Button> (a hard-navigation <a>, a class constant shared by a form kit). */
 export function buttonClass({ variant = "primary", size = "md", shape = "pill", surface = "dark", className = "" }: { variant?: ButtonVariant; size?: ButtonSize; shape?: ButtonShape; surface?: ButtonSurface; className?: string } = {}): string {
-  // An Academy (`md`) primary gets a hairline inset ring, so the lime shape still reads on cream paper.
+  // An Academy (`md`) primary gets a hairline inset edge (a shadow, not `ring-inset`, so the focus ring stays outside the lime), so the shape still reads on cream paper.
   // Extras carry their own trailing space, so the default (site) class string stays byte-identical to before.
-  const extra = `${variant === "outline" ? `${outlineSurface[surface]} ` : ""}${shape === "md" && variant === "primary" ? "ring-1 ring-inset ring-black/25 " : ""}`;
+  const extra = `${variant === "outline" ? `${outlineSurface[surface]} ` : ""}${shape === "md" && variant === "primary" ? "shadow-[inset_0_0_0_1px_rgb(0_0_0/0.25)] " : ""}`;
   return `inline-flex items-center justify-center gap-2 ${shape === "md" ? "rounded-md" : "rounded-full"} font-medium whitespace-nowrap transition-[background-color,border-color,box-shadow,opacity] duration-200 ease-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none ${variantStyles[variant]} ${extra}${sizeStyles[size]} ${className}`;
 }
 
@@ -66,7 +66,7 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
     if ("href" in props && typeof props.href === "string") {
       const { href, ...linkProps } = props as ButtonAsLink;
       return (
-        <Link href={href} ref={ref as React.Ref<HTMLAnchorElement>} className={commonClasses} {...linkProps}>
+        <Link href={href} ref={ref as React.Ref<HTMLAnchorElement>} data-variant={variant} className={commonClasses} {...linkProps}>
           {children}
         </Link>
       );
@@ -74,7 +74,7 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
 
     const { type = "button", ...buttonProps } = props as ButtonAsButton;
     return (
-      <button type={type} ref={ref as React.Ref<HTMLButtonElement>} className={commonClasses} {...buttonProps}>
+      <button type={type} ref={ref as React.Ref<HTMLButtonElement>} data-variant={variant} className={commonClasses} {...buttonProps}>
         {children}
       </button>
     );

@@ -214,7 +214,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <DurationControl tone="paper" label="Planned session length" value={sessionMinutes} onChange={setSessionMinutes} range={SESSION} onValid={(ok) => setDurationsOk((d) => ({ ...d, session: ok }))} />
               </div>
               {lastFuzzyLine && <p className="hand text-[1.375rem]" style={{ color: "var(--ink-soft)" }}>From your last journal: “{lastFuzzyLine}”</p>}
-              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy || !durationsOk.focus || !durationsOk.session} onClick={goFocus} className={primaryBtn}>Start focus block</button></div>
+              <div className="mt-6 leading-snug"><Button shape="md" size="lg" type="button" disabled={busy || formBusy || !durationsOk.focus || !durationsOk.session} onClick={goFocus}>Start focus block</Button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
@@ -262,7 +262,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               </section>
               </>)}
               <div className="mt-7 leading-snug">
-                <button type="button" disabled={formBusy || (!steps.focus && !offerBreak)} onClick={goCheck} className={primaryBtn}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</button>
+                <Button shape="md" size="lg" type="button" disabled={formBusy || (!steps.focus && !offerBreak)} onClick={goCheck}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</Button>
                 {!steps.focus && !offerBreak && <p className="mt-2 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Finish your focus block first (or press &ldquo;I&rsquo;m done&rdquo; in the timer). It unlocks the check.</p>}
                 <p role="alert" className="mt-2 text-sm font-semibold note-red">{msg}</p>
               </div>
@@ -275,7 +275,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               {lesson.hasQuiz && !own
                 ? <div className="leading-normal">{quizSlot}<p className="mt-3 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Submit your answers to unlock the next step. You do not have to pass: a wrong answer shows the explanation and you can try again.</p></div>
                 : <p className="text-[0.9375rem]">No check for this session. Go on to your journal line.</p>}
-              <div className="leading-snug"><button type="button" disabled={formBusy} onClick={goReflect} className={primaryBtn}>Write my journal line</button></div>
+              <div className="leading-snug"><Button shape="md" size="lg" type="button" disabled={formBusy} onClick={goReflect}>Write my journal line</Button></div>
               <p role="alert" className="text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
@@ -289,7 +289,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 </label>
               ))}
               <p className="mt-3 text-[0.8125rem] leading-normal" style={{ color: "var(--ink-soft)" }}>Your last line opens the plan step of your next session. Only you can read your journal.</p>
-              <div className="mt-6 leading-snug"><button type="button" disabled={busy || formBusy} onClick={logSession} className={primaryBtn}>Log this session</button></div>
+              <div className="mt-6 leading-snug"><Button shape="md" size="lg" type="button" disabled={busy || formBusy} onClick={logSession}>Log this session</Button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
