@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
+import { NotebookPage } from "@/components/notebook";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Portfolio", robots: { index: false, follow: false } };
@@ -19,7 +20,7 @@ export default async function PublicPortfolio({ params }: { params: Promise<{ sl
   return (
     <main id="main-content" tabIndex={-1} className="study flex-1 focus:outline-none" data-paper="cream" data-plain="false">
       <div className="gutter mx-auto max-w-4xl py-10">
-        <article className="paper paper-ruled paper-margin py-8 pr-5 sm:pr-10">
+        <NotebookPage as="article">
           <p className="font-mono text-xs uppercase" style={{ color: "var(--ink-soft)" }}>FRIXEL ACADEMY · LEARNER PORTFOLIO (PILOT)</p>
           <h1 className="hand mb-6 mt-1 text-5xl font-bold leading-none">{p.headline || "Portfolio"}</h1>
           {p.items.length === 0 && <p className="ink-body">Nothing to show yet.</p>}
@@ -35,7 +36,7 @@ export default async function PublicPortfolio({ params }: { params: Promise<{ sl
               </section>
             ))}
           </div>
-        </article>
+        </NotebookPage>
       </div>
     </main>
   );

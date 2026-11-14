@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Highlight, NotebookPanel } from "@/components/notebook";
+import { Highlight } from "@/components/notebook";
 
 /** Academy-branded notebook layout for /login and /invite/[token]: a ruled page beside the form. */
 export function AuthShell({ eyebrow, title, intro, notes, children }: { eyebrow: string; title: ReactNode; intro: string; notes?: string[]; children: ReactNode }) {
@@ -15,7 +15,7 @@ export function AuthShell({ eyebrow, title, intro, notes, children }: { eyebrow:
           </ul>
         )}
       </div>
-      <NotebookPanel variant="ruled" className="self-start p-5 pl-12 sm:p-8 sm:pl-14">{children}</NotebookPanel>
+      <div className="fx-card self-start sm:p-8">{children}</div>
     </main>
   );
 }

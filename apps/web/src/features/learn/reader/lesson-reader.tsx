@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { apiSend } from "@/lib/client-api";
-import { LessonToolbar, NotebookPanel } from "@/components/notebook";
+import { LessonToolbar, NotebookPage } from "@/components/notebook";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { CodeCopy } from "./code-copy";
 import { pageMap } from "./pages";
@@ -54,7 +54,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
   // false during SSR and hydration (the whole lesson is visible, so it reads as one scroll without JavaScript), then true.
   const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
   const [chosen, setChosen] = useState<number | null>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLParagraphElement>(null);
   const turning = useRef<number | null>(null);
@@ -212,13 +212,13 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
       <aside className="hidden expanded:block"><div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto"><h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">In this lesson</h2>{outline}</div></aside>
 
       <div className="min-w-0">
-        <NotebookPanel as="header" variant="ruled" className="mb-4 p-4 pl-12 sm:p-6 sm:pl-14">
+        <header className="fx-card mb-4">
           <p className="eyebrow"><span className="medium:hidden">Lesson {lesson.position.index} of {lesson.position.total}</span><span className="hidden medium:inline">{data.course.title} · {data.module.title} · Lesson {lesson.position.index} of {lesson.position.total}</span></p>
           <h1 id="lesson-title" className="fx-title mt-3">{lesson.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             <p className="text-sm text-text-secondary">About {lesson.estimatedMinutes} minutes (an estimate)</p>
           </div>
-        </NotebookPanel>
+        </header>
 
         <LessonToolbar>
           <button ref={opener} type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-controls="outline-drawer" className={`${pill} expanded:hidden`}>Pages</button>
@@ -280,22 +280,17 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
         )}
 
         <div ref={bookRef} className="book scroll-mt-32">
-          <div ref={sheetRef} className="sheet reader-surface relative p-4 sm:p-8">
-            <div aria-hidden="true" className="binding" />
-            <div className="date-line">
-              <span>Date <span className="date-ink">{today}</span></span>
-              <span className="fx-mono-label">LESSON {lesson.position.index} OF {lesson.position.total}</span>
-            </div>
+          <NotebookPage ref={sheetRef} className="sheet" dateLine={<><span>Date <span className="date-ink">{today}</span></span><span className="fx-mono-label">LESSON {lesson.position.index} OF {lesson.position.total}</span></>}>
             <article aria-labelledby="lesson-title">
-              <aside id="outcomes" aria-labelledby="outcomes-h" hidden={!show(0)} className="max-w-[70ch] scroll-mt-40 rounded border-l-4 border-accent bg-white/[0.03] p-4">
+              <aside id="outcomes" aria-labelledby="outcomes-h" hidden={!show(0)} className="max-w-[70ch] scroll-mt-40 rounded border-l-4 border-accent bg-[var(--page-line)] p-4">
                 <h2 id="outcomes-h" className="text-sm font-semibold">What you will learn</h2>
                 <ul className="mt-2 list-disc space-y-1 pl-5">{lesson.outcomes.map((o) => <li key={o}>{o}</li>)}</ul>
                 {(lesson.prerequisites.length > 0 || lesson.setupGuide) && (
                   <>
                     <h3 className="mt-4 text-sm font-semibold">Before you start</h3>
-                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-text-secondary">
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--page-text-2)]">
                       {lesson.prerequisites.map((p) => <li key={p}>{p}</li>)}
-                      {lesson.setupGuide && <li><Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={`/learn/guides/${lesson.setupGuide.slug}`}>{lesson.setupGuide.title}</Link></li>}
+                      {lesson.setupGuide && <li><Link className="inline-flex min-h-11 items-center text-[var(--page-text)] underline underline-offset-4" href={`/learn/guides/${lesson.setupGuide.slug}`}>{lesson.setupGuide.title}</Link></li>}
                     </ul>
                   </>
                 )}
@@ -307,21 +302,21 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
               <SectionListen articleId={ARTICLE_ID} ra={ra} />
 
               <div id="finish-page" hidden={!show(last)}>
-                <section id="takeaways" aria-labelledby="takeaways-h" className="lesson-prose mt-10 scroll-mt-40 rounded border border-dashed border-border p-4">
+                <section id="takeaways" aria-labelledby="takeaways-h" className="lesson-prose mt-10 scroll-mt-40 rounded border border-dashed border-[var(--page-field-border)] p-4">
                   <h2 id="takeaways-h" className="!mt-0 text-lg font-semibold">Key takeaways</h2>
                   <div dangerouslySetInnerHTML={{ __html: lesson.summaryHtml }} />
                 </section>
                 {lesson.milestones.length > 0 && (
-                  <p className="mt-6 text-sm text-text-secondary">Apply this to your capstone: {lesson.milestones.map((m, i) => <span key={m.key}>{i > 0 && ", "}<Link className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4" href={m.href}>{m.title} milestone</Link></span>)}. The lesson stands on its own; this is optional practice.</p>
+                  <p className="mt-6 text-sm text-[var(--page-text-2)]">Apply this to your capstone: {lesson.milestones.map((m, i) => <span key={m.key}>{i > 0 && ", "}<Link className="inline-flex min-h-11 items-center text-[var(--page-text)] underline underline-offset-4" href={m.href}>{m.title} milestone</Link></span>)}. The lesson stands on its own; this is optional practice.</p>
                 )}
+                {/* The quiz and the finish checklist sit on the last page, below the takeaways, on the same paper. */}
+                <div className="mt-8 space-y-8">
+                  {assessmentSlot}
+                  {finishSlot}
+                </div>
               </div>
             </article>
-          </div>
-        </div>
-
-        <div hidden={!show(last)} className="mt-6 space-y-6">
-          {assessmentSlot}
-          {finishSlot}
+          </NotebookPage>
         </div>
 
         {ready && (

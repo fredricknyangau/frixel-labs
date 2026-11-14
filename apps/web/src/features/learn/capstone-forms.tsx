@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { apiSend } from "@/lib/client-api";
 import { errorClass, fieldClass, labelClass } from "@/features/auth/styles";
+import { pageError, pageField, pageLabel } from "@/components/notebook";
 
 export function ProjectForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -21,11 +22,11 @@ export function ProjectForm({ slug }: { slug: string }) {
   }
   return (
     <form onSubmit={onSubmit} noValidate className="mt-4 max-w-xl">
-      <label htmlFor="title" className={labelClass}>Project title</label>
-      <input id="title" name="title" required minLength={3} maxLength={120} className={fieldClass} />
-      <label htmlFor="summary" className={`${labelClass} mt-4`}>What will you build? (a few sentences)</label>
-      <textarea id="summary" name="summary" required minLength={10} maxLength={2000} rows={4} className={`${fieldClass} py-2`} />
-      <div role="alert" aria-live="assertive">{error && <p className={errorClass}>{error}</p>}</div>
+      <label htmlFor="title" className={pageLabel}>Project title</label>
+      <input id="title" name="title" required minLength={3} maxLength={120} className={pageField} />
+      <label htmlFor="summary" className={`${pageLabel} mt-4`}>What will you build? (a few sentences)</label>
+      <textarea id="summary" name="summary" required minLength={10} maxLength={2000} rows={4} className={`${pageField} py-2`} />
+      <div role="alert" aria-live="assertive">{error && <p className={pageError}>{error}</p>}</div>
       <Button shape="md" type="submit" size="lg" className="mt-4" disabled={busy}>{busy ? "Creating…" : "Start my project"}</Button>
     </form>
   );

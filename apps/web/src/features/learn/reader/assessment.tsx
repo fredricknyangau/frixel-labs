@@ -40,19 +40,19 @@ function ExplainWhy({ q, index, courseSlug, lessonSlug, versionId }: { q: Assess
     if (r.ok) setRef(r.data);
   }
   return (
-    <fieldset className="rounded-lg border border-dashed border-border bg-black/30 p-4">
-      <legend className="px-1 font-medium ink"><span className="font-mono">{index}.</span> <Html html={q.promptHtml} /> <span className="ml-2 text-xs font-normal text-text-secondary">(explain it; not scored)</span></legend>
+    <fieldset className="rounded-lg border border-dashed border-[var(--page-field-border)] bg-[var(--page-field)] p-4">
+      <legend className="px-1 font-medium ink"><span className="font-mono">{index}.</span> <Html html={q.promptHtml} /> <span className="ml-2 text-xs font-normal text-[var(--page-text-2)]">(explain it; not scored)</span></legend>
       <label htmlFor={`ew-${q.id}`} className="sr-only">Your explanation</label>
-      <textarea id={`ew-${q.id}`} rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} disabled={!!ref} className="mt-2 w-full rounded-lg border border-border bg-black p-3 text-base" />
-      {!ref ? <Button shape="md" type="button" variant="secondary" size="md" className="mt-2" onClick={compare} disabled={busy}>Compare with the model answer</Button> : (
-        <div role="status" aria-live="polite" className="mt-3 border-l-2 border-accent pl-3 text-sm">
-          <p className="font-medium">Model answer</p><p className="text-text-secondary"><Html html={ref.modelAnswerHtml} /></p>
+      <textarea id={`ew-${q.id}`} rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} disabled={!!ref} className="mt-2 w-full rounded-lg border border-[var(--page-field-border)] bg-[var(--page-field)] p-3 text-base text-[var(--page-text)]" />
+      {!ref ? <Button shape="md" type="button" variant="outline" surface="paper" size="md" className="mt-2" onClick={compare} disabled={busy}>Compare with the model answer</Button> : (
+        <div role="status" aria-live="polite" className="mt-3 border-l-2 border-[var(--page-text)] pl-3 text-sm">
+          <p className="font-medium">Model answer</p><p className="text-[var(--page-text-2)]"><Html html={ref.modelAnswerHtml} /></p>
           <p className="mt-2 font-medium">How close was your explanation?</p>
           <div className="mt-1 flex flex-wrap gap-2">{RATE.map(([v, l]) => <Chip key={v} on={ref.selfRating === v} onClick={() => rate(v)}>{l}</Chip>)}</div>
-          <p className="mt-1 text-xs text-text-secondary">Your own rating is kept as reflection. It does not change your score.</p>
+          <p className="mt-1 text-xs text-[var(--page-text-2)]">Your own rating is kept as reflection. It does not change your score.</p>
         </div>
       )}
-      <div role="alert">{err && <p className="mt-2 text-sm text-danger">{err}</p>}</div>
+      <div role="alert">{err && <p className="mt-2 text-sm text-[var(--page-error)]">{err}</p>}</div>
     </fieldset>
   );
 }
@@ -120,9 +120,9 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
   const latest = attempts[0] ?? null;
 
   return (
-    <section id="quiz" aria-labelledby="quiz-h" className="nb-panel nb-grid scroll-mt-32 p-4 sm:p-6">
+    <section id="quiz" aria-labelledby="quiz-h" className="scroll-mt-32">
       <h2 id="quiz-h" className="text-h3 font-medium">Check yourself</h2>
-      <p className="mt-2 text-sm text-text-secondary">
+      <p className="mt-2 text-sm text-[var(--page-text-2)]">
         {data.questions.length} questions. Pass mark {data.passMarkPercent}%. {data.attemptsAllowed === null ? "Unlimited attempts." : `Attempts used: ${attempts.length} of ${data.attemptsAllowed}.`} There is no timer, and every attempt is kept.
       </p>
 
@@ -130,7 +130,7 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
         <div className="mt-5">
           <div role="status" aria-live="polite">
             <p className="text-lg font-medium">{result.passed ? "Passed" : "Not yet"}: {result.score} of {result.maxScore} ({result.percent}%)</p>
-            {!result.passed && !result.revealed && <p className="mt-1 text-sm text-text-secondary">The answers stay hidden for now so you can think it through. Use the hints and re-read the linked sections, then try again. They also open after your second attempt, or when you choose to see them.</p>}
+            {!result.passed && !result.revealed && <p className="mt-1 text-sm text-[var(--page-text-2)]">The answers stay hidden for now so you can think it through. Use the hints and re-read the linked sections, then try again. They also open after your second attempt, or when you choose to see them.</p>}
           </div>
           <ol className="mt-4 space-y-4">
             {result.questions.map((fb, i) => {
@@ -140,32 +140,32 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
           </ol>
           <div className="mt-4 flex flex-wrap gap-3">
             {!exhausted && !result.passed && <Button shape="md" type="button" size="lg" onClick={retry}>Try again</Button>}
-            {result.canReveal && <Button shape="md" type="button" variant="secondary" size="lg" onClick={showAnswer} disabled={busy}>Show the answer</Button>}
-            {result.passed && !exhausted && <Button shape="md" type="button" variant="secondary" size="md" onClick={retry}>Retake for practice</Button>}
+            {result.canReveal && <Button shape="md" type="button" variant="outline" surface="paper" size="lg" onClick={showAnswer} disabled={busy}>Show the answer</Button>}
+            {result.passed && !exhausted && <Button shape="md" type="button" variant="outline" surface="paper" size="md" onClick={retry}>Retake for practice</Button>}
           </div>
-          <p className="mt-3 text-sm text-text-secondary">{result.passed ? "Next: confirm your understanding in the checklist below." : "Your earlier attempts stay in your history."}</p>
-          <div role="alert" aria-live="assertive">{error && <p className="mt-3 rounded-lg border border-danger/60 bg-danger/10 px-3 py-2 text-sm">{error}</p>}</div>
+          <p className="mt-3 text-sm text-[var(--page-text-2)]">{result.passed ? "Next: confirm your understanding in the checklist below." : "Your earlier attempts stay in your history."}</p>
+          <div role="alert" aria-live="assertive">{error && <p className="mt-3 rounded-lg border border-[var(--page-error)] px-3 py-2 text-sm text-[var(--page-error)]">{error}</p>}</div>
         </div>
       ) : exhausted ? (
         <p className="mt-4 text-sm" role="note">You have used all attempts for this quiz. Review the lesson and ask the Academy team if you need another attempt.</p>
       ) : (
         <form onSubmit={submit} noValidate className="mt-5 space-y-6">
-          {everPassed && <p className="text-sm text-success">You have already passed this quiz. You can retake it for practice.</p>}
+          {everPassed && <p className="text-sm text-[var(--page-text)]">You have already passed this quiz. You can retake it for practice.</p>}
           {order.map((q, qi) => {
             if (q.type === "explain_why") return <ExplainWhy key={q.id} q={q} index={qi + 1} courseSlug={courseSlug} lessonSlug={lessonSlug} versionId={data.lessonVersionId} />;
             const multi = q.type === "multiple_select";
             return (
-              <fieldset key={q.id} className="rounded-lg border border-border bg-black/30 p-4">
+              <fieldset key={q.id} className="rounded-lg border border-[var(--page-field-border)] bg-[var(--page-field)] p-4">
                 <legend className="px-1 font-medium ink text-[1.2rem] leading-snug"><span className="font-mono">{qi + 1}.</span> <Html html={q.promptHtml} />
-                  <span className="ml-2 text-xs font-normal text-text-secondary">{multi ? "(select all that apply)" : "(select one)"}</span>
+                  <span className="ml-2 text-xs font-normal text-[var(--page-text-2)]">{multi ? "(select all that apply)" : "(select one)"}</span>
                 </legend>
                 <div className="mt-2 space-y-1">
                   {q.options.map((o) => {
                     const id = `${q.id}-${o.id}`;
                     return (
-                      <label key={o.id} htmlFor={id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-1 hover:bg-surface-2 has-[:checked]:border-accent has-[:checked]:bg-accent/10">
+                      <label key={o.id} htmlFor={id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--page-field-border)] bg-[var(--page-field)] px-3 py-1 hover:border-[var(--page-text)] has-[:checked]:border-2 has-[:checked]:border-[var(--page-text)]">
                         <input id={id} type={multi ? "checkbox" : "radio"} name={q.id} value={o.id} checked={(answers[q.id] ?? []).includes(o.id)}
-                          onChange={(e) => set(q.id, o.id, multi, e.target.checked)} className="size-5 accent-accent" />
+                          onChange={(e) => set(q.id, o.id, multi, e.target.checked)} className="size-5 accent-[var(--page-text)]" />
                         <span><Html html={o.labelHtml} /></span>
                       </label>
                     );
@@ -174,7 +174,7 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
               </fieldset>
             );
           })}
-          <div role="alert" aria-live="assertive">{error && <p className="rounded-lg border border-danger/60 bg-danger/10 px-3 py-2 text-sm">{error}</p>}</div>
+          <div role="alert" aria-live="assertive">{error && <p className="rounded-lg border border-[var(--page-error)] px-3 py-2 text-sm text-[var(--page-error)]">{error}</p>}</div>
           <Button shape="md" type="submit" size="lg" className="w-full sm:w-auto" disabled={busy}>{busy ? "Checking…" : "Submit answers"}</Button>
         </form>
       )}

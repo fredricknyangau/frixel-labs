@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 
-/** A ruled notebook page with the red margin line. Colours come from the .study theme tokens (cream or graph). */
-export function Paper({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "article" | "div" } & React.HTMLAttributes<HTMLElement>) {
-  return <Tag className={`paper paper-ruled paper-margin py-7 pr-5 sm:pr-10 ${className}`} {...rest}>{children}</Tag>;
-}
+/* Handwritten text helpers for the notebook page. The page itself is components/notebook/page.tsx (NotebookPage). */
 export const Eyebrow = ({ children }: { children: ReactNode }) => <p className="fx-mono-label uppercase" style={{ color: "var(--ink-soft)" }}>{children}</p>;
 /** The one handwritten page-title size on paper (Plan, Welcome, Journal, Start here, Method board). */
 export const HAND_TITLE = "hand text-[2.4rem] font-bold sm:text-5xl";

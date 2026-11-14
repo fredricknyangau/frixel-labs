@@ -54,13 +54,13 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
   const doneCount = items.filter((i) => i.key !== "next" && i.done).length;
   const total = items.length - 1;
 
-  const nextBlock = !next ? <p className="text-sm text-text-secondary">This is the last lesson of the course.</p>
+  const nextBlock = !next ? <p className="text-sm text-[var(--page-text-2)]">This is the last lesson of the course.</p>
     : completed || next.state !== "locked"
       ? <Button shape="md" href={`/learn/courses/${courseSlug}/${next.slug}`}>{next.title} <ArrowRightIcon className="ml-1.5" /></Button>
-      : <p className="text-sm text-text-secondary"><span className="font-medium text-warning">Locked.</span> {next.title} opens when this lesson is complete: read it, {hasAssessment ? "pass the quiz, " : ""}and confirm you understand.</p>;
+      : <p className="text-sm text-[var(--page-text-2)]"><span className="font-medium text-[var(--page-error)]">Locked.</span> {next.title} opens when this lesson is complete: read it, {hasAssessment ? "pass the quiz, " : ""}and confirm you understand.</p>;
 
   return (
-    <section id="finish" aria-labelledby="finish-h" className="nb-panel nb-ruled scroll-mt-40 p-4 pl-12 sm:p-6 sm:pl-14">
+    <section id="finish" aria-labelledby="finish-h" className="scroll-mt-40">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="finish-h" className="text-h3 font-medium">Finish this lesson</h2>
         <ProgressRing value={doneCount} max={total} label={completed ? "Lesson completed" : `${doneCount} of ${total} done`} size={40} />
@@ -68,26 +68,26 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
       <ol className="mt-4 space-y-3">
         {items.map((it, i) => (
           <li key={it.key} className="flex gap-3">
-            <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs ${it.done ? "border-success bg-success/15 text-success" : "border-border text-text-secondary"}`}>{it.done ? <CheckIcon size={12} /> : i + 1}</span>
+            <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs ${it.done ? "border-[var(--page-text)] bg-[var(--page-text)] text-[var(--page-bg)]" : "border-[var(--page-field-border)] text-[var(--page-text-2)]"}`}>{it.done ? <CheckIcon size={12} /> : i + 1}</span>
             <div className="min-w-0">
-              <p className="font-medium">{it.label}{it.key !== "next" && <span className="ml-2 text-sm font-normal text-text-secondary">{it.done ? "(done)" : "(to do)"}</span>}</p>
+              <p className="font-medium">{it.label}{it.key !== "next" && <span className="ml-2 text-sm font-normal text-[var(--page-text-2)]">{it.done ? "(done)" : "(to do)"}</span>}</p>
               {it.key === "confirm" && !completed && (
                 <>
-                  <p className="text-sm text-text-secondary">{it.detail}</p>
+                  <p className="text-sm text-[var(--page-text-2)]">{it.detail}</p>
                   <Button shape="md" type="button" size="lg" className="mt-2 w-full sm:w-auto" onClick={understood} disabled={busy || !read || confirmed}>{confirmed ? "Understanding confirmed" : "Confirm understanding"}</Button>
                 </>
               )}
               {it.key === "next" && <div className="mt-1">{nextBlock}</div>}
-              {it.key !== "confirm" && it.key !== "next" && <p className="text-sm text-text-secondary">{it.detail}</p>}
+              {it.key !== "confirm" && it.key !== "next" && <p className="text-sm text-[var(--page-text-2)]">{it.detail}</p>}
             </div>
           </li>
         ))}
       </ol>
       <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm">{message}</p>
-      <div className="lesson-prose mt-2 text-sm text-text-secondary" dangerouslySetInnerHTML={{ __html: nextStepHtml }} />
+      <div className="lesson-prose mt-2 text-sm text-[var(--page-text-2)]" dangerouslySetInnerHTML={{ __html: nextStepHtml }} />
       <div className="mt-3 flex flex-wrap gap-3">
-        {previous && <Button shape="md" variant="outline" href={`/learn/courses/${courseSlug}/${previous.slug}`}><ArrowLeftIcon />{previous.title}</Button>}
-        <Button shape="md" variant="outline" href={`/learn/courses/${courseSlug}`}>Course roadmap</Button>
+        {previous && <Button shape="md" variant="outline" surface="paper" href={`/learn/courses/${courseSlug}/${previous.slug}`}><ArrowLeftIcon />{previous.title}</Button>}
+        <Button shape="md" variant="outline" surface="paper" href={`/learn/courses/${courseSlug}`}>Course roadmap</Button>
       </div>
     </section>
   );

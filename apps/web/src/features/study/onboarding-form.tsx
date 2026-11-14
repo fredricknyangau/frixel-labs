@@ -1,12 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Paper, Eyebrow, HandTitle } from "./paper";
+import { Eyebrow, HandTitle } from "./paper";
 import { apiSend } from "./study-api";
 import type { Prefs } from "./types";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { Chip } from "./chip";
 import { Button } from "@/components/ui/button";
+import { NotebookPage } from "@/components/notebook";
 
 const LEVELS = [["new_to_tech", "New to tech"], ["some_experience", "I have written some code"], ["working_developer", "I work as a developer"]] as const;
 const GOALS = ["Build and ship a small API", "Get my first developer job", "Work better with AI tools", "Not sure yet"] as const;
@@ -36,7 +37,7 @@ export function OnboardingForm({ initial, initialGoal }: { initial: Prefs; initi
   const q = "mt-6 text-sm font-semibold";
   const why = "mb-2 mt-1 text-sm";
   return (
-    <Paper as="div" className="mx-auto max-w-3xl">
+    <NotebookPage as="div" className="mx-auto max-w-3xl">
       <Eyebrow>WELCOME · TWO QUESTIONS</Eyebrow>
       <HandTitle>Set up your notebook</HandTitle>
       <form onSubmit={save} noValidate>
@@ -50,6 +51,6 @@ export function OnboardingForm({ initial, initialGoal }: { initial: Prefs; initi
         <div role="alert">{error && <p className="mt-4 font-semibold note-red">{error}</p>}</div>
         <Button shape="md" type="submit" className="mt-6" disabled={busy}>{busy ? "Saving…" : <>{level === "new_to_tech" ? "Save and open Start here" : "Save and open my dashboard"}<ArrowRightIcon className="ml-1.5" /></>}</Button>
       </form>
-    </Paper>
+    </NotebookPage>
   );
 }

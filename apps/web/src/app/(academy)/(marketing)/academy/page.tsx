@@ -6,6 +6,7 @@ import { apiGet } from "@/lib/api";
 import { ArrowRightIcon, CheckIcon, DotIcon } from "@/components/ui/icons";
 import { academyMetadata } from "@/lib/metadata";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
+import { NotebookPage } from "@/components/notebook";
 
 export const dynamic = "force-dynamic"; // reads the live catalogue
 
@@ -72,13 +73,12 @@ export default async function AcademyPage() {
             <div className="rounded-xl border border-border bg-[#0A0A0A] p-3.5">
               <div className="flex items-center justify-between px-1.5 pb-3 pt-1 font-mono text-[0.6875rem] text-[#8A8A8A]"><span>EXAMPLE SESSION</span><span className="inline-flex items-center gap-1 text-accent"><DotIcon size={12} />FOCUS</span></div>
               <div className="study">
-              <div className="paper paper-ruled relative !rounded-md py-7 pl-16 pr-7 leading-8">
-                <div aria-hidden="true" className="absolute inset-y-0 left-11 w-px" style={{ background: "var(--margin)" }} />
+              <NotebookPage as="div" animate={false} className="!rounded-md leading-8">
                 <div className="text-3xl font-bold" style={hand}>Instructions a model can&rsquo;t misread</div>
                 <div className="text-[0.9375rem]">Vague: <span className="font-mono text-[0.8125rem]">&ldquo;Summarise this briefly.&rdquo;</span></div>
                 <div className="text-[0.9375rem]">Testable: <span className="bg-accent px-1 py-0.5 font-mono text-[0.8125rem]">&ldquo;≤ 3 bullets, ≤ 15 words each.&rdquo;</span></div>
                 <div className="flex items-center gap-2 text-[1.375rem]" style={{ ...hand, color: "var(--ink-soft)" }}><ArrowRightIcon size={18} />if you can&rsquo;t check it, the model can&rsquo;t either</div>
-              </div>
+              </NotebookPage>
               </div>
               <div aria-hidden="true" className="flex flex-wrap gap-2 pt-3">{["Plan", "Focus", "Check", "Reflect"].map((s, i) => <span key={s} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs ${i === 1 ? "border-accent text-accent" : "border-border text-[#A3A3A3]"}`}>{s}{i === 0 && <CheckIcon size={12} />}</span>)}</div>
             </div>
