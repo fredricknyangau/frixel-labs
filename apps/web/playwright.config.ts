@@ -18,5 +18,6 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://academy.localhost:3000",
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {},
     trace: "retain-on-failure",
+    video: process.env.CI ? "retain-on-failure" : "off", // CI only: a failing spec leaves a recording next to its trace
   },
 });
