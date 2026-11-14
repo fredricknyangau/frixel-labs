@@ -9,7 +9,7 @@ import { useShell } from "./shell-context";
 import { TimerChip } from "./timer-chip";
 
 const TITLES: [string, string][] = [
-  ["/learn/study", "Today’s session"], ["/learn/plan", "Plan a session"], ["/learn/review", "Review"], ["/learn/map", "Roadmap"],
+  ["/learn/session", "Start my own session"], ["/learn/study", "Today’s session"], ["/learn/plan", "Plan a session"], ["/learn/review", "Review"], ["/learn/map", "Roadmap"],
   ["/learn/journal", "Journal"], ["/learn/method", "Method trial"], ["/learn/welcome", "Welcome"], ["/learn/start", "Start here"],
   ["/learn/portfolio", "Portfolio"], ["/learn/profile", "Profile"], ["/learn/guides", "Guide"], ["/learn/capstone", "Capstone"], ["/learn/courses", "Lesson"],
 ];

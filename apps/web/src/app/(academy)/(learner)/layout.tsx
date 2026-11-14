@@ -15,12 +15,12 @@ type Me = { user: { id: string; displayName: string } | null };
  * a bare lockup only. The .study wrapper carries the saved paper theme and Plain reading.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const me = await apiGet<Me>("/auth/me");
+  // One round trip, not three in a row: the session check, the preferences and the week are independent reads. Signed out
+  // (login and invite pages) the two learner reads answer 401 and are ignored, so nothing is lost by asking together.
+  const [me, prefs, week] = await Promise.all([apiGet<Me>("/auth/me"), apiGet<Prefs>("/academy/me/preferences"), apiGet<Week>("/academy/me/week")]);
   const user = me.ok ? me.data.user : null;
-  const prefs = user ? await apiGet<Prefs>("/academy/me/preferences") : null; // 401 on login/invite pages => defaults, no nav
-  const week = user ? await apiGet<Week>("/academy/me/week") : null;
-  const p = prefs?.ok ? prefs.data : null;
-  const w = week?.ok ? week.data : null;
+  const p = user && prefs.ok ? prefs.data : null;
+  const w = user && week.ok ? week.data : null;
   const jar = await cookies();
 
   const footer = (

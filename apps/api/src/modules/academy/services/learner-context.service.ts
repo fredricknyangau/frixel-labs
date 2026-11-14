@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../../core/errors/app-error.js';
-import { lessonStates, resumeLessonId, type LessonState, type OutlineLesson, type ProgressSnapshot } from '../domain/progress-rules.js';
+import { lessonStates, pathOrderBlocks, resumeLessonId, type LessonState, type OutlineLesson, type ProgressSnapshot } from '../domain/progress-rules.js';
 import { LearnerRepository } from '../repositories/learner.repository.js';
 
 type Strings = string[];
@@ -23,11 +23,12 @@ export class LearnerContextService {
   }
 
   async build(userId: string, course: { id: string }) {
-    const [modules, prereqs, progressRows, requiredCourses] = await Promise.all([
+    const [modules, prereqs, progressRows, requiredCourses, inPath] = await Promise.all([
       this.repo.modulesWithLessons(course.id),
       this.repo.lessonPrerequisites(course.id),
       this.repo.progressFor(userId, course.id),
       this.repo.requiredCourses(course.id),
+      this.repo.isInPath(course.id),
     ]);
 
     // Course-level prerequisite: every required course must be fully completed.
@@ -49,10 +50,12 @@ export class LearnerContextService {
     const progress = new Map<string, ProgressSnapshot>(
       progressRows.map((r) => [r.lessonId, { status: r.status as ProgressSnapshot['status'], lastViewedAt: r.lastViewedAt }]),
     );
-    const states: Map<string, LessonState> = lessonStates(outline, progress, courseLocked);
+    // Path order (slice E7): only courses that are part of a learning path unlock lesson by lesson.
+    const pathBlocks = inPath ? pathOrderBlocks([...outline].sort((a, b) => a.position - b.position), progress) : new Map<string, string>();
+    const states: Map<string, LessonState> = lessonStates(outline, progress, courseLocked, pathBlocks);
     const resumeId = resumeLessonId(outline, progress, states);
     const completed = outline.filter((l) => states.get(l.id) === 'completed').length;
-    return { modules, flat, outline, progress, states, resumeId, completed, total: outline.length, courseLocked, unmetCourses };
+    return { modules, flat, outline, progress, states, resumeId, completed, total: outline.length, courseLocked, unmetCourses, pathBlocks, inPath };
   }
 }
 

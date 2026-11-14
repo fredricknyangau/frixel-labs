@@ -72,6 +72,11 @@ export class LearnerRepository {
     });
   }
 
+  /** True when the course is a required (non-optional) part of a learning path: only those unlock lesson by lesson. */
+  async isInPath(courseId: string, db: DbClient = this.prisma): Promise<boolean> {
+    return (await db.pathCourse.count({ where: { courseId, optional: false } })) > 0;
+  }
+
   async isCourseCompleted(userId: string, courseId: string, db: DbClient = this.prisma): Promise<boolean> {
     const total = await db.lesson.count({ where: { courseId } });
     if (total === 0) return false;

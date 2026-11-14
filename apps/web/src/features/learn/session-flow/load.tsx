@@ -8,7 +8,17 @@ import { SessionFlow } from "./session-flow";
 const SESSION_METHODS = ["read-annotate", "listen", "practice-first"];
 
 /** Shared by /learn/plan and /learn/study: loads the learner's next lesson and renders the session flow. */
-export async function SessionPage({ here }: { here: string }) {
+export async function SessionPage({ here, own = false }: { here: string; own?: boolean }) {
+  if (own) {
+    // An own session has no lesson: the Plan step opens with the answers the learner gave, restored from the server.
+    const [methods, prefs] = await Promise.all([apiGet<{ items: Method[] }>("/academy/methods"), apiGet<Prefs>("/academy/me/preferences")]);
+    const minutes = prefs.ok ? prefs.data.focusMinutes : 25;
+    return (
+      <SessionFlow own initialStep="plan" lesson={{ id: "", courseSlug: "", slug: "", title: "Your own session", code: null, bodyHtml: "", summaryHtml: "", hasQuiz: false }}
+        methods={(methods.ok ? methods.data.items : []).filter((m) => SESSION_METHODS.includes(m.slug))} defaultMinutes={minutes} defaultBreak={prefs.ok ? prefs.data.breakMinutes : 5}
+        defaultSession={minutes <= 25 ? 25 : minutes <= 50 ? 50 : 75} lastFuzzyLine={null} initialNotes={[]} quizSlot={null} />
+    );
+  }
   const week = unwrap(await apiGet<Week>("/academy/me/week"), here) as Week;
   if (!week.next) {
     return (

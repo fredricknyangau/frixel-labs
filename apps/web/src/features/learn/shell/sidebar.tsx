@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PilotFeedbackCard } from "../sidebar/feedback-card";
 import { Modal } from "./modal";
@@ -29,15 +28,11 @@ export function Sidebar({ counts, onFeedback }: { counts: NavCounts; onFeedback:
   return (
     <aside id="fx-sidebar" className="fx-side" aria-label="Sidebar">
       <nav aria-label="Academy">
-        <p className={`${eyebrow} fx-full`}>LEARN</p>
         <NavList path={path} counts={counts} />
       </nav>
       <div className="fx-full"><StudyPartner /></div>
       <div className="mt-auto flex flex-col gap-3.5">
         <div className="fx-full"><PilotFeedbackCard /></div>
-        <Link href="/learn/profile" data-tip="Profile" aria-current={path === "/learn/profile" ? "page" : undefined} className={`fx-item flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm font-medium no-underline hover:text-text-primary ${path === "/learn/profile" ? "bg-surface-1 text-text-primary" : "text-text-secondary"} ${focusRing}`}>
-          <Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /><span className="fx-label flex-1">Profile</span>
-        </Link>
         <button type="button" onClick={onFeedback} data-tip="Send feedback" className={`fx-railonly fx-item relative min-h-11 items-center justify-center rounded-lg text-fx-muted hover:text-text-primary ${focusRing}`}>
           <Icon d={FEEDBACK_D} /><span className="sr-only">Send feedback</span>
         </button>
@@ -53,7 +48,7 @@ export function SidebarDrawer({ open, onClose, counts }: { open: boolean; onClos
     <Modal open={open} onClose={onClose} label="Academy navigation" variant="drawer" id="fx-drawer">
       <div className="flex flex-col gap-6 px-3.5 py-3">
         <div className="flex items-center justify-between">
-          <p className={`${eyebrow} pb-0`}>LEARN</p>
+          <p className={`${eyebrow} pb-0`}>MENU</p>
           <button type="button" onClick={onClose} aria-label="Close navigation" className={`inline-flex size-11 items-center justify-center rounded-md text-fx-muted hover:text-text-primary ${focusRing}`}>
             <Icon d="M6 6l12 12M18 6L6 18" />
           </button>

@@ -112,6 +112,11 @@ model StudySession {
   /// How clear the learner found the lesson, 1 (confusing) to 5 (very clear). Set once, on the "done" step.
   /// CHECK (clarity_rating BETWEEN 1 AND 5)
   clarityRating  Int?      @map("clarity_rating") @db.SmallInt
+  /// Guided session steps (slice E7). Each is set once by the server, in order, after it has seen the evidence.
+  planDoneAt     DateTime? @map("plan_done_at") @db.Timestamptz(6)
+  focusDoneAt    DateTime? @map("focus_done_at") @db.Timestamptz(6)
+  checkDoneAt    DateTime? @map("check_done_at") @db.Timestamptz(6)
+  reflectDoneAt  DateTime? @map("reflect_done_at") @db.Timestamptz(6)
 
   method   StudyMethod?          @relation(fields: [methodId], references: [id], onDelete: SetNull)
   blocks   FocusBlock[]

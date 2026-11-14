@@ -9,6 +9,10 @@ type Tx = Prisma.TransactionClient;
 const isUniqueViolation = (e: unknown) => typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002';
 const TOLERANCE_MS = 1500; // a client may press "done" at 0:00
 
+export const SESSION_STEPS = ['plan', 'focus', 'check', 'reflect'] as const;
+export type SessionStep = (typeof SESSION_STEPS)[number];
+const STEP_COLUMN = { plan: 'planDoneAt', focus: 'focusDoneAt', check: 'checkDoneAt', reflect: 'reflectDoneAt' } as const;
+
 export interface PlanInput { lessonId?: string; courseSlug?: string; goalText?: string; outcomeKeys?: number[]; plannedMinutes?: number; methodId?: string }
 
 @Injectable()
@@ -56,10 +60,41 @@ export class SessionService {
       const s = await tx.studySession.findFirstOrThrow({ where: { id, userId } });
       const now = new Date();
       if (s.status === to) return; // idempotent
+      if (to === 'completed') {
+        // Steps run in order (slice E7): a session is logged only after Plan, Focus, Check and Reflect are each done.
+        const missing = SESSION_STEPS.find((k) => !s[STEP_COLUMN[k]]);
+        if (missing) throw AppError.conflict(`Finish the ${missing} step first`, { step: missing });
+      }
       const allowed: Record<string, string[]> = { active: ['planned'], completed: ['planned', 'active'], abandoned: ['planned', 'active'] };
       if (!allowed[to]!.includes(s.status)) throw AppError.conflict(`A ${s.status} session cannot become ${to}`);
       if (to !== 'active') await tx.focusBlock.updateMany({ where: { sessionId: id, userId, completedAt: null, cancelledAt: null }, data: { cancelledAt: now } });
       await tx.studySession.update({ where: { id }, data: to === 'active' ? { status: 'active', startedAt: s.startedAt ?? now } : { status: to, startedAt: s.startedAt ?? now, endedAt: now } });
+    });
+    return this.get(userId, id);
+  }
+
+  /**
+   * Record one guided step (slice E7). The server decides: the step must come after the one before it, and the evidence has to
+   * exist (a goal or lesson; a completed focus block, finish-early included; a submitted lesson check, or none to submit; a saved
+   * journal line). Idempotent: a step already done answers 200 unchanged. Never writes for a session that has ended.
+   */
+  async completeStep(userId: string, id: string, step: SessionStep) {
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockSession(tx, userId, id);
+      const s = await tx.studySession.findFirstOrThrow({ where: { id, userId } });
+      if (s.status === 'completed' || s.status === 'abandoned') throw AppError.conflict('This session has ended');
+      if (s[STEP_COLUMN[step]]) return;
+      const before = SESSION_STEPS[SESSION_STEPS.indexOf(step) - 1];
+      if (before && !s[STEP_COLUMN[before]]) throw AppError.conflict(`Finish the ${before} step first`, { step: before });
+      if (step === 'plan' && !s.lessonId && !s.goalText.trim()) throw AppError.conflict('Add a goal or pick a lesson first', { step });
+      if (step === 'focus' && (await tx.focusBlock.count({ where: { sessionId: id, userId, kind: 'focus', completedAt: { not: null } } })) === 0) throw AppError.conflict('Complete a focus block first', { step });
+      if (step === 'check' && s.lessonId) {
+        const hasCheck = (await tx.assessment.count({ where: { lessonVersion: { lessonId: s.lessonId } } })) > 0;
+        const submitted = hasCheck && (await tx.assessmentAttempt.count({ where: { userId, createdAt: { gte: s.startedAt ?? s.createdAt }, assessment: { lessonVersion: { lessonId: s.lessonId } } } })) > 0;
+        if (hasCheck && !submitted) throw AppError.conflict('Submit the lesson check first', { step });
+      } // no lesson, or a lesson without a check: nothing to submit, the step is complete
+      if (step === 'reflect' && (await tx.journalEntry.count({ where: { userId, sessionId: id, deletedAt: null } })) === 0) throw AppError.conflict('Save your journal line first', { step });
+      await tx.studySession.update({ where: { id }, data: { [STEP_COLUMN[step]]: new Date() } });
     });
     return this.get(userId, id);
   }
@@ -217,6 +252,9 @@ export class SessionService {
     return {
       id: s.id, status: s.status, goalText: s.goalText, outcomeKeys: s.outcomeKeys, plannedMinutes: s.plannedMinutes,
       lessonId: s.lessonId, courseId: s.courseId, method: s.method ? { id: s.method.id, slug: s.method.slug, name: s.method.name } : null,
+      steps: { plan: !!s.planDoneAt, focus: !!s.focusDoneAt, check: !!s.checkDoneAt, reflect: !!s.reflectDoneAt },
+      /** The step the learner is on: the first one not done, or "done" once all four are (reload restores it). */
+      step: SESSION_STEPS.find((k) => !s[STEP_COLUMN[k]]) ?? 'done',
       clarityRating: s.clarityRating, createdAt: s.createdAt.toISOString(), startedAt: s.startedAt?.toISOString() ?? null, endedAt: s.endedAt?.toISOString() ?? null,
       activeBlock: open ? this.blockView(open, now) : null,
       recap: {

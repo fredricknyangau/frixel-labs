@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { get, post } from '../support/http.js';
-import { getAs, learnerWithAccess, postAs, publishFixture } from '../support/learn.js';
+import { getAs, learnerWithAccess, markStepsDone, postAs, publishFixture } from '../support/learn.js';
 
 const A = '/api/v1/academy';
 const withAuth = (t: TestApp, method: 'put' | 'delete', cookie: string, path: string) =>
@@ -85,6 +85,7 @@ describe('academy v3 API', () => {
   describe('clarity rating', () => {
     const completed = async (cookie: string) => {
       const s = (await postAs(t, cookie, `${A}/me/sessions`).send({}).expect(201)).body;
+      await markStepsDone(t, s.id);
       await postAs(t, cookie, `${A}/me/sessions/${s.id}/complete`).expect(200);
       return s.id as string;
     };

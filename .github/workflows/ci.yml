@@ -242,7 +242,7 @@ jobs:
         env:
           # The throwaway in-job database: lets the slice E spec put rows in states only staff tools reach (hidden portfolio, triaged note).
           E2E_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
-        run: npm -w web run e2e -- e2e/session-switching.spec.ts e2e/learner-e.spec.ts
+        run: npm -w web run e2e -- e2e/session-switching.spec.ts e2e/learner-e.spec.ts e2e/learner-journey.spec.ts
       - name: Service logs (on failure)
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log" || true
@@ -305,6 +305,84 @@ jobs:
         if: always()
         with:
           name: ui-audit
+          path: audit-out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Slice E8: tap-to-screen timing on a throttled phone, measured on this branch AND on the PR base (same API, same runner),
+  # so the before/after numbers are comparable. Evidence, not a gate: it is not in ci-ok.
+  web-nav-timing:
+    needs: detect
+    if: needs.detect.outputs.web == 'true' && startsWith(github.head_ref, 'feat/academy-learner-journey')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: frixel
+          POSTGRES_PASSWORD: ci_throwaway_only
+          POSTGRES_DB: frixel_web_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U frixel -d frixel_web_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
+      ALLOWED_ORIGINS: http://academy.localhost:3000
+      AUTH_THROTTLE_LIMIT: 1000
+      LOG_LEVEL: error
+      AUDIT: "1"
+      AUDIT_DIR: ${{ github.workspace }}/audit-out
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm -w @frixel/api run db:migrate:deploy
+      - run: npm -w @frixel/api run build
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Start the API
+        run: |
+          set -euo pipefail
+          (cd apps/api && nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &)
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:4000/api/v1/health
+      - name: Measure this branch (after)
+        env:
+          TIMING_LABEL: after
+        run: |
+          set -euo pipefail
+          npm -w web run build
+          nohup npm -w web run start > "$RUNNER_TEMP/web-after.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/web.pid"
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000/login -H 'Host: academy.localhost:3000'
+          npm -w web run e2e -- e2e/nav-timing.spec.ts
+          kill "$(cat "$RUNNER_TEMP/web.pid")" || true
+          pkill -f next-server || true
+          pkill -f "next start" || true
+          for i in $(seq 1 20); do (echo > /dev/tcp/127.0.0.1/3000) 2>/dev/null || break; sleep 1; done
+      - name: Measure the PR base (before)
+        env:
+          TIMING_LABEL: before
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only --diff-filter=A "$BASE_SHA" HEAD -- apps/web/src | xargs -r rm -f
+          git checkout "$BASE_SHA" -- apps/web/src
+          npm -w web run build
+          nohup npm -w web run start > "$RUNNER_TEMP/web-before.log" 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000/login -H 'Host: academy.localhost:3000'
+          npm -w web run e2e -- e2e/nav-timing.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nav-timing
           path: audit-out/
           if-no-files-found: ignore
           retention-days: 14

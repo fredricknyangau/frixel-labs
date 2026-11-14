@@ -1,0 +1,104 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
+import { answersFor, attemptBody, BASE, currentVersionId, getAs, learnerWithAccess, postAs, publishFixture } from '../support/learn.js';
+
+/** Slice E7: guided session steps are recorded by the server, in order, and `complete` refuses until all four are done. */
+const A = '/api/v1/academy';
+let t: TestApp;
+beforeAll(async () => { t = await createTestApp(); });
+afterAll(async () => { await t.app.close(); });
+beforeEach(async () => { await resetDatabase(t.prisma); await publishFixture(t); });
+
+const step = (cookie: string, id: string, name: string) => postAs(t, cookie, `${A}/me/sessions/${id}/steps/${name}`);
+async function newSession(cookie: string, body: object = {}) { return (await postAs(t, cookie, `${A}/me/sessions`).send(body).expect(201)).body as { id: string }; }
+async function finishedFocusBlock(cookie: string, sessionId: string) {
+  const b = (await postAs(t, cookie, `${A}/me/sessions/${sessionId}/blocks`).send({ kind: 'focus', minutes: 25 }).expect(200)).body as { id: string };
+  await t.prisma.focusBlock.update({ where: { id: b.id }, data: { startedAt: new Date(Date.now() - 10 * 60_000), plannedEndAt: new Date(Date.now() + 15 * 60_000) } });
+  await postAs(t, cookie, `${A}/me/blocks/${b.id}/finish`).expect(200); // finish early counts
+}
+
+describe('authentication and ownership', () => {
+  it('401 without a session; another user\'s session is 404; an unknown step is 400', async () => {
+    await postAs(t, '', `${A}/me/sessions/0197a0aa-0000-7000-8000-000000000001/steps/plan`).expect(401);
+    const a = await learnerWithAccess(t, 'sa@example.com');
+    const b = await learnerWithAccess(t, 'sb@example.com');
+    const s = await newSession(a.cookie, { goalText: 'x' });
+    await step(b.cookie, s.id, 'plan').expect(404);
+    await step(a.cookie, s.id, 'dance').expect(400);
+  });
+});
+
+describe('the step flow', () => {
+  it('own session, no lesson: every step needs its evidence, in order; Check has nothing to submit; complete needs all four', async () => {
+    const a = await learnerWithAccess(t, 'own@example.com');
+    const s = await newSession(a.cookie, { plannedMinutes: 37 });
+    expect((await getAs(t, a.cookie, `${A}/me/sessions/${s.id}`).expect(200)).body).toMatchObject({ steps: { plan: false, focus: false, check: false, reflect: false }, step: 'plan', plannedMinutes: 37 });
+
+    await step(a.cookie, s.id, 'focus').expect(409); // Plan first
+    await step(a.cookie, s.id, 'plan').expect(409); // no goal and no lesson
+    await t.prisma.studySession.update({ where: { id: s.id }, data: { goalText: 'Learn joins' } });
+    expect((await step(a.cookie, s.id, 'plan').expect(200)).body).toMatchObject({ steps: { plan: true }, step: 'focus' });
+    await step(a.cookie, s.id, 'plan').expect(200); // idempotent
+
+    await step(a.cookie, s.id, 'focus').expect(409); // no completed block yet
+    await finishedFocusBlock(a.cookie, s.id);
+    expect((await step(a.cookie, s.id, 'focus').expect(200)).body).toMatchObject({ steps: { plan: true, focus: true }, step: 'check' });
+
+    await step(a.cookie, s.id, 'reflect').expect(409); // Check first
+    expect((await step(a.cookie, s.id, 'check').expect(200)).body.steps.check).toBe(true); // no lesson: "No check for this session"
+
+    await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/complete`).expect(409); // Reflect is not done
+    await step(a.cookie, s.id, 'reflect').expect(409); // no journal line yet
+    await postAs(t, a.cookie, `${A}/me/journal`).send({ sessionId: s.id, learned: 'a join' }).expect(201);
+    expect((await step(a.cookie, s.id, 'reflect').expect(200)).body).toMatchObject({ step: 'done' });
+    expect((await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/complete`).expect(200)).body.status).toBe('completed');
+    await step(a.cookie, s.id, 'plan').expect(409); // an ended session takes no more steps
+  });
+
+  it('with a lesson, Check needs a submitted attempt (a wrong answer counts) and a reload restores the step', async () => {
+    const a = await learnerWithAccess(t, 'lesson@example.com');
+    const lesson = await t.prisma.lesson.findFirstOrThrow({ where: { slug: 'lesson-a' } });
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    await step(a.cookie, s.id, 'plan').expect(200); // a lesson is a goal
+    await finishedFocusBlock(a.cookie, s.id);
+    await step(a.cookie, s.id, 'focus').expect(200);
+    await step(a.cookie, s.id, 'check').expect(409); // lesson A has a quiz and none was submitted
+    const vid = await currentVersionId(t, 'lesson-a');
+    await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'viewed' }).expect(200);
+    await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'wrong'))).expect(201);
+    await step(a.cookie, s.id, 'check').expect(200); // pass is not required
+    expect((await getAs(t, a.cookie, `${A}/me/sessions/${s.id}`).expect(200)).body).toMatchObject({ steps: { plan: true, focus: true, check: true, reflect: false }, step: 'reflect' });
+    expect((await getAs(t, a.cookie, `${A}/me/sessions`).expect(200)).body.items[0].step).toBe('reflect');
+  });
+
+  it('a block that was cancelled under a minute is not Focus done', async () => {
+    const a = await learnerWithAccess(t, 'short@example.com');
+    const s = await newSession(a.cookie, { goalText: 'x' });
+    await step(a.cookie, s.id, 'plan').expect(200);
+    const b = (await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/blocks`).send({ kind: 'focus', minutes: 25 }).expect(200)).body as { id: string };
+    await postAs(t, a.cookie, `${A}/me/blocks/${b.id}/finish`).expect(200); // started just now: cancelled
+    await step(a.cookie, s.id, 'focus').expect(409);
+  });
+
+  it('the database refuses a later step without the earlier ones', async () => {
+    const a = await learnerWithAccess(t, 'db@example.com');
+    const s = await newSession(a.cookie);
+    await expect(t.prisma.studySession.update({ where: { id: s.id }, data: { reflectDoneAt: new Date() } })).rejects.toThrow(/check/i);
+  });
+});
+
+describe('onboarding (slice E6)', () => {
+  it('two questions are enough; the goal lands on the private profile; earlier answers survive', async () => {
+    const a = await learnerWithAccess(t, 'ob@example.com');
+    await postAs(t, a.cookie, `${A}/me/onboarding`).send({ plainReading: true, focusMinutes: 50, weeklySessionTarget: 5, experienceLevel: 'some_experience' }).expect(200); // the old four answers
+    const res = (await postAs(t, a.cookie, `${A}/me/onboarding`).send({ experienceLevel: 'new_to_tech', learningGoal: 'Build a small API' }).expect(200)).body;
+    expect(res).toMatchObject({ onboardingCompleted: true, startHere: true, plainReading: true, focusMinutes: 50, weeklySessionTarget: 5, experienceLevel: 'new_to_tech' });
+    expect((await getAs(t, a.cookie, `${A}/me/profile`).expect(200)).body.learningGoal).toBe('Build a small API');
+  });
+  it('a first-time learner gets the defaults for everything not asked', async () => {
+    const a = await learnerWithAccess(t, 'ob2@example.com');
+    expect((await postAs(t, a.cookie, `${A}/me/onboarding`).send({ experienceLevel: 'working_developer' }).expect(200)).body).toMatchObject({ plainReading: false, focusMinutes: 25, breakMinutes: 5, weeklySessionTarget: 3, startHere: false });
+    await postAs(t, a.cookie, `${A}/me/onboarding`).send({ experienceLevel: 'guru' }).expect(400);
+    await postAs(t, a.cookie, `${A}/me/onboarding`).send({ experienceLevel: 'new_to_tech', learningGoal: 'x'.repeat(281) }).expect(400);
+  });
+});

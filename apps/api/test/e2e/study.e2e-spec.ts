@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { createLearner, get, loginCookie, post } from '../support/http.js';
-import { answersFor, attemptBody, BASE, currentVersionId, getAs, learnerWithAccess, postAs, publishFixture } from '../support/learn.js';
+import { answersFor, attemptBody, BASE, currentVersionId, getAs, learnerWithAccess, markStepsDone, postAs, publishFixture } from '../support/learn.js';
 import request from 'supertest';
 
 const A = '/api/v1/academy';
@@ -56,6 +56,8 @@ describe('academy v2 study API', () => {
     const s = `${A}/me/sessions/${planned.id}`;
     expect((await postAs(t, a.cookie, `${s}/start`).expect(200)).body.status).toBe('active');
     expect((await postAs(t, a.cookie, `${s}/start`).expect(200)).body.status).toBe('active'); // idempotent
+    await postAs(t, a.cookie, `${s}/complete`).expect(409); // the steps are not done yet (slice E7)
+    await markStepsDone(t, planned.id);
     expect((await postAs(t, a.cookie, `${s}/complete`).expect(200)).body.status).toBe('completed');
     await postAs(t, a.cookie, `${s}/complete`).expect(200);
     await postAs(t, a.cookie, `${s}/abandon`).expect(409);
@@ -116,6 +118,7 @@ describe('academy v2 study API', () => {
     await postAs(t, other.cookie, `${A}/me/blocks/${brk.id}/cancel`).expect(404);
     // ending a session closes its open block
     const live = (await postAs(t, a.cookie, `${A}/me/sessions/${s2.id}/blocks`).send({ kind: 'focus', minutes: 12 }).expect(200)).body;
+    await markStepsDone(t, s2.id);
     await postAs(t, a.cookie, `${A}/me/sessions/${s2.id}/complete`).expect(200);
     expect((await t.prisma.focusBlock.findUniqueOrThrow({ where: { id: live.id } })).cancelledAt).not.toBeNull();
     await postAs(t, a.cookie, `${A}/me/sessions/${s2.id}/blocks`).send({ kind: 'focus' }).expect(409); // session ended
@@ -263,6 +266,7 @@ describe('academy v2 study API', () => {
     expect(week0).toMatchObject({ sessionsDone: 0, sessionTarget: 3, welcomeBack: null });
     expect(week0.next.lessonSlug).toBeTruthy();
     const s = (await postAs(t, a.cookie, `${A}/me/sessions`).send({}).expect(201)).body;
+    await markStepsDone(t, s.id);
     await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/complete`).expect(200);
     expect((await getAs(t, a.cookie, `${A}/me/week`).expect(200)).body.sessionsDone).toBe(1);
     // go quiet for 8 days

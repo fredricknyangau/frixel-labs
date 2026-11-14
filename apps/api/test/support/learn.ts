@@ -54,3 +54,9 @@ export async function completeLesson(t: TestApp, cookie: string, lessonSlug: str
   }
   return postAs(t, cookie, `${BASE}/lessons/${lessonSlug}/progress`).send({ action: 'understood' }).expect(200);
 }
+
+/** Marks every guided session step done straight in the database, for tests whose subject is not the step flow (slice E7). */
+export async function markStepsDone(t: TestApp, sessionId: string) {
+  const at = new Date();
+  await t.prisma.studySession.update({ where: { id: sessionId }, data: { planDoneAt: at, focusDoneAt: at, checkDoneAt: at, reflectDoneAt: at } });
+}

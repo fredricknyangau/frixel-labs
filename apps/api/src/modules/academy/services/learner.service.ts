@@ -171,7 +171,7 @@ export class LearnerService {
           hasAssessment: !!l.versions[0]?.assessment,
           milestones: asStrings(l.versions[0]?.projectMilestones).map((k) => STAGES.find((x) => x.key === k)).filter((x) => !!x).map((x) => ({ key: x.key, stage: x.stage, title: x.title })),
           state: ctx.states.get(l.id) ?? 'locked',
-          requires: (ctx.outline.find((o) => o.id === l.id)?.requires ?? []).map((id) => ({ slug: slugOf.get(id)!, title: titleOf.get(id)! })),
+          requires: [...(ctx.outline.find((o) => o.id === l.id)?.requires ?? []), ...(ctx.pathBlocks.has(l.id) ? [ctx.pathBlocks.get(l.id)!] : [])].filter((id, i, all) => all.indexOf(id) === i).map((id) => ({ slug: slugOf.get(id)!, title: titleOf.get(id)! })),
         })),
       })),
     };
@@ -278,16 +278,21 @@ export class LearnerService {
     return { status: row.status, viewed: !!row.firstViewedAt, understood: !!row.understoodAt, completed: row.status === 'completed', hasAssessment };
   }
 
-  /** Throws 409 `prerequisite_not_met` (with the missing lessons) when the lesson is locked. */
+  /**
+   * Throws when the lesson is locked. In a learning path every lock (authored prerequisites or path order) is
+   * 403 `lesson_locked` with the lesson to finish first (slice E7). A course outside a path keeps 409 `prerequisite_not_met`,
+   * and so does a course whose required COURSES are unmet.
+   */
   assertOpen(ctx: CourseContext, lessonId: string): void {
     if (ctx.states.get(lessonId) !== 'locked') return;
     if (ctx.courseLocked) throw AppError.prerequisiteNotMet({ courses: ctx.unmetCourses });
     const lesson = ctx.outline.find((o) => o.id === lessonId)!;
-    const missing = unmetPrerequisites(lesson, ctx.progress).map((id) => {
-      const f = ctx.flat.find((x) => x.lesson.id === id)!;
-      return { slug: f.lesson.slug, title: f.lesson.title };
-    });
-    throw AppError.prerequisiteNotMet({ lessons: missing });
+    const titled = (id: string) => { const f = ctx.flat.find((x) => x.lesson.id === id)!; return { slug: f.lesson.slug, title: f.lesson.title }; };
+    const missing = unmetPrerequisites(lesson, ctx.progress).map(titled);
+    if (!ctx.inPath) throw AppError.prerequisiteNotMet({ lessons: missing });
+    const blocker = ctx.pathBlocks.get(lessonId);
+    const lessons = [...missing, ...(blocker && !missing.some((m) => m.slug === titled(blocker).slug) ? [titled(blocker)] : [])];
+    throw AppError.lessonLocked({ lesson: lessons[0] ?? null, lessons });
   }
 
   /** Setup guide (docs 05): only for learners enrolled in a course whose lesson links to it. */

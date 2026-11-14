@@ -71,3 +71,14 @@ Evidence: CI job `web-audit` (artifact `ui-audit`, 225 screenshots: 15 pages x 5
 - **Checks:** `ci-ok` green on 50cc035.
 - **Next:** PR 2 (E6-E8) on feat/academy-learner-journey, based on this branch.
 - **Needs from Fred:** review and merge #26; apply the migration to production.
+
+## 2026-11-14 · E6-E8 · journey, guided sessions, fast navigation · done
+
+- **Branch:** feat/academy-learner-journey (based on feat/academy-learner-e). **PR:** #27, base `feat/academy-learner-e`.
+- **What:** E8 speed first (loading skeletons for every learner route, parallel shell reads, pressed state via `useLinkStatus`, "Waking up the server…" after 3 s, before/after timing job), then E6 (two-question onboarding, goal on the profile, one-time tip), E7 (server-recorded steps with an additive migration `20261118090000_academy_session_steps`, locked stepper, Check restyle with paper tokens, own sessions, Start now, lessons unlock in path order with 403 `lesson_locked`), then the E8 regrouping into Today / Path / Review / Me and `journey.md`.
+- **Decisions the contract did not settle:** (1) every lock inside a path, authored or path order, answers 403 `lesson_locked`; a course outside a path, or with unmet required courses, keeps 409 `prerequisite_not_met`. This changes authored locks inside paths from 409 to 403, as section 7 says; existing tests updated. (2) Authored `requires` still lock even for a learner with progress past them (that is the pre-existing behaviour); the "keeps access" waiver applies to the new path-order rule. (3) The step columns went into a second migration, as the build prompt allows.
+- **Not done / could not verify:** no `vercel.json` region was added: the repo has no Vercel or Render config and I cannot see where they run, so I did not guess (flagged in the PR). Numbers are from CI with a localhost API.
+- **Timing (CI, throttled phone, median of 3):** tap to new screen 309 / 338 / 320 ms before, 213 / 187 / 275 ms after (Dashboard, Roadmap, Review). Tap to full content 409 / 457 / 385 ms before, 655 / 636 / 678 ms after: slower by 200-250 ms here, under the 2 s target; see the PR for why.
+- **Flaky CI seen, unrelated:** `site-leads` returned 401 once on an admin step-up and passed on re-run; one `admin-e2e` v2 redirect test timed out once and passed on the next run.
+- **Checks:** `ci-ok` green on the last commit.
+- **Needs from Fred:** review and merge #26, then #27; apply both migrations to production in order (`20261117090000`, then `20261118090000`); check the Vercel and Render regions against Neon (eu-central-1).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCompletable, lessonStates, resumeLessonId, unmetPrerequisites, type OutlineLesson, type ProgressSnapshot } from './progress-rules.js';
+import { isCompletable, lessonStates, pathOrderBlocks, resumeLessonId, unmetPrerequisites, type OutlineLesson, type ProgressSnapshot } from './progress-rules.js';
 import { answerProblems, hasPassed, scoreAttempt, type ScorableQuestion } from './scoring.js';
 
 const q = (id: string, type: ScorableQuestion['type'], correct: string[], all: string[], points = 1): ScorableQuestion => ({
@@ -123,5 +123,35 @@ describe('capstone rules', () => {
     expect(reviewProblems('accepted', { bogus: 3 }).length).toBeGreaterThan(0);
     expect(reviewProblems('accepted', { design_judgement: 5 }).length).toBeGreaterThan(0);
     expect(reviewProblems('maybe', { design_judgement: 3 }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('path order (slice E7)', () => {
+  const lesson = (id: string, position: number): OutlineLesson => ({ id, position, requires: [] });
+  const lessons = [lesson('a', 1), lesson('b', 2), lesson('c', 3)];
+  const snap = (status: ProgressSnapshot['status'], viewed: Date | null = null): ProgressSnapshot => ({ status, lastViewedAt: viewed });
+
+  it('locks lesson n+1 until lesson n is complete', () => {
+    expect([...pathOrderBlocks(lessons, new Map())]).toEqual([['b', 'a'], ['c', 'b']]);
+    const afterA = new Map([['a', snap('completed')]]);
+    expect([...pathOrderBlocks(lessons, afterA)]).toEqual([['c', 'b']]);
+    expect(pathOrderBlocks(lessons, new Map([['a', snap('completed')], ['b', snap('completed')]])).size).toBe(0);
+  });
+  it('an in-progress lesson (quiz not yet passed) does not unlock the next one', () => {
+    expect(pathOrderBlocks(lessons, new Map([['a', snap('in_progress', new Date())]])).get('b')).toBe('a');
+  });
+  it('a learner who already has progress past a lock keeps access: nobody loses work', () => {
+    // progress on c means b (and a) are behind the learner, whatever the state of a
+    const reached = new Map([['c', snap('in_progress', new Date())]]);
+    expect(pathOrderBlocks(lessons, reached).size).toBe(0);
+    expect(pathOrderBlocks(lessons, new Map([['b', snap('in_progress', new Date())]])).has('b')).toBe(false);
+  });
+  it('feeds the lesson states: blocked lessons are locked, completed ones stay completed', () => {
+    const progress = new Map([['a', snap('completed')]]);
+    const states = lessonStates(lessons, progress, false, pathOrderBlocks(lessons, progress));
+    expect([...states]).toEqual([['a', 'completed'], ['b', 'not_started'], ['c', 'locked']]);
+  });
+  it('a lesson with no path blocks (a course outside a path) is never locked by order', () => {
+    expect([...lessonStates(lessons, new Map())].map(([, s]) => s)).toEqual(['not_started', 'not_started', 'not_started']);
   });
 });

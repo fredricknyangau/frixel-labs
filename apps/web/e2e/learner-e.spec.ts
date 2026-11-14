@@ -20,6 +20,7 @@ async function signIn(page: Page) {
   await page.getByLabel(/password/i).fill(L.password);
   await page.getByRole("button", { name: /^sign in$/i }).click();
   await page.waitForURL(/\/learn/);
+  await page.waitForLoadState("networkidle");
 }
 const at = (page: Page, w: number, h = 900) => page.setViewportSize({ width: w, height: h });
 

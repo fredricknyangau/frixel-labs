@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReadAloud } from "@/features/learn/reader/read-aloud";
 import { Modal } from "@/features/learn/shell/modal";
 import { useShell } from "@/features/learn/shell/shell-context";
@@ -9,7 +9,8 @@ import { useMedium } from "@/features/learn/shell/use-media";
 import { DurationControl } from "@/features/study/duration-control";
 import { FOCUS, SESSION } from "@/features/study/lengths";
 import { TimerPanel } from "./timer-panel";
-import type { Method, Session } from "@/features/study/types";
+import { apiRead, rememberedSession, rememberSession } from "@/features/study/study-api";
+import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
 
 type Step = "plan" | "focus" | "check" | "reflect" | "done";
@@ -17,18 +18,20 @@ const ORDER: Exclude<Step, "done">[] = ["plan", "focus", "check", "reflect"];
 const LABEL: Record<Step, string> = { plan: "Plan", focus: "Focus", check: "Check", reflect: "Reflect", done: "Done" };
 const LONG: Record<Exclude<Step, "done">, string> = { plan: "Plan the goal and method", focus: "Focus block on the lesson", check: "End-of-lesson questions", reflect: "Journal line for next time" };
 const RATING_WORDS = ["Confusing", "Unclear in places", "OK", "Clear", "Very clear"];
-const ink = "text-[#1C1B19]";
-const darkBtn = "min-h-12 rounded-md bg-[#1C1B19] px-[22px] py-3.5 text-[0.9375rem] font-semibold text-[#F3EFE4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19]";
-const pill = "min-h-11 rounded-full border-[1.5px] border-[#1C1B19] bg-transparent px-3.5 py-2 text-[0.8125rem] font-medium text-[#1C1B19] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19]";
+const ink = "text-[var(--ink)]";
+const darkBtn = "min-h-12 rounded-md bg-[var(--ink)] px-[22px] py-3.5 text-[0.9375rem] font-semibold text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
+const pill = "min-h-11 rounded-full border-[1.5px] border-[var(--ink)] bg-transparent px-3.5 py-2 text-[0.8125rem] font-medium text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
 
 export type FlowProps = {
   initialStep: Step; lesson: { id: string; courseSlug: string; slug: string; title: string; code: string | null; bodyHtml: string; summaryHtml: string; hasQuiz: boolean };
   methods: Method[]; defaultMinutes: number; defaultBreak: number; defaultSession: number; lastFuzzyLine: string | null; initialNotes: { id: string; text: string }[];
   quizSlot: ReactNode; // the server-scored quiz (Assessment), rendered by the page
+  /** Own session (slice E7): no lesson; the learner's own goal. Check has nothing to submit. */
+  own?: boolean;
 };
 
 /** The study session (Session board): plan -> focus -> check -> reflect -> done. All timing, scoring and saving is on the server. */
-export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defaultBreak, defaultSession, lastFuzzyLine, initialNotes, quizSlot }: FlowProps) {
+export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defaultBreak, defaultSession, lastFuzzyLine, initialNotes, quizSlot, own = false }: FlowProps) {
   const [step, setStep] = useState<Step>(initialStep);
   const [goal, setGoal] = useState("");
   const [methodId, setMethodId] = useState(methods[0]?.id ?? "");
@@ -37,6 +40,8 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [breakMinutes, setBreakMinutes] = useState(defaultBreak);
   const [durationsOk, setDurationsOk] = useState({ focus: true, session: true });
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const sessionRef = useRef<string | null>(null);
+  const [steps, setSteps] = useState<SessionSteps>({ plan: false, focus: false, check: false, reflect: false });
   const [msg, setMsg] = useState("");
   const [formBusy, setFormBusy] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
@@ -46,8 +51,8 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [journal, setJournal] = useState({ learned: "", hard: "", next: "" });
   const [recap, setRecap] = useState<Session["recap"] | null>(null);
   const [rating, setRating] = useState(0);
-  const { block, busy, start, clear } = useTimer();
-  const { toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
+  const { block, busy, start, clear, offerBreak } = useTimer();
+  const { userId, toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
   const medium = useMedium();
   const ra = useReadAloud("session-lesson");
   const method = methods.find((m) => m.id === methodId);
@@ -63,11 +68,37 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   useEffect(() => { setSession({ code: lesson.code, step: stepLabel }); }, [setSession, lesson.code, stepLabel]);
   useEffect(() => () => setSession(null), [setSession]);
 
+  // Reload restores the session and the right step from the server (slice E7). Only an open session that matches this page
+  // (the same lesson, or an own session on the own-session page) is picked up; anything else is left alone.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const remembered = rememberedSession(userId);
+      if (!remembered) return;
+      const r = await apiRead<Session>(`/academy/me/sessions/${remembered}`);
+      if (!live || !r.ok || (r.data.status !== "planned" && r.data.status !== "active")) return;
+      if (own ? r.data.lessonId !== null : r.data.lessonId !== lesson.id) return;
+      sessionRef.current = remembered; setSessionId(remembered);
+      setGoal(r.data.goalText); setSessionMinutes(r.data.plannedMinutes); setSteps(r.data.steps);
+      if (r.data.method) setMethodId(r.data.method.id);
+      setStep(r.data.step === "done" ? "reflect" : r.data.step);
+    })();
+    return () => { live = false; };
+  }, [userId, own, lesson.id]);
+
   async function ensureSession(): Promise<string | null> {
-    if (sessionId) return sessionId;
-    const r = await apiSend<{ id: string }>("POST", "/academy/me/sessions", { lessonId: lesson.id, goalText: goal.trim().slice(0, 500), plannedMinutes: sessionMinutes, methodId: methodId || undefined });
+    if (sessionRef.current) return sessionRef.current;
+    const r = await apiSend<{ id: string }>("POST", "/academy/me/sessions", { ...(own ? {} : { lessonId: lesson.id }), goalText: goal.trim().slice(0, 500), plannedMinutes: sessionMinutes, methodId: methodId || undefined });
     if (!r.ok) { setMsg(r.message ?? "Could not start the session. Check your connection."); return null; }
-    setSessionId(r.data.id); return r.data.id;
+    sessionRef.current = r.data.id; setSessionId(r.data.id); rememberSession(userId, r.data.id); return r.data.id;
+  }
+  /** Ask the server to record a step. It decides: order and evidence are checked there, so a refusal explains what is missing. */
+  async function markStep(name: keyof SessionSteps): Promise<boolean> {
+    const id = await ensureSession();
+    if (!id) return false;
+    const r = await apiSend<Session>("POST", `/academy/me/sessions/${id}/steps/${name}`);
+    if (!r.ok) { setMsg(r.message ?? "Could not save that step. Try again."); return false; }
+    setSteps(r.data.steps); setMsg(""); return true;
   }
   async function startBlock(kind: "focus" | "break", mins: number) {
     setFormBusy(true); setMsg("");
@@ -78,7 +109,17 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     if (!r.ok) { setMsg(r.status === 409 ? "A timer is already running (maybe on another device)." : (r.message ?? "Could not start the timer.")); return false; }
     return true;
   }
-  async function goFocus() { stopSpeech(); setStep("focus"); if (!block && !(await startBlock("focus", minutes))) return; }
+  async function goFocus() {
+    stopSpeech(); setMsg("");
+    if (own && !goal.trim()) { setMsg("Write a goal for your session first."); return; }
+    if (!(await markStep("plan"))) return;
+    setStep("focus");
+    if (!block && !(await startBlock("focus", minutes))) return;
+  }
+  /** Focus -> Check: the server needs a completed focus block (finish early counts). */
+  async function goCheck() { stopSpeech(); if (await markStep("focus")) setStep("check"); }
+  /** Check -> Reflect: the server needs a submitted lesson check (a wrong answer counts), or no check to submit. */
+  async function goReflect() { if (await markStep("check")) setStep("reflect"); }
   function stopSpeech() { if (ra.state !== "idle") ra.stop(); }
   async function addNote() {
     const text = noteDraft.trim(); if (!text) { setNoteErr("Write a note first."); return; }
@@ -89,14 +130,16 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     setFormBusy(true); setMsg("");
     const id = await ensureSession();
     if (!id) { setFormBusy(false); return; }
-    if (journal.learned.trim() || journal.hard.trim() || journal.next.trim()) {
+    if (!steps.reflect) {
+      if (!(journal.learned.trim() || journal.hard.trim() || journal.next.trim())) { setFormBusy(false); setMsg("Write at least one journal line to finish."); return; }
       const j = await apiSend("POST", "/academy/me/journal", { sessionId: id, ...journal });
       if (!j.ok) { setFormBusy(false); setMsg(j.message ?? "Could not save your journal line. Your words are still here; try again."); return; }
+      if (!(await markStep("reflect"))) { setFormBusy(false); return; }
     }
     const c = await apiSend<Session>("POST", `/academy/me/sessions/${id}/complete`);
     setFormBusy(false);
     if (!c.ok) { setMsg(c.message ?? "Could not log the session."); return; }
-    setRecap(c.data.recap); clear(); setStep("done");
+    setRecap(c.data.recap); clear(); rememberSession(userId, null); setStep("done");
   }
   async function rate(n: number) {
     if (!sessionId) return;
@@ -105,6 +148,9 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   }
 
   const cur = step === "done" ? 4 : ORDER.indexOf(step);
+  // The first step not yet done is as far as the learner can go; earlier steps can be revisited, later ones are locked.
+  const reach = ORDER.findIndex((k) => !steps[k]) === -1 ? 3 : ORDER.findIndex((k) => !steps[k]);
+  const reachName = ORDER[reach]!;
   const eyebrow = { plan: "STEP 1 OF 4 · PLAN", focus: `STEP 2 OF 4 · FOCUS${method ? ` · ${method.name.toUpperCase()}` : ""}`, check: "STEP 3 OF 4 · CHECK", reflect: "STEP 4 OF 4 · REFLECT", done: "SESSION COMPLETE" }[step];
   const h1 = "hand m-0 text-[2.5rem] font-bold leading-[72px]";
 
@@ -120,11 +166,15 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
             <p aria-hidden="true" className="mb-1.5 font-mono text-[0.6875rem] tracking-[0.1em] text-fx-subtle medium:hidden">STEP {Math.min(cur + 1, 4)} OF 4</p>
             <ol className="grid grid-cols-4 gap-1.5 medium:flex medium:flex-wrap">
               {ORDER.map((id, i) => {
-                const active = i === cur, done = i < cur;
+                const active = i === cur, done = steps[id], locked = i > reach && step !== "done";
                 return (
-                  <li key={id} className="contents"><button type="button" aria-current={active ? "step" : undefined} disabled={step === "done"} onClick={() => { stopSpeech(); setStep(id); }}
-                    className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-fx-muted"}`}`}>
-                    {done ? "✓ " : ""}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></button></li>
+                  <li key={id} className="contents">
+                    <button type="button" aria-current={active ? "step" : undefined} aria-disabled={locked || step === "done" ? true : undefined} aria-describedby={locked ? `lock-${id}` : undefined}
+                      onClick={() => { if (locked || step === "done") return; stopSpeech(); setStep(id); }}
+                      className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-fx-muted"} ${locked ? "cursor-not-allowed opacity-60" : ""}`}`}>
+                      {done ? "✓ " : locked ? "🔒 " : ""}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : locked ? " (locked)" : ""}</span></button>
+                    {locked && <span id={`lock-${id}`} className="sr-only">Finish {LABEL[reachName]} first</span>}
+                  </li>
                 );
               })}
             </ol>
@@ -143,14 +193,15 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           {step === "plan" && (
             <div className="flex flex-col">
               <h1 className={h1}>Today&rsquo;s plan</h1>
+              {!own && <p className="m-0 text-sm"><Link href="/learn/session/new" className="inline-flex min-h-11 items-center underline underline-offset-4">Start my own session instead</Link></p>}
               <label className="flex flex-col text-[0.9375rem]">Goal for this session
-                <input type="text" value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder="Turn a vague instruction into one I can check." className={`hand min-h-11 border-0 border-b-[1.5px] border-dashed border-[#8C8676] bg-transparent p-0 text-[1.625rem] leading-9 ${ink}`} />
+                <input type="text" value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder="Turn a vague instruction into one I can check." className={`hand min-h-11 border-0 border-b-[1.5px] border-dashed border-[var(--ink-soft)] bg-transparent p-0 text-[1.625rem] leading-9 ${ink}`} />
               </label>
               <div id="method-label" className="mt-7 text-[0.9375rem]">How do you want to study it today?</div>
               <div role="group" aria-labelledby="method-label" className="my-2 mb-6 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 leading-snug">
                 {methods.map((m) => (
-                  <button key={m.id} type="button" aria-pressed={methodId === m.id} onClick={() => setMethodId(m.id)} className={`min-h-[72px] rounded-lg border-[1.5px] px-4 py-3.5 text-left ${ink} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${methodId === m.id ? "border-[#1C1B19] bg-accent" : "border-[#8C8676] bg-[#FBF9F2]"}`}>
-                    <span className="block text-[0.9375rem] font-semibold">{m.name}</span><span className="mt-1 block text-[0.8125rem] text-[#4A463E]">{m.howTo}</span>
+                  <button key={m.id} type="button" aria-pressed={methodId === m.id} onClick={() => setMethodId(m.id)} className={`min-h-[72px] rounded-lg border-[1.5px] px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${methodId === m.id ? "border-[var(--ink)] bg-accent text-canvas" : "border-[var(--ink-soft)] bg-[var(--card)] text-[var(--ink)]"}`}>
+                    <span className="block text-[0.9375rem] font-semibold">{m.name}</span><span className={`mt-1 block text-[0.8125rem] ${methodId === m.id ? "text-canvas" : "text-[var(--ink-soft)]"}`}>{m.howTo}</span>
                   </button>
                 ))}
               </div>
@@ -167,23 +218,30 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           {step === "focus" && (
             <div className="flex flex-col">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className={h1}>{lesson.title}</h1>
+                <h1 className={h1}>{own ? "Your own session" : lesson.title}</h1>
                 <div className="flex flex-wrap gap-2 leading-snug">
-                  {ra.supported && <button type="button" aria-pressed={ra.state !== "idle"} onClick={() => (ra.state === "idle" ? ra.play("all") : ra.stop())} className={pill}>{ra.state === "idle" ? "▶ Read aloud" : "■ Stop reading"}</button>}
-                  <button type="button" aria-expanded={showSummary} aria-controls="lesson-summary" onClick={() => setShowSummary((s) => !s)} className={pill}>{showSummary ? "Hide summary" : "Show summary"}</button>
+                  {!own && ra.supported && <button type="button" aria-pressed={ra.state !== "idle"} onClick={() => (ra.state === "idle" ? ra.play("all") : ra.stop())} className={pill}>{ra.state === "idle" ? "▶ Read aloud" : "■ Stop reading"}</button>}
+                  {!own && <button type="button" aria-expanded={showSummary} aria-controls="lesson-summary" onClick={() => setShowSummary((s) => !s)} className={pill}>{showSummary ? "Hide summary" : "Show summary"}</button>}
                 </div>
               </div>
               {ra.supported === false && <p className="text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Read aloud isn&rsquo;t available in this browser. Chrome, Edge and Safari support it.</p>}
               <p role="status" className="sr-only">{ra.status}</p>
               {method?.slug === "practice-first" && (
-                <div className="my-3 rounded-lg border-[1.5px] border-dashed border-[#1C1B19] bg-[#FBF9F2] px-4 py-3 leading-normal">
+                <div className="my-3 rounded-lg border-[1.5px] border-dashed border-[var(--ink)] bg-[var(--card)] px-4 py-3 leading-normal">
                   <p className="hand text-2xl font-bold">Try it first</p>
                   <label className="flex flex-col gap-1.5 text-sm">Before you read: how would you do what this lesson teaches? Write your attempt. (It stays on this page; nothing is scored.)
-                    <textarea rows={2} className="resize-y rounded-md border border-[#8C8676] bg-white p-2.5 text-[#1C1B19]" />
+                    <textarea rows={2} className="resize-y rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[var(--ink)]" />
                   </label>
                 </div>
               )}
-              {showSummary && <div id="lesson-summary" className="hand my-2.5 rounded bg-accent px-4 py-1.5 text-[1.4375rem] leading-[34px] text-[#1C1B19] [&_li]:list-none [&_ul]:m-0 [&_ul]:p-0" dangerouslySetInnerHTML={{ __html: lesson.summaryHtml }} />}
+              {showSummary && <div id="lesson-summary" className="hand my-2.5 rounded bg-accent px-4 py-1.5 text-[1.4375rem] leading-[34px] text-canvas [&_li]:list-none [&_ul]:m-0 [&_ul]:p-0" dangerouslySetInnerHTML={{ __html: lesson.summaryHtml }} />}
+              {own ? (
+                <section aria-labelledby="own-goal-h" className="mt-3 flex flex-col gap-2">
+                  <h2 id="own-goal-h" className="hand m-0 text-[1.75rem] font-bold">Your goal</h2>
+                  <p className="hand m-0 text-2xl">{goal || "Your own session"}</p>
+                  <p className="text-sm" style={{ color: "var(--ink-soft)" }}>Study in your own way. When the block is done, check in and write one journal line.</p>
+                </section>
+              ) : (<>
               <article id="session-lesson" className="lesson-prose ink-body" dangerouslySetInnerHTML={{ __html: lesson.bodyHtml }} />
 
               <section aria-labelledby="notes-h" className="mt-7 flex flex-col">
@@ -191,22 +249,30 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 {notes.length === 0 && <p className="text-sm" style={{ color: "var(--ink-soft)" }}>Nothing yet. Write what you&rsquo;d tell a friend about this lesson.</p>}
                 <ul>{notes.map((n) => <li key={n.id} className="hand text-2xl">✎ {n.text}</li>)}</ul>
                 <div className="mt-1.5 flex flex-wrap items-end gap-2 leading-snug">
-                  <label className="flex flex-[1_1_260px] flex-col gap-1 text-[0.8125rem] text-[#4A463E]">Add a note
-                    <input type="text" maxLength={280} value={noteDraft} onChange={(e) => { setNoteDraft(e.target.value); setNoteErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addNote(); } }} className="hand min-h-11 rounded-md border border-[#8C8676] bg-[#FBF9F2] p-2.5 text-[1.375rem] text-[#1C1B19]" />
+                  <label className="flex flex-[1_1_260px] flex-col gap-1 text-[0.8125rem] text-[var(--ink-soft)]">Add a note
+                    <input type="text" maxLength={280} value={noteDraft} onChange={(e) => { setNoteDraft(e.target.value); setNoteErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addNote(); } }} className="hand min-h-11 rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[1.375rem] text-[var(--ink)]" />
                   </label>
-                  <button type="button" onClick={addNote} className="min-h-12 rounded-md border-[1.5px] border-[#1C1B19] px-4 font-semibold text-[#1C1B19] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19]">Save note</button>
+                  <button type="button" onClick={addNote} className="min-h-12 rounded-md border-[1.5px] border-[var(--ink)] px-4 font-semibold text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]">Save note</button>
                 </div>
                 <p role="alert" className="text-sm font-semibold note-red">{noteErr}</p>
               </section>
-              <div className="mt-7 leading-snug"><button type="button" onClick={() => { stopSpeech(); setStep("check"); }} className={darkBtn}>I&rsquo;ve read it, check me</button></div>
+              </>)}
+              <div className="mt-7 leading-snug">
+                <button type="button" disabled={formBusy || (!steps.focus && !offerBreak)} onClick={goCheck} className={`${darkBtn} disabled:opacity-50`}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</button>
+                {!steps.focus && !offerBreak && <p className="mt-2 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Finish your focus block first (or press &ldquo;I&rsquo;m done&rdquo; in the timer). It unlocks the check.</p>}
+                <p role="alert" className="mt-2 text-sm font-semibold note-red">{msg}</p>
+              </div>
             </div>
           )}
 
           {step === "check" && (
-            <div className="flex flex-col">
+            <div className="flex flex-col gap-4">
               <h1 className={h1}>Check yourself</h1>
-              {lesson.hasQuiz ? <div className="study-quiz leading-normal">{quizSlot}</div> : <p className="text-[0.9375rem]">This lesson has no questions yet. Write your journal line instead.</p>}
-              <div className="mt-6 leading-snug"><button type="button" onClick={() => setStep("reflect")} className={darkBtn}>Write my journal line</button></div>
+              {lesson.hasQuiz && !own
+                ? <div className="leading-normal">{quizSlot}<p className="mt-3 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Submit your answers to unlock the next step. You do not have to pass: a wrong answer shows the explanation and you can try again.</p></div>
+                : <p className="text-[0.9375rem]">No check for this session. Go on to your journal line.</p>}
+              <div className="leading-snug"><button type="button" disabled={formBusy} onClick={goReflect} className={`${darkBtn} disabled:opacity-50`}>Write my journal line</button></div>
+              <p role="alert" className="text-sm font-semibold note-red">{msg}</p>
             </div>
           )}
 
@@ -215,7 +281,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               <h1 className={h1}>Journal</h1>
               {([["learned", "What clicked today?", 2], ["hard", "What’s still fuzzy?", 2], ["next", "Next session I’ll start with…", 1]] as const).map(([k, label, rows], i) => (
                 <label key={k} className={`flex flex-col text-[0.9375rem] ${i ? "mt-[18px]" : ""}`}>{label}
-                  <textarea rows={rows} maxLength={2000} value={journal[k]} onChange={(e) => setJournal((j) => ({ ...j, [k]: e.target.value }))} className={`hand resize-none border-0 border-b-[1.5px] border-dashed border-[#8C8676] bg-transparent p-0 text-2xl leading-9 ${ink}`} />
+                  <textarea rows={rows} maxLength={2000} value={journal[k]} onChange={(e) => setJournal((j) => ({ ...j, [k]: e.target.value }))} className={`hand resize-none border-0 border-b-[1.5px] border-dashed border-[var(--ink-soft)] bg-transparent p-0 text-2xl leading-9 ${ink}`} />
                 </label>
               ))}
               <p className="mt-3 text-[0.8125rem] leading-normal" style={{ color: "var(--ink-soft)" }}>Your last line opens the plan step of your next session. Only you can read your journal.</p>
@@ -228,23 +294,23 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
             <div className="flex flex-col">
               <h1 className="hand m-0 text-[2.75rem] font-bold leading-[72px]">Session logged ✓</h1>
               <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 text-base">
-                <dt className="text-[#4A463E]">Method</dt><dd className="m-0 font-semibold">{method?.name ?? "Not chosen"}</dd>
-                <dt className="text-[#4A463E]">Focus</dt><dd className="m-0 font-semibold">{recap?.focusMinutes ?? 0} {recap?.focusMinutes === 1 ? "minute" : "minutes"}</dd>
-                <dt className="text-[#4A463E]">Quiz</dt><dd className="m-0 font-semibold">{recap?.quiz ? `best ${recap.quiz.bestPercent}% in ${recap.quiz.attempts} ${recap.quiz.attempts === 1 ? "attempt" : "attempts"}` : "none taken"}</dd>
-                <dt className="text-[#4A463E]">Margin notes</dt><dd className="m-0 font-semibold">{notes.length}</dd>
+                <dt className="text-[var(--ink-soft)]">Method</dt><dd className="m-0 font-semibold">{method?.name ?? "Not chosen"}</dd>
+                <dt className="text-[var(--ink-soft)]">Focus</dt><dd className="m-0 font-semibold">{recap?.focusMinutes ?? 0} {recap?.focusMinutes === 1 ? "minute" : "minutes"}</dd>
+                <dt className="text-[var(--ink-soft)]">Quiz</dt><dd className="m-0 font-semibold">{recap?.quiz ? `best ${recap.quiz.bestPercent}% in ${recap.quiz.attempts} ${recap.quiz.attempts === 1 ? "attempt" : "attempts"}` : "none taken"}</dd>
+                <dt className="text-[var(--ink-soft)]">Margin notes</dt><dd className="m-0 font-semibold">{notes.length}</dd>
               </dl>
               <p className="hand mt-3 text-2xl" style={{ color: "var(--ink-soft)" }}>Questions you missed will come back in your review queue.</p>
               <fieldset className="mt-6 border-0 p-0 leading-snug">
                 <legend className="mb-2.5 p-0 text-[0.9375rem] font-semibold">How clear was this lesson?</legend>
                 <div className="flex flex-wrap gap-2">
-                  {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={rating === n} aria-label={`${n} of 5, ${RATING_WORDS[n - 1]}`} disabled={rating !== 0} onClick={() => rate(n)} className={`h-12 w-[52px] rounded-md border-[1.5px] border-[#1C1B19] text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C1B19] ${rating === n ? "bg-[#1C1B19] text-[#F3EFE4]" : "bg-transparent text-[#1C1B19]"}`}>{n}</button>)}
+                  {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={rating === n} aria-label={`${n} of 5, ${RATING_WORDS[n - 1]}`} disabled={rating !== 0} onClick={() => rate(n)} className={`h-12 w-[52px] rounded-md border-[1.5px] border-[var(--ink)] text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${rating === n ? "bg-[var(--ink)] text-[var(--paper)]" : "bg-transparent text-[var(--ink)]"}`}>{n}</button>)}
                 </div>
-                <div className="mt-1.5 flex max-w-[296px] justify-between text-xs text-[#4A463E]"><span>Confusing</span><span>Very clear</span></div>
+                <div className="mt-1.5 flex max-w-[296px] justify-between text-xs text-[var(--ink-soft)]"><span>Confusing</span><span>Very clear</span></div>
                 <p role="status" className="mt-2 min-h-5 text-sm">{rating ? "Thanks. This goes to the Academy team." : msg}</p>
               </fieldset>
               <div className="mt-5 flex flex-wrap gap-3 leading-snug">
                 <a href="/learn/plan" className={`${darkBtn} no-underline`}>Plan the next session</a>
-                <Link href="/learn" className="inline-flex min-h-12 items-center rounded-md border-[1.5px] border-[#1C1B19] px-[22px] text-[0.9375rem] font-semibold text-[#1C1B19] no-underline">Back to dashboard</Link>
+                <Link href="/learn" className="inline-flex min-h-12 items-center rounded-md border-[1.5px] border-[var(--ink)] px-[22px] text-[0.9375rem] font-semibold text-[var(--ink)] no-underline">Back to dashboard</Link>
               </div>
             </div>
           )}
@@ -259,7 +325,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
-              const active = i === cur, done = i < cur;
+              const active = i === cur, done = steps[id];
               return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-fx-muted line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
             })}
           </ol>
@@ -280,7 +346,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           <h2 id="checklist-h" className="m-0 font-mono text-[0.6875rem] font-medium tracking-[0.1em] text-fx-subtle">THIS SESSION</h2>
           <ol className="flex flex-col gap-3">
             {ORDER.map((id, i) => {
-              const active = i === cur, done = i < cur;
+              const active = i === cur, done = steps[id];
               return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-fx-muted line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
             })}
           </ol>

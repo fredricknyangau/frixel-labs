@@ -2,10 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GoalPicker, SetupChecklist } from "@/features/learn/dashboard/setup-and-goal";
 import { ReviewCard } from "@/features/learn/dashboard/review-card";
+import { ProfileTip } from "@/features/learn/dashboard/profile-tip";
 import { groupModules } from "@/features/learn/modules";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { Dashboard } from "@/features/learn/types";
-import type { Overview, PathMap, Prefs, ReviewItem, Week } from "@/features/study/types";
+import type { Overview, PathMap, Prefs, Profile, ReviewItem, Week } from "@/features/study/types";
 
 export const metadata = { title: "Dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -44,6 +45,7 @@ function WindowLine({ next }: { next: NonNullable<Week["nextWindow"]> }) {
   return (
     <p className="text-sm text-fx-muted" data-testid="next-window">
       {next.now ? <>Now: your study window until <span className="font-mono text-text-primary">{next.end}</span>.</> : <>Next study window: <span className="font-mono text-text-primary">{day} {next.start}–{next.end}</span></>}
+      {" "}<Link href="/learn/plan" className="ml-1 inline-flex min-h-11 items-center text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start now</Link>
     </p>
   );
 }
@@ -56,7 +58,7 @@ export default async function LearnDashboard() {
   const d = unwrap(await apiGet<Dashboard>("/learn/dashboard"), "/learn") as Dashboard;
   const prefs = unwrap(await apiGet<Prefs>("/academy/me/preferences"), "/learn") as Prefs;
   if (!prefs.onboardingCompleted) redirect("/learn/welcome");
-  const me = await apiGet<{ user: { displayName: string } | null }>("/auth/me");
+  const [me, profileRes] = await Promise.all([apiGet<{ user: { id: string; displayName: string } | null }>("/auth/me"), apiGet<Profile>("/academy/me/profile")]);
   const [weekRes, overviewRes, reviewRes, setupRes, mapRes] = await Promise.all([
     apiGet<Week>("/academy/me/week"), apiGet<Overview>("/academy/me/overview"),
     apiGet<{ items: ReviewItem[]; total: number }>("/academy/me/review"), apiGet<{ done: string[] }>("/academy/me/setup-progress"),
@@ -89,7 +91,9 @@ export default async function LearnDashboard() {
             {isNew ? `Karibu, ${first}.` : `Habari, ${first}.`} <span className="font-normal italic text-accent">{isNew ? "Let’s set up your workbench." : "One session today?"}</span>
           </h1>
         </div>
+      {profileRes.ok && profileRes.data.learningGoal && <p className="text-sm text-fx-muted" data-testid="learning-goal">Your goal: <span className="text-text-primary">{profileRes.data.learningGoal}</span></p>}
       {week?.nextWindow && <WindowLine next={week.nextWindow} />}
+      {me.ok && me.data.user && <ProfileTip userId={me.data.user.id} />}
       </div>
 
       {week?.welcomeBack && (
@@ -105,6 +109,7 @@ export default async function LearnDashboard() {
             <GoalPicker initial={week?.sessionTarget ?? prefs.weeklySessionTarget} />
             <div className="flex flex-wrap items-center gap-3">
               <Link href="/learn/plan" className={cta}>Start your first {prefs.focusMinutes}-min session</Link>
+              <Link href="/learn/session/new" className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-[18px] py-3 font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start my own session</Link>
               <span className="text-[0.8125rem] text-fx-subtle">You can do the setup later. Lesson 1.1 needs only a browser.</span>
             </div>
           </section>
@@ -139,6 +144,7 @@ export default async function LearnDashboard() {
                   {nextModule && <div role="progressbar" aria-label={`${nextModule.title} progress`} aria-valuenow={Math.round((nextModule.completed / nextModule.total) * 100)} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-sm bg-border"><div className="h-full bg-accent" style={{ width: `${(nextModule.completed / nextModule.total) * 100}%` }} /></div>}
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href="/learn/plan" className={cta}>Start a {prefs.focusMinutes}-min session</Link>
+                    <Link href="/learn/session/new" className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-[18px] py-3 font-semibold no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start my own session</Link>
                     {ov?.lastMethod && <span className="text-[0.8125rem] text-fx-subtle">Last time: {ov.lastMethod.toLowerCase()}</span>}
                   </div>
                 </>
