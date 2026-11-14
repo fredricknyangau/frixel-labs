@@ -6,6 +6,7 @@ import { apiGet } from "@/lib/api";
 import { LearnerShell } from "@/features/learn/shell/learner-shell";
 import { parseSidebar, parseTools, SIDEBAR_COOKIE, TOOLS_COOKIE } from "@/features/learn/shell/layout-state";
 import type { Prefs, ToolState, Unlocks, Week } from "@/features/study/types";
+import { ArrowLeftIcon } from "@/components/ui/icons";
 
 type Me = { user: { id: string; displayName: string } | null };
 
@@ -28,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const footer = (
     <footer className="gutter mx-auto w-full max-w-6xl border-t border-border/60 py-4 text-sm">
-      <Link href={siteHref("/")} className="inline-flex min-h-11 items-center text-text-secondary underline-offset-4 hover:text-text-primary hover:underline">← Back to Frixel Labs</Link>
+      <Link href={siteHref("/")} className="inline-flex min-h-11 items-center text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"><ArrowLeftIcon className="mr-1.5" />Back to Frixel Labs</Link>
     </footer>
   );
   return (

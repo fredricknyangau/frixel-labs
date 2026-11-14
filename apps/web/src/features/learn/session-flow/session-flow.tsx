@@ -12,6 +12,7 @@ import { TimerPanel } from "./timer-panel";
 import { apiRead, rememberedSession, rememberSession } from "@/features/study/study-api";
 import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
+import { CheckIcon, LockIcon, PencilIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
 
 type Step = "plan" | "focus" | "check" | "reflect" | "done";
 const ORDER: Exclude<Step, "done">[] = ["plan", "focus", "check", "reflect"];
@@ -172,7 +173,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                     <button type="button" aria-current={active ? "step" : undefined} aria-disabled={locked || step === "done" ? true : undefined} aria-describedby={locked ? `lock-${id}` : undefined}
                       onClick={() => { if (locked || step === "done") return; stopSpeech(); setStep(id); }}
                       className={`min-h-11 rounded-full border px-1 text-[0.8125rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:px-4 ${active ? "border-accent bg-accent font-semibold text-canvas" : `border-neutral-4 ${done ? "text-text-primary" : "text-fx-muted"} ${locked ? "cursor-not-allowed opacity-60" : ""}`}`}>
-                      {done ? "✓ " : locked ? "🔒 " : ""}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : locked ? " (locked)" : ""}</span></button>
+                      {done ? <CheckIcon className="mr-1 inline align-[-2px]" /> : locked ? <LockIcon className="mr-1 inline align-[-2px]" /> : null}{LABEL[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : locked ? " (locked)" : ""}</span></button>
                     {locked && <span id={`lock-${id}`} className="sr-only">Finish {LABEL[reachName]} first</span>}
                   </li>
                 );
@@ -220,7 +221,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className={h1}>{own ? "Your own session" : lesson.title}</h1>
                 <div className="flex flex-wrap gap-2 leading-snug">
-                  {!own && ra.supported && <button type="button" aria-pressed={ra.state !== "idle"} onClick={() => (ra.state === "idle" ? ra.play("all") : ra.stop())} className={pill}>{ra.state === "idle" ? "▶ Read aloud" : "■ Stop reading"}</button>}
+                  {!own && ra.supported && <button type="button" aria-pressed={ra.state !== "idle"} onClick={() => (ra.state === "idle" ? ra.play("all") : ra.stop())} className={pill}>{ra.state === "idle" ? <><PlayIcon className="mr-1.5" />Read aloud</> : <><StopIcon className="mr-1.5" />Stop reading</>}</button>}
                   {!own && <button type="button" aria-expanded={showSummary} aria-controls="lesson-summary" onClick={() => setShowSummary((s) => !s)} className={pill}>{showSummary ? "Hide summary" : "Show summary"}</button>}
                 </div>
               </div>
@@ -247,7 +248,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               <section aria-labelledby="notes-h" className="mt-7 flex flex-col">
                 <h2 id="notes-h" className="hand m-0 text-[1.75rem] font-bold">Your margin notes</h2>
                 {notes.length === 0 && <p className="text-sm" style={{ color: "var(--ink-soft)" }}>Nothing yet. Write what you&rsquo;d tell a friend about this lesson.</p>}
-                <ul>{notes.map((n) => <li key={n.id} className="hand text-2xl">✎ {n.text}</li>)}</ul>
+                <ul>{notes.map((n) => <li key={n.id} className="hand text-2xl"><PencilIcon className="mr-2 inline align-[-2px]" size={18} />{n.text}</li>)}</ul>
                 <div className="mt-1.5 flex flex-wrap items-end gap-2 leading-snug">
                   <label className="flex flex-[1_1_260px] flex-col gap-1 text-[0.8125rem] text-[var(--ink-soft)]">Add a note
                     <input type="text" maxLength={280} value={noteDraft} onChange={(e) => { setNoteDraft(e.target.value); setNoteErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addNote(); } }} className="hand min-h-11 rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[1.375rem] text-[var(--ink)]" />
@@ -292,7 +293,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
 
           {step === "done" && (
             <div className="flex flex-col">
-              <h1 className="hand m-0 text-[2.75rem] font-bold leading-[72px]">Session logged ✓</h1>
+              <div className="flex items-center gap-3"><h1 className="hand m-0 text-[2.75rem] font-bold leading-[72px]">Session logged</h1><CheckIcon size={32} className="text-[var(--ink)]" /></div>
               <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 text-base">
                 <dt className="text-[var(--ink-soft)]">Method</dt><dd className="m-0 font-semibold">{method?.name ?? "Not chosen"}</dd>
                 <dt className="text-[var(--ink-soft)]">Focus</dt><dd className="m-0 font-semibold">{recap?.focusMinutes ?? 0} {recap?.focusMinutes === 1 ? "minute" : "minutes"}</dd>

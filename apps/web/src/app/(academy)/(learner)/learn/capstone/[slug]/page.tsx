@@ -5,6 +5,7 @@ import { ProjectForm, SubmissionForm } from "@/features/learn/capstone-forms";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { CapstonePayload } from "@/features/learn/types";
 import { AiDisclosure, DecisionRecords, type DecisionRecord } from "@/features/study/capstone-v2";
+import { ArrowRightIcon } from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Capstone", robots: { index: false } };
@@ -141,7 +142,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
               <ul className="mt-3 space-y-3">{defs.data.items.map((d) => <li key={d.id} className="rounded-xl border border-border p-4 text-sm"><p className="font-medium">{d.format === "live" ? "Live" : "Recorded"} defence: {d.outcome === "passed" ? "passed" : "revisit some points"}</p><p className="mt-1 text-text-secondary">Change task: {d.changeTaskResult}</p>{d.reviewerQuestions.length > 0 && <ul className="mt-1 list-disc pl-5 text-text-secondary">{d.reviewerQuestions.map((q) => <li key={q}>{q}</li>)}</ul>}{d.notes && <p className="mt-1">{d.notes}</p>}</li>)}</ul>
             ) : <p className="mt-3 text-sm text-text-secondary">No defence recorded yet.</p>}
           </section>
-          <p className="mt-10"><Link href="/learn/portfolio" className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-medium hover:border-accent">Build your proof portfolio (optional, private until you consent) →</Link></p>
+          <p className="mt-10"><Link href="/learn/portfolio" className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-medium hover:border-accent">Build your proof portfolio (optional, private until you consent)<ArrowRightIcon className="ml-1.5" /></Link></p>
         </>
       )}
 

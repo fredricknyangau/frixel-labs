@@ -22,7 +22,7 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   // FOCUS: the timer runs on the server clock; notes, summary and read aloud are available
   await expect(page.getByRole("heading", { level: 1, name: /Instructions a model can/ })).toBeVisible();
   await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Focus block, \d+ minutes/);
-  await expect(page.getByText("● RUNNING")).toBeVisible();
+  await expect(page.getByText("RUNNING", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(page.getByText("PAUSED")).toBeVisible();
   await page.getByRole("button", { name: "Resume", exact: true }).click();
@@ -34,7 +34,7 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   if (!hasSpeech) await expect(page.getByText("Read aloud isn’t available in this browser")).toBeVisible();
   await page.getByLabel("Add a note").fill("Examples beat adjectives");
   await page.getByRole("button", { name: "Save note" }).click();
-  await expect(page.getByText("✎ Examples beat adjectives")).toBeVisible();
+  await expect(page.getByText("Examples beat adjectives")).toBeVisible();
   await expectNoAxeViolations(page);
 
   // CHECK: server-scored, hint-first. First attempt: pick a wrong option for every question.
@@ -97,7 +97,7 @@ test("the dashboard shows the learner's real numbers after a session, and the re
     await first.click(); // the first answer is scored by the server; the box moves once
     const hint = page.getByText(/Hint:|Right\./).first();
     await expect(hint).toBeVisible();
-    if (await page.getByText("✗ not this").count()) {
+    if (await page.getByText("Not this").count()) {
       await expect(page.getByRole("button", { name: "Show the answer" })).toBeVisible();
       await page.getByRole("button", { name: "Show the answer" }).click();
       await expect(page.getByRole("button", { name: /Next question|Finish review/ })).toBeVisible();

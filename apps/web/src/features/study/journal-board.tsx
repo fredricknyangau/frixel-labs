@@ -62,7 +62,7 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
       </aside>
       <div className="space-y-6">
         <Paper aria-labelledby="j-h">
-          <Eyebrow>06 · JOURNAL · PRIVATE TO YOU</Eyebrow>
+          <Eyebrow>JOURNAL · PRIVATE TO YOU</Eyebrow>
           <HandTitle id="j-h">What stuck today?</HandTitle>
           <form onSubmit={save} noValidate>
             {FIELDS.map(([k, label]) => (

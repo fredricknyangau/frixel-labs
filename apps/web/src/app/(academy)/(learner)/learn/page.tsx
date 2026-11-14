@@ -7,6 +7,7 @@ import { DashboardTabs } from "@/features/learn/dashboard/tabs";
 import { WeekGoal, WindowLine } from "@/features/learn/dashboard/week";
 import { apiGet } from "@/features/learn/session";
 import type { MapLesson, ReviewItem } from "@/features/study/types";
+import { CheckIcon } from "@/components/ui/icons";
 
 export const metadata = { title: "Today", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -104,7 +105,7 @@ export default async function Today() {
                   const s = rowState(l, i, ls);
                   const body = (
                     <>
-                      <span aria-hidden="true" className={`inline-flex size-6 flex-none items-center justify-center rounded-full border-[1.5px] text-xs font-bold ${l.state === "completed" ? "border-[#7A9620] bg-[#7A9620] text-canvas" : s.on ? "border-accent text-accent" : "border-neutral-4 text-fx-subtle"}`}>{l.state === "completed" ? "✓" : i + 1}</span>
+                      <span aria-hidden="true" className={`inline-flex size-6 flex-none items-center justify-center rounded-full border-[1.5px] text-xs font-bold ${l.state === "completed" ? "border-[#7A9620] bg-[#7A9620] text-canvas" : s.on ? "border-accent text-accent" : "border-neutral-4 text-fx-subtle"}`}>{l.state === "completed" ? <CheckIcon size={12} /> : i + 1}</span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className={`text-[0.9375rem] ${s.on ? "font-semibold" : l.state === "locked" ? "text-fx-subtle" : ""}`}>{l.code ? `${l.code} ` : ""}{l.title}</span>
                         {s.sub && <span className="text-xs text-fx-subtle">{s.sub}</span>}

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { apiSend } from "@/lib/client-api";
+import { CheckIcon } from "@/components/ui/icons";
 
 const EXPERIENCE = [["new_to_tech", "New to coding"], ["some_experience", "Some coding"], ["working_developer", "Working developer"]] as const;
 const HOURS = [["1-3", "1–3 hours"], ["4-7", "4–7 hours"], ["8-14", "8–14 hours"], ["15+", "15 or more"]] as const;
@@ -52,7 +53,7 @@ export function AccessRequestForm({ course, privacyHref }: { course?: string; pr
   if (state === "done") {
     return (
       <div role="status" className="flex flex-col gap-3.5 rounded-xl border border-[#5E7418] bg-[#0B0E05] p-7">
-        <p className="font-mono text-xs tracking-[0.1em] text-accent">✓ REQUEST RECEIVED</p>
+        <p className="inline-flex items-center gap-1.5 font-mono text-xs tracking-[0.1em] text-accent"><CheckIcon />REQUEST RECEIVED</p>
         <h3 className="text-2xl font-semibold">We have your request, {v.name.trim().split(/\s+/)[0]}.</h3>
         <p className="text-[0.9375rem] leading-relaxed text-fx-muted">Thanks. We&apos;ve sent a confirmation to your email; we review requests within 48 hours. Check your spam folder if you don&apos;t see it. A request is not an enrolment and does not promise a place or a date. In the meantime, here is how a session works.</p>
         <div className="flex flex-wrap gap-3">

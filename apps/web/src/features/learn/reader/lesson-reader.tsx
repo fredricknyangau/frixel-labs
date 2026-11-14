@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { apiSend } from "@/lib/client-api";
 import { LessonToolbar, NotebookPanel, ProgressRing } from "@/components/notebook";
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { CodeCopy } from "./code-copy";
+import { pageMap } from "./pages";
 import { SectionListen } from "./section-listen";
 import { useReadAloud } from "./read-aloud";
 import type { LessonPayload } from "../types";
@@ -35,6 +37,8 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
   const router = useRouter();
   const [plain, setPlain] = useState(plainInitial); // saved on the account, so it follows the learner across devices
   const [drawer, setDrawer] = useState(false);
+  const [more, setMore] = useState(false);
+  const moreBtn = useRef<HTMLButtonElement>(null);
   const ra = useReadAloud(ARTICLE_ID);
 
   const sections = lesson.toc.filter((t) => t.level === 2);
@@ -63,9 +67,9 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
     if (!article || !article.contains(el)) return null;
     let top: Element | null = el;
     while (top && top.parentElement !== article) top = top.parentElement;
-    let n = 0;
-    for (const c of Array.from(article.children)) { if (c.tagName === "H2") n += 1; if (c === top) break; }
-    return Math.min(n, last - 1);
+    const kids = Array.from(article.children);
+    const at = kids.indexOf(top as Element);
+    return Math.min(pageMap(kids.map((c) => c.tagName))[at] ?? 0, last - 1);
   }, [last]);
 
   // First page: the #hash if it points into the lesson (a section link, a quiz "review this section" link), else the saved page.
@@ -90,11 +94,23 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
   useEffect(() => {
     const article = document.getElementById(ARTICLE_ID);
     if (!article) return;
-    let n = 0;
-    for (const c of Array.from(article.children)) {
-      if (c.tagName === "H2") n += 1;
-      (c as HTMLElement).hidden = ready && n !== page;
-    }
+    const kids = Array.from(article.children) as HTMLElement[];
+    const map = pageMap(kids.map((c) => c.tagName));
+    kids.forEach((c, i) => {
+      c.hidden = ready && map[i] !== page;
+      if (ready && c.tagName === "H2") {
+        // The circle shows the lesson page number (page 1 is "What you will learn", so sections start at 2). CSS counters skip
+        // `hidden` elements, so the number is written here instead.
+        c.dataset.n = String(map[i]! + 1);
+        // The highlighter sits behind the words only, so the Listen button after them stays on plain paper.
+        if (!c.querySelector(":scope > .h2-label")) {
+          const label = document.createElement("span");
+          label.className = "h2-label";
+          Array.from(c.childNodes).filter((nd) => !(nd instanceof HTMLElement && nd.classList.contains("section-listen"))).forEach((nd) => label.appendChild(nd));
+          c.insertBefore(label, c.firstChild);
+        }
+      }
+    });
   }, [ready, page, lesson.bodyHtml]);
 
   useEffect(() => { if (ready) save(posKey, page); }, [ready, page, posKey]);
@@ -159,6 +175,16 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
     return () => window.removeEventListener("keydown", onKey);
   }, [drawer]);
 
+  useEffect(() => {
+    if (!more) return;
+    const bar = () => moreBtn.current?.closest("[role=toolbar]");
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMore(false); moreBtn.current?.focus(); } };
+    const onDown = (e: PointerEvent) => { if (!bar()?.contains(e.target as Node)) setMore(false); };
+    const onFocus = (e: FocusEvent) => { if (!bar()?.contains(e.target as Node)) setMore(false); };
+    window.addEventListener("keydown", onKey); document.addEventListener("pointerdown", onDown); document.addEventListener("focusin", onFocus);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); document.removeEventListener("focusin", onFocus); };
+  }, [more]);
+
   const close = () => { setDrawer(false); opener.current?.focus(); };
   const outline = (
     <nav aria-label="Lesson pages">
@@ -187,7 +213,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
 
       <div className="min-w-0">
         <NotebookPanel as="header" variant="ruled" className="mb-4 p-4 pl-12 sm:p-6 sm:pl-14">
-          <p className="eyebrow">{data.course.title} · {data.module.title} · Lesson {lesson.position.index} of {lesson.position.total}</p>
+          <p className="eyebrow"><span className="medium:hidden">Lesson {lesson.position.index} of {lesson.position.total}</span><span className="hidden medium:inline">{data.course.title} · {data.module.title} · Lesson {lesson.position.index} of {lesson.position.total}</span></p>
           <h1 id="lesson-title" className="fx-title mt-3">{lesson.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             <ProgressRing value={page + 1} max={pages.length} label={`Page ${page + 1} of ${pages.length}: ${now.text}`} />
@@ -197,33 +223,41 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
 
         <LessonToolbar>
           <button ref={opener} type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-controls="outline-drawer" className={`${pill} expanded:hidden`}>Pages</button>
-          <button type="button" role="switch" aria-checked={plain} onClick={togglePlain} className={`${pill} ${plain ? "border-accent" : ""}`}>
-            <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full border ${plain ? "border-accent bg-accent/30" : "border-border bg-surface-2"}`}><span className={`absolute top-0.5 size-3.5 rounded-full bg-text-primary transition-[left] ${plain ? "left-[1.1rem]" : "left-0.5"}`} /></span>
-            Plain reading
-          </button>
           {ra.supported && (
             <>
-              {ra.state === "idle" && <button type="button" className={pill} onClick={() => ra.play(sections[page - 1]?.id ?? "all")}>{page > 0 && page < last ? "Listen to this page" : "Listen to lesson"}</button>}
+              {ra.state === "idle" && <button type="button" className={pill} onClick={() => ra.play(sections[page - 1]?.id ?? "all")}>{page > 0 && page < last ? <>Listen<span className="hidden medium:inline">&nbsp;to this page</span></> : <>Listen<span className="hidden medium:inline">&nbsp;to lesson</span></>}</button>}
               {ra.state === "playing" && <button type="button" className={pill} onClick={ra.pause}>Pause</button>}
               {ra.state === "paused" && <button type="button" className={pill} onClick={ra.resume}>Resume</button>}
-              <button type="button" className={pill} onClick={ra.stop} disabled={!reading}>Stop</button>
-              <details className="relative">
-                <summary className={`${pill} cursor-pointer list-none`}>Voice and speed</summary>
-                <div className="absolute left-0 z-10 mt-2 w-72 max-w-[80vw] rounded-lg border border-border bg-surface-1 p-3 shadow-lg">
-                  <label className="block text-sm">Voice
-                    <select value={ra.voiceURI} onChange={(e) => ra.setVoiceURI(e.target.value)} disabled={ra.voices.length === 0} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-canvas px-2">
-                      {ra.voices.length === 0 && <option>Default voice</option>}
-                      {ra.voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
-                    </select>
-                  </label>
-                  <label className="mt-3 block text-sm">Speed: {ra.rate.toFixed(1)}×
-                    <input type="range" min={0.6} max={1.6} step={0.1} value={ra.rate} onChange={(e) => ra.setRate(Number(e.target.value))} className="mt-2 block h-11 w-full" />
-                  </label>
-                </div>
-              </details>
             </>
           )}
-          <p className="ml-auto text-sm text-text-secondary">Page {page + 1} of {pages.length}</p>
+          <button ref={moreBtn} type="button" aria-expanded={more} aria-controls="toolbar-more" onClick={() => setMore((o) => !o)} className={`${pill} medium:hidden`}>More</button>
+          {/* Below 600px this is a dropdown (closed unless data-open="true"); from 600px up it is display: contents, so the controls sit inline. Never `hidden`. */}
+          <div id="toolbar-more" data-open={more} className="toolbar-more">
+            <button type="button" role="switch" aria-checked={plain} onClick={togglePlain} className={`${pill} ${plain ? "border-accent" : ""}`}>
+              <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full border ${plain ? "border-accent bg-accent/30" : "border-border bg-surface-2"}`}><span className={`absolute top-0.5 size-3.5 rounded-full bg-text-primary transition-[left] ${plain ? "left-[1.1rem]" : "left-0.5"}`} /></span>
+              Plain reading
+            </button>
+            {ra.supported && (
+              <>
+                <button type="button" className={pill} onClick={ra.stop} disabled={!reading}>Stop</button>
+                <details className="relative">
+                  <summary className={`${pill} cursor-pointer list-none`}>Voice and speed</summary>
+                  <div className="z-10 mt-2 w-72 max-w-[80vw] rounded-lg border border-border bg-surface-1 p-3 shadow-lg medium:absolute medium:left-0">
+                    <label className="block text-sm">Voice
+                      <select value={ra.voiceURI} onChange={(e) => ra.setVoiceURI(e.target.value)} disabled={ra.voices.length === 0} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-canvas px-2">
+                        {ra.voices.length === 0 && <option>Default voice</option>}
+                        {ra.voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+                      </select>
+                    </label>
+                    <label className="mt-3 block text-sm">Speed: {ra.rate.toFixed(1)}×
+                      <input type="range" min={0.6} max={1.6} step={0.1} value={ra.rate} onChange={(e) => ra.setRate(Number(e.target.value))} className="mt-2 block h-11 w-full" />
+                    </label>
+                  </div>
+                </details>
+              </>
+            )}
+          </div>
+          <p className="ml-auto hidden text-sm text-text-secondary medium:block">Page {page + 1} of {pages.length}</p>
           <p role="status" aria-live="polite" className={`basis-full text-sm ${ra.status ? "text-text-primary" : "sr-only"}`}>{ra.status || (ra.supported === false ? "Read-aloud is not supported in this browser." : "")}</p>
         </LessonToolbar>
         {ra.supported === false && <p className="mb-4 text-sm text-text-secondary">Your browser does not support read-aloud. The lesson text is unaffected; try a current desktop or mobile browser.</p>}
@@ -294,8 +328,8 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
 
         {ready && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={() => go(page - 1)} disabled={page === 0} className={`${navBtn} border border-neutral-4`}><span aria-hidden="true">←</span> Previous</button>
-            <button type="button" onClick={() => go(page + 1)} disabled={page === last} className={`${navBtn} bg-accent font-semibold text-canvas`}>{page < last ? <>Next: {pages[page + 1]!.text} <span aria-hidden="true">→</span></> : "You are on the last page"}</button>
+            <button type="button" onClick={() => go(page - 1)} disabled={page === 0} className={`${navBtn} border border-neutral-4`}><ArrowLeftIcon /> Previous</button>
+            <button type="button" onClick={() => go(page + 1)} disabled={page === last} className={`${navBtn} bg-accent font-semibold text-canvas`}>{page < last ? <>Next: {pages[page + 1]!.text} <ArrowRightIcon /></> : "You are on the last page"}</button>
           </div>
         )}
         <p ref={liveRef} aria-live="polite" className="sr-only" />

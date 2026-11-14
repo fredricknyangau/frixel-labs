@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fmtClock as fmt, useTimer } from "@/features/learn/shell/timer-context";
 import { BREAK } from "@/features/study/lengths";
 import { DurationControl } from "@/features/study/duration-control";
+import { DotIcon } from "@/components/ui/icons";
 
 /**
  * The focus timer card of the Session tools (used by the side panel and the compact sheet). Start length comes from the
@@ -21,7 +22,7 @@ export function TimerPanel({ minutes, formBusy, step, msg, onStart, onStartBreak
     <section aria-labelledby="timer-h" className={`flex flex-col gap-3.5 rounded-xl border bg-[#0A0A0A] p-5 medium:p-6 ${isBreak ? "border-accent" : "border-neutral-4"}`}>
       <div className="flex items-center justify-between font-mono text-[0.6875rem] tracking-[0.1em] text-fx-subtle">
         <h2 id="timer-h" className="m-0 text-[0.6875rem] font-medium">{isBreak ? "BREAK" : "FOCUS BLOCK"}</h2>
-        <span className={block?.state === "running" ? "text-accent" : ""}>{block?.state === "running" ? "● RUNNING" : block?.state === "paused" ? "PAUSED" : offerBreak ? "DONE" : "READY"}</span>
+        <span className={block?.state === "running" ? "text-accent" : ""}>{block?.state === "running" ? <span className="inline-flex items-center gap-1"><DotIcon size={12} />RUNNING</span> : block?.state === "paused" ? "PAUSED" : offerBreak ? "DONE" : "READY"}</span>
       </div>
       <div role="timer" aria-label={block ? `${isBreak ? "Break" : "Focus block"}, ${Math.floor(remaining / 60000)} minutes ${Math.ceil((remaining % 60000) / 1000)} seconds left` : "Timer not running"} className="font-mono text-[3.5rem] leading-none tracking-tight">{block ? fmt(remaining) : fmt(minutes * 60_000)}</div>
       <div className="flex gap-2">

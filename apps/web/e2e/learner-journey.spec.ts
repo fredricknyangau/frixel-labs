@@ -75,6 +75,9 @@ test("navigation: four areas on desktop and on a phone; a lesson highlights Path
   const course = map.courses.find((c) => c.lessons.length > 0)!;
   await page.goto(`/learn/courses/${course.slug}/${course.lessons[0]!.slug}`);
   await expect(page.getByTestId("bottom-nav").getByRole("link", { name: /Path/ })).toHaveAttribute("aria-current", "page");
+  // Page 2 shows its own number in the section circle (CSS counters skip hidden sections, so the reader writes data-n).
+  await page.getByRole("button", { name: /^Next:/ }).click();
+  await expect(page.locator("#lesson-article > h2:not([hidden])").first()).toHaveAttribute("data-n", "2");
 });
 
 test("own session: a custom goal and 37 minutes become the current session and fill the Plan step", async ({ page }) => {

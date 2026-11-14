@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/notebook";
 import { apiSend } from "@/lib/client-api";
 import type { ProgressView } from "../types";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 
 type Nav = { slug: string; title: string; state: string } | null;
 
@@ -56,7 +57,7 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
 
   const nextBlock = !next ? <p className="text-sm text-text-secondary">This is the last lesson of the course.</p>
     : completed || next.state !== "locked"
-      ? <Link className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-canvas" href={`/learn/courses/${courseSlug}/${next.slug}`}>{next.title} →</Link>
+      ? <Link className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-canvas" href={`/learn/courses/${courseSlug}/${next.slug}`}>{next.title} <ArrowRightIcon className="ml-1.5" /></Link>
       : <p className="text-sm text-text-secondary"><span className="font-medium text-warning">Locked.</span> {next.title} opens when this lesson is complete: read it, {hasAssessment ? "pass the quiz, " : ""}and confirm you understand.</p>;
 
   return (
@@ -68,7 +69,7 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
       <ol className="mt-4 space-y-3">
         {items.map((it, i) => (
           <li key={it.key} className="flex gap-3">
-            <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs ${it.done ? "border-success bg-success/15 text-success" : "border-border text-text-secondary"}`}>{it.done ? "✓" : i + 1}</span>
+            <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs ${it.done ? "border-success bg-success/15 text-success" : "border-border text-text-secondary"}`}>{it.done ? <CheckIcon size={12} /> : i + 1}</span>
             <div className="min-w-0">
               <p className="font-medium">{it.label}{it.key !== "next" && <span className="ml-2 text-sm font-normal text-text-secondary">{it.done ? "(done)" : "(to do)"}</span>}</p>
               {it.key === "confirm" && !completed && (
@@ -86,7 +87,7 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
       <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm">{message}</p>
       <div className="lesson-prose mt-2 text-sm text-text-secondary" dangerouslySetInnerHTML={{ __html: nextStepHtml }} />
       <div className="mt-3 flex flex-wrap gap-3">
-        {previous && <Link className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm" href={`/learn/courses/${courseSlug}/${previous.slug}`}>← {previous.title}</Link>}
+        {previous && <Link className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm" href={`/learn/courses/${courseSlug}/${previous.slug}`}><ArrowLeftIcon className="mr-1.5" />{previous.title}</Link>}
         <Link className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm" href={`/learn/courses/${courseSlug}`}>Course roadmap</Link>
       </div>
     </section>

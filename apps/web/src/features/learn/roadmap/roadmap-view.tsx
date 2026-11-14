@@ -1,19 +1,21 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { ModuleRow, ModuleStatus } from "@/features/learn/modules";
+import { CheckIcon, DotIcon } from "@/components/ui/icons";
 
-export type RoadmapProps = { title: string; modules: ModuleRow[]; capstone: { slug: string; title: string } | null; current: { code: string | null; title: string } | null };
+export type RoadmapProps = { title: string; outcome: string | null; modules: ModuleRow[]; capstone: { slug: string; title: string } | null; current: { code: string | null; title: string } | null };
 
-const STATUS: Record<ModuleStatus | "capstone", string> = { done: "✓ DONE", current: "● YOU ARE HERE", next: "UP NEXT", locked: "LOCKED", capstone: "CAPSTONE" };
+const withIcon = (icon: ReactNode, text: string) => <span className="inline-flex items-center gap-1">{icon}{text}</span>;
+const STATUS: Record<ModuleStatus | "capstone", ReactNode> = { done: withIcon(<CheckIcon size={12} />, "DONE"), current: withIcon(<DotIcon size={12} />, "YOU ARE HERE"), next: "UP NEXT", locked: "LOCKED", capstone: "CAPSTONE" };
 const border = (s: ModuleStatus | "capstone") => s === "current" ? "border-2 border-accent" : s === "done" ? "border border-[#5E7418]" : s === "capstone" ? "border border-dashed border-fx-subtle" : "border border-[#6B6B6B]";
 const dot = (s: ModuleStatus) => s === "done" ? "bg-accent" : s === "current" ? "border-2 border-accent" : "border-[1.5px] border-fx-subtle";
-const lessonState = (state: string, isNext: boolean) => state === "completed" ? "✓ done" : isNext || state === "in_progress" ? "● now" : state === "locked" ? "locked" : "";
+const lessonState = (state: string, isNext: boolean): ReactNode => state === "completed" ? withIcon(<CheckIcon size={12} />, "done") : isNext || state === "in_progress" ? withIcon(<DotIcon size={12} />, "now") : state === "locked" ? "locked" : "";
 
 const CARD_W = 300, CARD_H = 150, ROW = 265, LEFT_X = 80, RIGHT_X = 740, TOP = 40;
 
 /** Roadmap (Roadmap board): Map / List toggle (List by default below 1024px (expanded)), modules as buttons, detail panel, legend. */
-export function RoadmapView({ title, modules, capstone, current }: RoadmapProps) {
+export function RoadmapView({ title, outcome, modules, capstone, current }: RoadmapProps) {
   const [view, setView] = useState<"map" | "list">("map");
   const initial = modules.find((m) => m.status === "current")?.key ?? modules.find((m) => m.status === "next")?.key ?? modules[0]?.key ?? "capstone";
   const [selected, setSelected] = useState(initial);
@@ -65,7 +67,7 @@ export function RoadmapView({ title, modules, capstone, current }: RoadmapProps)
               <div aria-hidden="true" className="absolute w-0.5 bg-[#6B6B6B]" style={{ left: 719, top: TOP + CARD_H / 2, height: (rows - 1) * ROW }} />
               <div className="absolute flex h-[100px] w-[240px] flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-[#F5F5F5] bg-black text-center" style={{ left: 440, top: cy - 50 }}>
                 <span className="hand text-3xl font-bold leading-none">{title}</span>
-                <span className="font-mono text-[0.6875rem] text-fx-muted">prompts you can test and ship</span>
+                {outcome && <span title={outcome} className="line-clamp-1 max-w-full px-2 font-mono text-[0.6875rem] text-fx-muted">{outcome}</span>}
               </div>
               {modules.map((m, i) => {
                 const p = pos(i);
