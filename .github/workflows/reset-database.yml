@@ -1,12 +1,16 @@
 # One-off clean slate for the PRODUCTION database (Fred, 2026-11-14). Run by hand only:
-# Actions → reset-database → Run workflow, type the database name and a reason.
-# - Empties every table in academy, identity, platform and site (accounts, MFA, Academy content and learner data,
-#   audit log, messages, website leads). Keeps academy.study_methods (seeded by migrations) and Prisma's migration table.
-# - One transaction: if anything fails, nothing changes. The reset becomes the first row of the new audit log.
+# Actions → reset-database → Run workflow, type the database name, a reason and the email of the admin to keep.
+# - KEEPS: academy.study_methods (seeded by migrations), Prisma's migration table, and exactly ONE account: the admin
+#   named in keep_admin_email, with their rows in identity.users, user_roles, password_credentials, mfa_factors and
+#   mfa_recovery_codes. The job refuses, changing nothing, unless that user exists, is active, has the admin role and has
+#   a confirmed authenticator.
+# - WIPES everything else in academy, identity, platform and site: every other user, ALL sessions (sign in again), invites,
+#   login attempts, enrolment tokens, Academy content and learner data, the audit log, outbound messages and site leads.
+# - One transaction: if anything fails, nothing changes. The reset becomes the first row of the new audit log
+#   (it records the kept admin's user id, not the email).
 # - Then republishes content/academy, so the catalogue holds only what is in Git.
-# - Afterwards recreate your admin account from your own machine (never in CI: the link would land in the logs):
-#     npm run cli -- create-invite --email <you> --role admin      (open the link, set a password)
-#     npm run cli -- issue-staff-enrolment --email <you>           (set up the authenticator)
+# - Run order: merge, run this workflow with your email, then sign in normally (password + authenticator code, or a
+#   saved recovery code). No invite or enrolment step is needed.
 # This workflow never migrates the database.
 name: reset-database
 
@@ -19,6 +23,10 @@ on:
         type: string
       reason:
         description: "Why the reset is happening (stored in the audit log)"
+        required: true
+        type: string
+      keep_admin_email:
+        description: "Email of the ONE admin account to keep (must be active, admin, with a confirmed authenticator)"
         required: true
         type: string
 
@@ -51,7 +59,8 @@ jobs:
           # Passed as environment variables, never interpolated into the script.
           CONFIRM: ${{ inputs.confirm }}
           REASON: ${{ inputs.reason }}
-        run: npm run cli -- reset-database --confirm "$CONFIRM" --reason "$REASON"
+          KEEP_ADMIN_EMAIL: ${{ inputs.keep_admin_email }}
+        run: npm run cli -- reset-database --confirm "$CONFIRM" --reason "$REASON" --keep-admin "$KEEP_ADMIN_EMAIL"
       - name: Republish content from Git
         working-directory: apps/api
         env:
