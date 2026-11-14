@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
-import { answersFor, attemptBody, BASE, currentVersionId, getAs, learnerWithAccess, postAs, publishFixture } from '../support/learn.js';
+import { answersFor, attemptBody, BASE, currentVersionId, getAs, learnerWithAccess, markStepsDone, postAs, publishFixture } from '../support/learn.js';
 
 /** Slice E7: guided session steps are recorded by the server, in order, and `complete` refuses until all four are done. */
 const A = '/api/v1/academy';
@@ -163,5 +163,76 @@ describe('onboarding (slice E6)', () => {
     expect((await postAs(t, a.cookie, `${A}/me/onboarding`).send({ experienceLevel: 'working_developer' }).expect(200)).body).toMatchObject({ plainReading: false, focusMinutes: 25, breakMinutes: 5, weeklySessionTarget: 3, startHere: false });
     await postAs(t, a.cookie, `${A}/me/onboarding`).send({ experienceLevel: 'guru' }).expect(400);
     await postAs(t, a.cookie, `${A}/me/onboarding`).send({ experienceLevel: 'new_to_tech', learningGoal: 'x'.repeat(281) }).expect(400);
+  });
+});
+
+describe('logging a session records the lesson as viewed and runs the shared completion rule', () => {
+  const progress = (userId: string, lessonId: string) => t.prisma.lessonProgress.findFirst({ where: { userId, lessonId } });
+  const lessonA = () => t.prisma.lesson.findFirstOrThrow({ where: { slug: 'lesson-a' } });
+  const complete = (cookie: string, id: string) => postAs(t, cookie, `${A}/me/sessions/${id}/complete`);
+
+  it('viewed is recorded once; a retried log is a no-op; the lesson stays open and the session view says so', async () => {
+    const a = await learnerWithAccess(t, 'viewed@example.com');
+    const lesson = await lessonA();
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    await markStepsDone(t, s.id);
+    expect(await progress(a.userId, lesson.id)).toBeNull();
+    const first = (await complete(a.cookie, s.id).expect(200)).body;
+    expect(first.lesson).toMatchObject({ courseSlug: 'demo-course', slug: 'lesson-a', viewed: true, understood: false, completed: false });
+    const row = await progress(a.userId, lesson.id);
+    expect(row).toMatchObject({ status: 'in_progress' });
+    expect(row!.firstViewedAt).not.toBeNull();
+    await complete(a.cookie, s.id).expect(200); // retry
+    expect((await progress(a.userId, lesson.id))!.firstViewedAt!.getTime()).toBe(row!.firstViewedAt!.getTime());
+    expect(await t.prisma.progressEvent.count({ where: { userId: a.userId, lessonId: lesson.id, type: 'viewed' } })).toBe(1);
+  });
+
+  it('an own session (no lesson) writes no lesson progress', async () => {
+    const a = await learnerWithAccess(t, 'ownlog@example.com');
+    const s = await newSession(a.cookie, { goalText: 'x' });
+    await markStepsDone(t, s.id);
+    const body = (await complete(a.cookie, s.id).expect(200)).body;
+    expect(body.lesson).toBeNull();
+    expect(await t.prisma.lessonProgress.count({ where: { userId: a.userId } })).toBe(0);
+  });
+
+  it('viewed by the session + quiz passed + understood completes the lesson, and week.next moves on', async () => {
+    const a = await learnerWithAccess(t, 'advance@example.com');
+    const lesson = await lessonA();
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    const before = (await getAs(t, a.cookie, `${A}/me/week`).expect(200)).body.next;
+    expect(before.lessonSlug).toBe('lesson-a');
+    await markStepsDone(t, s.id);
+    await complete(a.cookie, s.id).expect(200);
+    const vid = await currentVersionId(t, 'lesson-a');
+    await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'correct'))).expect(201);
+    expect((await getAs(t, a.cookie, `${A}/me/week`).expect(200)).body.next.lessonSlug).toBe('lesson-a'); // not understood yet
+    const res = (await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'understood' }).expect(200)).body;
+    expect(res).toMatchObject({ completed: true });
+    expect((await getAs(t, a.cookie, `${A}/me/sessions/${s.id}`).expect(200)).body.lesson.completed).toBe(true);
+    const after = (await getAs(t, a.cookie, `${A}/me/week`).expect(200)).body.next;
+    expect(after?.lessonSlug).not.toBe('lesson-a');
+  });
+
+  it('a session log racing a quiz submit for the same lesson neither deadlocks nor completes twice', async () => {
+    const a = await learnerWithAccess(t, 'race@example.com');
+    const lesson = await lessonA();
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    await markStepsDone(t, s.id);
+    await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'viewed' }).expect(200);
+    await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'understood' }).expect(200);
+    const vid = await currentVersionId(t, 'lesson-a');
+    const answers = await answersFor(t, vid, 'correct');
+    const calls = await Promise.all([
+      complete(a.cookie, s.id),
+      postAs(t, a.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, answers)),
+      complete(a.cookie, s.id),
+      postAs(t, a.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, answers)),
+    ]);
+    expect(calls.map((r) => r.status).filter((c) => c >= 500)).toEqual([]);
+    expect(calls[0]!.status).toBe(200);
+    expect(await t.prisma.progressEvent.count({ where: { userId: a.userId, lessonId: lesson.id, type: 'completed' } })).toBe(1);
+    expect(await t.prisma.progressEvent.count({ where: { userId: a.userId, lessonId: lesson.id, type: 'viewed' } })).toBe(1);
+    expect((await progress(a.userId, lesson.id))!.status).toBe('completed');
   });
 });
