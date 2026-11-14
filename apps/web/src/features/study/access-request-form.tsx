@@ -90,7 +90,7 @@ export function AccessRequestForm({ course, privacyHref }: { course?: string; pr
           <select value={v.device} onChange={(e) => set("device", e.target.value)} className={`${input} ${ok}`}>{DEVICES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="f-why" className="text-[0.8125rem] text-[#D4D4D4]">Why prompt engineering? <span className="text-fx-subtle">(optional)</span></label>
+        <label htmlFor="f-why" className="text-[0.8125rem] text-[#D4D4D4]">Why this course? <span className="text-fx-subtle">(optional)</span></label>
         <textarea id="f-why" rows={3} maxLength={MAX_WHY} value={v.why} onChange={(e) => set("why", e.target.value)} aria-describedby="f-why-count" className={`${input} resize-y ${ok}`} />
         <span id="f-why-count" className="text-right text-xs text-fx-subtle">{v.why.length} of {MAX_WHY} characters</span>
       </div>

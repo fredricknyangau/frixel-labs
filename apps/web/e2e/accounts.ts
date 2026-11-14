@@ -39,7 +39,7 @@ const cli = (args: string[]) => execFileSync("node", ["dist/cli/index.js", ...ar
 /** Publishes the repository's Academy content (idempotent). Local API only. */
 export function publishContent() { assertLocal(); cli(["publish-content"]); }
 /** Grants a course to an existing learner. Local API only. */
-export function grantAccess(email: string, course = "prompt-engineering-pilot") { assertLocal(); cli(["grant-access", "--email", email, "--course", course]); }
+export function grantAccess(email: string, course = "build-with-ai-ship-it-properly") { assertLocal(); cli(["grant-access", "--email", email, "--course", course]); }
 /** Seeds the pilot capstone definition so the capstone pages exist. Local API only. */
 export function seedCapstone() { assertLocal(); cli(["seed-capstone"]); }
 

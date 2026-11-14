@@ -143,25 +143,23 @@ export const academy = {
   label: "Frixel Academy",
   // Academy product brief: "Learn how to think, build, debug, and engineer."
   lines: [{ text: "Learn how to think," }, { text: "build, debug, and engineer.", serif: true }],
-  body: "A practical engineering learning environment for self-taught and early-career developers. Frixel Academy is in development, and everything below is proposed.",
-  status: "In development",
-  pathsLabel: "Proposed learning paths",
+  body: "A practical engineering learning environment for self-taught and early-career developers. Frixel Academy is running a small, invite-only pilot, and its lessons are drafts under review.",
+  status: "Pilot",
+  pathsLabel: "Learning paths",
   paths: [
     {
-      name: "PostgreSQL Foundations for Backend Engineers",
-      detail: "Relational modelling, SQL, constraints, transactions, indexes, query plans",
-      state: "Proposed pilot",
+      name: "Build with AI, Ship It Properly",
+      detail: "Build real apps with AI coding assistants, then specify, check, test, secure and deploy what the AI writes",
+      state: "Pilot (draft)",
     },
-    { name: "Backend Engineering Foundations", detail: "", state: "Proposed" },
-    { name: "Production FastAPI Engineering", detail: "", state: "Proposed" },
   ],
-  note: "Paths are not yet published. Planned: every complete path ends in a capstone project you ship and explain.",
+  note: "Modules 00 and 01 are written as draft lessons; the rest of the path is a labelled outline. The path ends in a capstone you ship for a real user and defend live.",
   // docs/04-product/academy/01-curriculum-and-roadmaps.md ("proposed pilot… Validate demand,
   // learner prerequisites, and authoring capacity before publishing it").
   interest: {
-    title: "Register interest in the PostgreSQL pilot",
-    body: "The pilot is a proposal, not a published course. Registering interest helps us validate demand before anything is built or published. It is not an enrolment.",
-    cta: "Request access to the PostgreSQL pilot",
+    title: "Request a place in the pilot",
+    body: "The pilot is small, free and by invitation. A request helps us plan it. It is not an enrolment.",
+    cta: "Request access to the pilot",
     explore: "Explore Frixel Academy",
   },
 } as const;
@@ -542,7 +540,7 @@ export const faq = {
       // Sources: docs/04-product/academy/README.md (status, learning loop, capstone);
       // docs/04-product/academy/01-curriculum-and-roadmaps.md (hierarchy, proposed pilot).
       q: "How will the Academy work?",
-      a: "Frixel Academy is in development and its design is a proposal, not a published product. The proposed model is a practical engineering learning environment for self-taught and early-career developers: learning paths made of courses, modules and lessons, with assessments and feedback, and a capstone project you ship and explain. The first proposed pilot is PostgreSQL Foundations for Backend Engineers, to be validated before it is published.",
+      a: "Frixel Academy is in development and its design is a proposal, not a published product. The proposed model is a practical engineering learning environment for self-taught and early-career developers: learning paths made of courses, modules and lessons, with assessments and feedback, and a capstone project you ship and explain. The pilot path is Build with AI, Ship It Properly: invite-only, free, with draft lessons under review.",
     },
     {
       // Sources: docs/00-company/blueprint.md §6 (Strategic Position), §15 (Current vs Future).

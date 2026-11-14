@@ -26,13 +26,32 @@ export async function expectNoAxeViolations(page: Page) {
 }
 
 const CSRF = { "X-Frixel-Request": "1", Origin: process.env.E2E_BASE_URL ?? "http://academy.localhost:3000" };
-/** Complete every lesson before `slug` in the pilot course through the API, as the signed-in test learner (unlocks the next one). */
+/**
+ * Complete every lesson before `slug` in the flagship course, as the signed-in test learner (unlocks the next one).
+ * Lessons with a quiz only complete after a passed attempt, so with E2E_DATABASE_URL (a LOCAL throwaway database) the
+ * earlier lessons are marked completed directly; without it, only quiz-less lessons can be completed through the API.
+ */
 export async function completeLessonsBefore(page: Page, slug: string) {
-  const map = await (await page.request.get("/api/v1/academy/me/paths/prompt-engineering/map")).json() as { courses: { slug: string; lessons: { slug: string }[] }[] };
-  const course = map.courses.find((c) => c.slug === "prompt-engineering-pilot")!;
-  for (const l of course.lessons) {
-    if (l.slug === slug) return;
-    const base = `/api/v1/learn/courses/${course.slug}/lessons/${l.slug}/progress`;
+  const map = await (await page.request.get("/api/v1/academy/me/paths/build-with-ai/map")).json() as { courses: { slug: string; lessons: { slug: string }[] }[] };
+  const course = map.courses.find((c) => c.slug === "build-with-ai-ship-it-properly")!;
+  const before = course.lessons.slice(0, course.lessons.findIndex((l) => l.slug === slug)).map((l) => l.slug);
+  if (before.length === 0) return;
+  const url = process.env.E2E_DATABASE_URL;
+  if (url) {
+    if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error("Refusing to run SQL on a non-local database");
+    execFileSync("psql", [url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-v", `email=${creds().email}`, "-v", `course=${course.slug}`, "-v", `slugs=${before.join(",")}`], {
+      input: `INSERT INTO academy.lesson_progress (id, user_id, lesson_id, status, first_viewed_at, last_viewed_at, understood_at, first_completed_at, updated_at)
+SELECT gen_random_uuid(), u.id, l.id, 'completed', now(), now(), now(), now(), now()
+FROM identity.users u, academy.lessons l JOIN academy.courses c ON c.id = l.course_id
+WHERE u.email = :'email' AND c.slug = :'course' AND l.slug = ANY (string_to_array(:'slugs', ','))
+ON CONFLICT (user_id, lesson_id) DO UPDATE SET status = 'completed', understood_at = COALESCE(academy.lesson_progress.understood_at, now()),
+  first_completed_at = COALESCE(academy.lesson_progress.first_completed_at, now()), updated_at = now();`,
+      stdio: ["pipe", "ignore", "inherit"],
+    });
+    return;
+  }
+  for (const l of before) {
+    const base = `/api/v1/learn/courses/${course.slug}/lessons/${l}/progress`;
     for (const action of ["viewed", "understood"]) await page.request.post(base, { data: { action }, headers: CSRF });
   }
 }

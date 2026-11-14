@@ -37,7 +37,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             {ctx.slug === "academy" && (
               <p role="note" className="mb-8 rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm text-text-secondary">
                 The preferred way to ask for Academy access is the Academy&apos;s own{" "}
-                <Link href={academyHref("/request-access?course=prompt-engineering")} className="text-text-primary underline underline-offset-4">request access page</Link>
+                <Link href={academyHref("/request-access?course=build-with-ai-ship-it-properly")} className="text-text-primary underline underline-offset-4">request access page</Link>
                 . You can still use this form.
               </p>
             )}

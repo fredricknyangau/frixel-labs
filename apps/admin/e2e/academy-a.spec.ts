@@ -13,17 +13,17 @@ const SIZES = [
   { name: "1440", width: 1440, height: 900 },
   { name: "390", width: 390, height: 844 },
 ] as const;
-const COURSE = "prompt-engineering-pilot";
+const COURSE = "build-with-ai-ship-it-properly";
 
 test.describe("Academy slice A", () => {
   test("admin: courses list links to a course with modules, enrolments and versions", async ({ page }) => {
     await signInAsNewAdmin(page);
     await page.goto("/academy/courses");
     await expect(page.getByRole("heading", { name: "Courses", level: 1 })).toBeVisible();
-    await expect(page.getByRole("table", { name: "Courses" }).getByRole("link", { name: /Prompt engineering/ }).first()).toBeVisible();
+    await expect(page.getByRole("table", { name: "Courses" }).getByRole("link", { name: /Build with AI, Ship It Properly/ }).first()).toBeVisible();
     await page.getByRole("table", { name: "Courses" }).locator(`a[href="/academy/courses/${COURSE}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/academy/courses/${COURSE}$`));
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Prompt engineering");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Build with AI, Ship It Properly");
     await expect(page.getByText(/Quiz:|No quiz/).first()).toBeVisible();
 
     await page.getByRole("link", { name: /^Versions/ }).click();

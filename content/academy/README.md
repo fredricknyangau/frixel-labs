@@ -10,6 +10,8 @@ npm run cli -- publish-content             # validate, render, upsert versions (
 
 Publishing the same content twice creates nothing new. Changing a lesson creates a new lesson **version**; old versions (and the attempts scored against them) never change.
 
+**Removing content (2026-11-14):** the CLI (and therefore the CI publish job) treats this directory as the complete content set. A path or course that is no longer here is marked `status: retired`: its rows, versions and learner attempts are kept, and it leaves the public catalogue. Nothing is deleted from the database. Removing a single lesson from a course that is still here is still refused.
+
 ## Layout
 
 ```text

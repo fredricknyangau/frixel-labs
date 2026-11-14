@@ -74,45 +74,49 @@ describe('real pilot content (content/academy)', () => {
 
   it('has a fictional capstone brief covering all eight stages, and no pricing language anywhere', async () => {
     const content = await publisher.validate(REAL);
-    for (const slug of ['postgresql-foundations', 'prompt-engineering']) {
-      const cap = content.capstones.get(slug)!;
-      expect(cap.brief.fictional, slug).toBe(true);
-      expect(cap.brief.client.toLowerCase()).toContain('fictional');
-      expect(cap.brief.milestones).toHaveLength(8);
-    }
+    const cap = content.capstones.get('build-with-ai')!;
+    expect(cap.brief.fictional).toBe(true);
+    expect(cap.brief.client.toLowerCase()).toContain('fictional');
+    expect(cap.brief.milestones).toHaveLength(8);
     // M-Pesa is allowed as an everyday example (2026-11-07, Prompt Engineering path); prices and payments are not.
     const all = JSON.stringify([...content.courses.values()].map((c) => [c.definition, [...c.lessons.values()].map((l) => [l.frontMatter, l.body])])) + JSON.stringify([...content.capstones.values()]);
     expect(all).not.toMatch(/\b(price|pricing|paywall|premium|subscription|KES|USD)\b/i);
   });
 
-  it('keeps the prompt-engineering-pilot map complete: modules 00-05, 23 lessons, stubs say so, only 2.1 is written', async () => {
+  // Flagship (docs/04-product/academy/12, 2026-11-14): one path, one course with modules 00-06. Modules 00 and 01 are
+  // written; the reused lessons in 02 and 03 are written; everything else is a "Draft stub".
+  it('keeps the flagship map complete: one path, modules 00-06, the written lessons exactly, stubs say so', async () => {
     const content = await publisher.validate(REAL);
-    const course = content.courses.get('prompt-engineering-pilot')!;
-    expect(course.definition.modules.map((m) => m.slug.slice(0, 2))).toEqual(['00', '01', '02', '03', '04', '05']);
-    expect(course.lessons.size).toBe(23);
-    const written = [...course.lessons.values()].filter((l) => !isStub(l.body)).map((l) => l.frontMatter.slug);
-    expect(written).toEqual(['instructions-a-model-cant-misread']);
-    for (const l of course.lessons.values()) expect(l.frontMatter.review_status).toBe('draft');
-    const path = content.paths.find((p) => p.slug === 'prompt-engineering')!;
-    expect(path.courses[0]!.slug).toBe('prompt-engineering-pilot'); // the default pilot path starts with the map
-  });
-
-  it('proposes depth modules with outcomes only', async () => {
-    const path0 = (await publisher.validate(REAL)).paths.find((p) => p.slug === 'postgresql-foundations')!;
-    expect(path0.proposed_modules.map((m) => m.title)).toEqual(expect.arrayContaining(['Querying with SQL', 'Transactions and locking', 'Indexes and query plans', 'Testing database code', 'Security basics for data', 'Operating a database']));
+    expect(content.paths.map((p) => p.slug)).toEqual(['build-with-ai']);
+    expect([...content.courses.keys()]).toEqual(['build-with-ai-ship-it-properly']);
+    const path0 = content.paths[0]!;
+    expect(path0.status).toBe('published');
+    expect(path0.courses[0]!.slug).toBe('build-with-ai-ship-it-properly');
+    const course = content.courses.get('build-with-ai-ship-it-properly')!;
+    expect(course.definition.modules.map((m) => m.slug.slice(0, 2))).toEqual(['00', '01', '02', '03', '04', '05', '06']);
+    expect(course.lessons.size).toBe(48);
+    const written = [...course.lessons.values()].filter((l) => !isStub(l.body)).map((l) => l.frontMatter.slug).sort();
+    expect(written).toEqual([
+      // module 00 (new)
+      'accounts-without-a-card', 'change-it-push-it-see-it', 'how-this-course-uses-ai', 'your-first-live-page', 'your-study-budget',
+      // module 01 (4 reused + 4 new)
+      'break-the-debugging-spiral', 'explain-it-in-plain-english', 'how-you-use-ai-changes-what-you-learn', 'predict-then-run',
+      'verify-before-you-trust', 'what-a-model-reads-and-writes', 'why-models-invent-facts', 'why-outputs-vary',
+      // modules 02 and 03 (reused)
+      'constraints-as-enforced-rules', 'examples-and-delimiters', 'instructions-a-model-cant-misread', 'iterating-with-before-and-after',
+      'relationships-and-foreign-keys', 'tables-rows-and-keys', 'the-parts-of-a-specification',
+    ].sort());
+    // every module 00 and 01 lesson is written
+    for (const m of course.definition.modules.slice(0, 2)) for (const slug of m.lessons) expect(isStub(course.lessons.get(slug)!.body), slug).toBe(false);
   });
 });
 
-describe('Prompt Engineering path content', () => {
-  it('has six draft lessons in two modules and six proposed modules, and names no third-party framework', async () => {
-    const content = await publisher.validate(REAL);
-    const course = content.courses.get('prompt-engineering')!;
-    expect(course.lessons.size).toBe(6);
-    const path0 = content.paths.find((p) => p.slug === 'prompt-engineering')!;
-    expect(path0.proposed_modules).toHaveLength(6);
-    expect(path0.status).toBe('published');
-    expect(content.paths.find((p) => p.slug === 'postgresql-foundations')!.status).toBe('in_review');
-    for (const l of course.lessons.values()) expect(l.body, l.file).toMatch(/\| Before \| After \| Why it's better \|/);
+describe('reused prompt-specification lessons', () => {
+  it('keep their worked Before | After comparisons', async () => {
+    const course = (await publisher.validate(REAL)).courses.get('build-with-ai-ship-it-properly')!;
+    for (const slug of ['what-a-model-reads-and-writes', 'why-outputs-vary', 'why-models-invent-facts', 'the-parts-of-a-specification', 'examples-and-delimiters', 'iterating-with-before-and-after']) {
+      expect(course.lessons.get(slug)!.body, slug).toMatch(/\| Before \| After \| Why it's better \|/);
+    }
   });
 });
 

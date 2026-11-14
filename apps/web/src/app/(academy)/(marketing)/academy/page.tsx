@@ -9,8 +9,8 @@ import { SESSION_COOKIE } from "@/lib/session-cookie";
 export const dynamic = "force-dynamic"; // reads the live catalogue
 
 export const metadata = {
-  ...academyMetadata({ path: "/", title: "Frixel Academy", description: "A free pilot: learn prompt engineering the way engineers learn, one focused session at a time." }),
-  title: { absolute: "Frixel Academy: learn prompt engineering, one focused session at a time" },
+  ...academyMetadata({ path: "/", title: "Frixel Academy", description: "A free pilot: build real apps with AI coding assistants, and learn to check, test, secure and deploy what the AI writes." }),
+  title: { absolute: "Frixel Academy: Build with AI, Ship It Properly" },
 };
 
 type PathDetail = { courses: { slug: string; title: string }[] };
@@ -37,8 +37,8 @@ const TOOLS = [
 ] as const;
 const FAQ = [
   ["Is it really free?", "Yes, during the pilot. We don't ask for payment details, and nothing renews into a paid plan."],
-  ["Do I need to know how to code?", "No. Module 00 sets up your workbench from zero. Later modules use a little JSON and a test set; we teach both when you get there."],
-  ["Can I study on my phone?", "Yes. Every session works on a phone, and read aloud lets you listen with earphones. Some exercises are easier on a laptop."],
+  ["Do I need to know how to code?", "No. Module 00 starts from zero and puts a page of yours on the web in the first session. From module 01 you read and explain code an AI writes, and from module 03 you build with TypeScript and PostgreSQL."],
+  ["Can I study on my phone?", "For modules 00 to 02, yes, and read aloud lets you listen with earphones. From module 03 you work with a database and several files, so you need a laptop, your own or a scheduled one."],
   ["How much time does it take?", "You work in 25- or 50-minute sessions and set your own weekly goal. You go at your own pace."],
   ["Is there an AI tutor?", "Not yet. An AI study partner is planned, but we won't add it until we can test that its answers are right."],
 ] as const;
@@ -46,7 +46,7 @@ const FAQ = [
 /** Landing page (Main board). Module list comes from the live catalogue; everything else is copy. */
 export default async function AcademyPage() {
   const signedIn = (await cookies()).has(SESSION_COOKIE);
-  const path = await apiGet<PathDetail>("/catalogue/paths/prompt-engineering");
+  const path = await apiGet<PathDetail>("/catalogue/paths/build-with-ai");
   const courseSlug = path.ok ? path.data.courses[0]?.slug : undefined;
   const course = courseSlug ? await apiGet<Course>(`/catalogue/courses/${courseSlug}`) : null;
   const modules = course?.ok ? course.data.syllabus : [];
@@ -57,9 +57,9 @@ export default async function AcademyPage() {
       <section id="top" className="border-b border-[#1F1F1F]">
         <div className={`${wrap} flex flex-wrap items-center gap-14 pb-24 pt-20`}>
           <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-7">
-            <p className={`${mono} text-accent`}>PILOT · PROMPT ENGINEERING · FREE</p>
-            <h1 className="text-[clamp(2.25rem,4vw+1rem,3.5rem)] font-semibold leading-[1.06] tracking-[-0.03em]">Learn prompt engineering the way engineers learn.<br /><span className="font-serif font-normal italic text-accent">One focused session at a time.</span></h1>
-            <p className="max-w-[540px] text-lg leading-relaxed text-[#A3A3A3]">A structured path from how a model reads text to prompts you can test, version and ship. Every session runs the same loop: plan it, focus on it, check yourself, write down what stuck.</p>
+            <p className={`${mono} text-accent`}>PILOT · BUILD WITH AI · FREE</p>
+            <h1 className="text-[clamp(2.25rem,4vw+1rem,3.5rem)] font-semibold leading-[1.06] tracking-[-0.03em]">Build with AI.<br /><span className="font-serif font-normal italic text-accent">Then ship it properly.</span></h1>
+            <p className="max-w-[540px] text-lg leading-relaxed text-[#A3A3A3]">Use AI coding assistants to build a real app, and learn to specify, check, test, secure and deploy what the AI writes. Every session runs the same loop: plan it, focus on it, check yourself, write down what stuck.</p>
             <div className="flex flex-wrap gap-3">
               <Link href={academyHref("/request-access")} className={cta}>Request pilot access</Link>
               <Link href="/#how-it-works" className="inline-flex min-h-12 items-center rounded-md border border-neutral-4 px-[22px] font-medium no-underline hover:border-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">See how a session works →</Link>
@@ -100,10 +100,10 @@ export default async function AcademyPage() {
         <div className={`${wrap} flex flex-wrap gap-14 py-20`}>
           <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
             <p className={`${mono} text-[#8A8A8A]`}>02 · PILOT PATH</p>
-            <h2 className="text-4xl font-semibold tracking-tight">Prompt engineering, <span className="font-serif font-normal italic">as an engineering discipline.</span></h2>
-            <p className="leading-relaxed text-[#A3A3A3]">Not a list of magic phrases. You learn to write prompts with contracts, test them against cases, and treat them like code that ships.</p>
-            <p className="text-sm leading-relaxed text-[#8A8A8A]">Starts with a short setup intro for anyone who has never opened a terminal or an API playground.</p>
-            <Link href={academyHref("/paths/prompt-engineering")} className="inline-flex min-h-11 items-center text-sm font-medium">See the full path →</Link>
+            <h2 className="text-4xl font-semibold tracking-tight">Build with AI, <span className="font-serif font-normal italic">ship it properly.</span></h2>
+            <p className="leading-relaxed text-[#A3A3A3]">Vibe coding that survives production. You use an AI assistant throughout, and you learn to predict and explain its code, write the tests first, catch what it gets wrong, and defend what you ship.</p>
+            <p className="text-sm leading-relaxed text-[#8A8A8A]">Starts with a page of your own on the web in your first session, with no payment card. Modules 00 and 01 are written; the rest of the path is a labelled outline.</p>
+            <Link href={academyHref("/paths/build-with-ai")} className="inline-flex min-h-11 items-center text-sm font-medium">See the full path →</Link>
           </div>
           <ol className="min-w-0 flex-[2_1_560px] border-t border-[#1F1F1F]">
             {modules.length === 0 && <li className="py-5 text-[#A3A3A3]">The syllabus could not be loaded. Please try again shortly.</li>}
@@ -119,7 +119,7 @@ export default async function AcademyPage() {
             {modules.length > 0 && (
               <li className="flex flex-wrap gap-6 border-b border-[#1F1F1F] py-5">
                 <span className="w-10 font-mono text-[0.8125rem] text-accent">CAP</span>
-                <div className="flex flex-[1_1_300px] flex-col gap-1"><span className="font-semibold">Capstone: a member-support assistant</span><span className="text-sm text-[#A3A3A3]">Design, test and document the prompts for a fictional SACCO&rsquo;s member help desk, reviewed by a Frixel engineer.</span></div>
+                <div className="flex flex-[1_1_300px] flex-col gap-1"><span className="font-semibold">Capstone: a chama contribution tracker</span><span className="text-sm text-[#A3A3A3]">Build it with AI, test and secure it, deploy it, and defend it live, for a fictional client or a real local user. Reviewed by a Frixel engineer.</span></div>
               </li>
             )}
           </ol>
@@ -152,7 +152,7 @@ export default async function AcademyPage() {
               <li>— A request is not an enrolment. We&rsquo;ll email you if there is a place.</li>
             </ul>
           </div>
-          <div className="min-w-0 flex-[1_1_460px]"><AccessRequestForm course="prompt-engineering" privacyHref={academyHref("/privacy")} /></div>
+          <div className="min-w-0 flex-[1_1_460px]"><AccessRequestForm course="build-with-ai-ship-it-properly" privacyHref={academyHref("/privacy")} /></div>
         </div>
       </section>
 

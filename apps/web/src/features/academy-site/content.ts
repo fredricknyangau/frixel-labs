@@ -1,6 +1,6 @@
 /**
  * Academy marketing copy. Every line is traceable to docs/04-product/academy (source noted per block).
- * Pilot excerpts are copied verbatim from content/academy/courses/prompt-engineering (review_status: draft).
+ * Pilot excerpts are copied verbatim from content/academy/courses/build-with-ai-ship-it-properly (review_status: draft).
  */
 
 // 00 §4 (discovery journey), §1 (five questions), §10 (positioning, audience priority)
@@ -46,7 +46,7 @@ export const STAGES = [
 
 // Pilot lesson "Why models invent facts": verbatim excerpts
 export const PILOT = {
-  course: "Prompt Engineering: From Prompt to Production",
+  course: "Build with AI, Ship It Properly",
   lesson: "Why models invent facts",
   definitionTitle: "Hallucination",
   definition: "Output that reads as fluent and specific but is not supported by facts or by the source you provided. Also called fabrication.",
@@ -70,7 +70,7 @@ export const DIFFERENTIATORS = [
   { title: "A study system", body: "Plan, pick a method and try it for three sessions, focus with a timer, quiz, journal, then spaced review of what you missed." },
   { title: "Production depth", body: "Each path covers data integrity, testing, failure handling, security basics and operations, not only syntax." },
   { title: "A proof portfolio", body: "Ship a capstone for a client-style (fictional) brief. If you choose, share the work and reviewed results on a page only you can switch on or off." },
-  { title: "AI-literate", body: "A lesson on asking precise questions and verifying AI output, and an AI-use disclosure in the capstone." },
-  { title: "Phone-first reading", body: "Lessons, quizzes and the journal work on a phone, drafts survive a bad connection, and a laptop is needed for setup and the capstone." },
+  { title: "AI-literate", body: "Every module trains you to predict, explain and verify AI-written code, with an AI-use log from day one and a disclosure in the capstone." },
+  { title: "Phone-first reading", body: "Modules 00 to 02 work on a phone, and drafts survive a bad connection. From module 03 you need a laptop, your own or a scheduled one." },
   { title: "Free during the pilot", body: "There is nothing to pay. We never ask for payment details." },
 ] as const;

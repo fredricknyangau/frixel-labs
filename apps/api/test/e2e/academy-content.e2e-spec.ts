@@ -34,6 +34,27 @@ describe('academy content publishing and public catalogue', () => {
       expect(await counts()).toEqual(after1);
     });
 
+    it('retires paths and courses that are no longer in content only when asked, and keeps their rows', async () => {
+      await publisher.publish(FIXTURE_DIR);
+      // Content that used to exist: a course and a path that are no longer in the content directory.
+      await t.prisma.course.create({ data: { slug: 'old-course', status: 'published', ownerName: 'Fred', reviewStatus: 'draft' } });
+      await t.prisma.learningPath.create({ data: { slug: 'old-path', title: 'Old', summary: 'Old', outcome: 'Old', status: 'published', ownerName: 'Fred' } });
+
+      const plain = await publisher.publish(FIXTURE_DIR);
+      expect(plain.retired).toEqual({ paths: [], courses: [] });
+      expect((await t.prisma.course.findUniqueOrThrow({ where: { slug: 'old-course' } })).status).toBe('published');
+
+      const report = await publisher.publish(FIXTURE_DIR, { retireMissing: true });
+      expect(report.retired).toEqual({ paths: ['old-path'], courses: ['old-course'] });
+      expect((await t.prisma.course.findUniqueOrThrow({ where: { slug: 'old-course' } })).status).toBe('retired');
+      expect((await t.prisma.learningPath.findUniqueOrThrow({ where: { slug: 'old-path' } })).status).toBe('retired');
+      // content that IS present keeps its own status
+      const demo = await t.prisma.course.findUniqueOrThrow({ where: { slug: 'demo-course' } });
+      expect(demo.status).not.toBe('retired');
+      // idempotent: nothing left to retire
+      expect((await publisher.publish(FIXTURE_DIR, { retireMissing: true })).retired).toEqual({ paths: [], courses: [] });
+    });
+
     it('creates a NEW version when a lesson changes and keeps the old one intact', async () => {
       await publisher.publish(FIXTURE_DIR);
       const dir = await copyFixture();

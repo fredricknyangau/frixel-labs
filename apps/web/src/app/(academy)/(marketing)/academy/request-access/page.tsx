@@ -11,7 +11,7 @@ export const metadata = academyMetadata({
 export default async function RequestAccessPage({ searchParams }: { searchParams: Promise<{ course?: string | string[] }> }) {
   const raw = (await searchParams).course;
   // Only a plain slug is accepted for preselection; anything else is ignored.
-  const course = typeof raw === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(raw) ? raw : "prompt-engineering";
+  const course = typeof raw === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(raw) ? raw : "build-with-ai-ship-it-properly";
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-16 focus:outline-none">
       <div className="mb-8 flex max-w-xl flex-col gap-3.5">

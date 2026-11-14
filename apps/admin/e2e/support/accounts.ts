@@ -90,10 +90,10 @@ function runCli(args: string[]): string {
 export async function createLearnerWithSubmission(tag: string): Promise<{ email: string; displayName: string }> {
   const { email } = await createAccount("learner");
   runCli(["seed-capstone"]);
-  runCli(["grant-access", "--email", email, "--course", "prompt-engineering-pilot"]);
+  runCli(["grant-access", "--email", email, "--course", "build-with-ai-ship-it-properly"]);
   const api = await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Origin: origin, "X-Frixel-Request": "1" } });
   expect((await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status()).toBe(200);
-  const base = "/api/v1/learn/capstone/prompt-engineering-capstone";
+  const base = "/api/v1/learn/capstone/build-with-ai-capstone";
   expect((await api.post(`${base}/project`, { data: { title: `E2E capstone project ${tag}`, summary: "A project created by the browser test." } })).status()).toBe(200);
   expect((await api.post(`${base}/milestones/1/submissions`, { data: { links: ["https://github.com/example/e2e"], notes: `Discovery notes from the E2E learner ${tag}.` } })).status()).toBe(201);
   await api.dispose();
@@ -118,15 +118,15 @@ export function ageStepUp(email: string): void {
 }
 
 /**
- * A learner with access to the prompt-engineering course who opened one lesson and submitted one quiz attempt (all through the real API,
+ * A learner with access to the flagship course who opened its first lesson and submitted one quiz attempt (all through the real API,
  * choosing the first option of every question, so the attempt is usually not passed). Returns the learner's display name.
  */
 export async function createLearnerWithQuizAttempt(): Promise<{ email: string; displayName: string }> {
   const { email } = await createAccount("learner");
-  runCli(["grant-access", "--email", email, "--course", "prompt-engineering"]);
+  runCli(["grant-access", "--email", email, "--course", "build-with-ai-ship-it-properly"]);
   const api = await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Origin: origin, "X-Frixel-Request": "1" } });
   expect((await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status()).toBe(200);
-  const lesson = "/api/v1/learn/courses/prompt-engineering/lessons/what-a-model-reads-and-writes";
+  const lesson = "/api/v1/learn/courses/build-with-ai-ship-it-properly/lessons/your-study-budget";
   expect((await api.post(`${lesson}/progress`, { data: { action: "viewed" } })).status()).toBe(200);
   const quiz = (await (await api.get(`${lesson}/assessment`)).json()) as { lessonVersionId: string; questions: { id: string; type: string; options: { id: string }[] }[] };
   // explain_why is reflection evidence, never part of an attempt.
@@ -143,14 +143,14 @@ export async function createLearnerWithQuizAttempt(): Promise<{ email: string; d
 export async function createLearnerWithCommunityData(): Promise<{ email: string; slug: string; feedback: string }> {
   const { email } = await createAccount("learner");
   runCli(["seed-capstone"]);
-  runCli(["grant-access", "--email", email, "--course", "prompt-engineering-pilot"]);
+  runCli(["grant-access", "--email", email, "--course", "build-with-ai-ship-it-properly"]);
   const tag = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const slug = `e2e-${tag}`;
   const feedback = `E2E feedback ${tag}: the map page is confusing`;
   const api = await request.newContext({ baseURL: apiUrl, extraHTTPHeaders: { Origin: origin, "X-Frixel-Request": "1" } });
   expect((await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status()).toBe(200);
   expect((await api.post("/api/v1/academy/me/feedback", { data: { text: feedback, page: "/learn/map" } })).status()).toBe(201);
-  const base = "/api/v1/learn/capstone/prompt-engineering-capstone";
+  const base = "/api/v1/learn/capstone/build-with-ai-capstone";
   expect((await api.post(`${base}/project`, { data: { title: `E2E community project ${tag}`, summary: "A project created by the browser test." } })).status()).toBe(200);
   expect((await api.post(`${base}/milestones/1/submissions`, { data: { links: ["https://github.com/example/e2e"], notes: `Discovery notes ${tag}.` } })).status()).toBe(201);
   const mine = (await (await api.get("/api/v1/academy/me/portfolio")).json()) as { choices: { capstoneProjects: { refId: string }[] } };
