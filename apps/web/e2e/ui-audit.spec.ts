@@ -8,6 +8,10 @@ import { createLearner, grantAccess, publishContent, seedCapstone } from "./acco
  * learner and, for every learner page at 360, 390, 768, 1024 and 1440 in cream, graph and Plain reading, writes a screenshot
  * and a metrics record (overflow, heading sizes, page container, card shapes, small tap targets, fonts) to AUDIT_DIR.
  * The company-site homepage is captured at 390 and 1440 so a before/after comparison can prove (site) did not change.
+ *
+ * Screenshots never catch the NotebookPage opening animation mid-swing: the capture runs with reduced motion emulated and
+ * with `animations: "disabled"`. One deliberate frame (`journal-swing-250ms.png`, 1440, cream) is taken about 250 ms after load
+ * with motion allowed, so the swing can be seen. Lesson pages 2 and the last page (with the quiz) are captured by turning the pages.
  */
 test.skip(!process.env.AUDIT, "set AUDIT=1 to capture the UI audit");
 const out = path.resolve(process.env.AUDIT_DIR ?? "audit-out");
@@ -47,6 +51,7 @@ async function measure(page: Page) {
       overflowX: (document.scrollingElement?.scrollWidth ?? 0) - window.innerWidth,
       h1: sizes("main h1"), h2: [...new Set(sizes("main h2"))], h3: [...new Set(sizes("main h3"))],
       container: ms ? { width: Math.round(main!.getBoundingClientRect().width), paddingLeft: ms.paddingLeft, maxWidth: ms.maxWidth } : null,
+      notebookTextWidth: (() => { const n = document.querySelector(".notebook-page"); if (!n) return null; const s = getComputedStyle(n); return Math.round(n.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)); })(),
       cards: [...cards], smallTargets: small.slice(0, 12), smallTargetCount: small.length, fonts: [...fonts], tinyTextCount: tiny,
     };
   });
@@ -68,20 +73,47 @@ test("capture every learner page", async ({ page, browser }) => {
   if (map.capstone) pages.push(["capstone", `/learn/capstone/${map.capstone.slug}`]);
 
   const metrics: Record<string, unknown> = {};
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const shot = (file: string, fullPage = true) => page.screenshot({ path: path.join(out, "shots", file), fullPage, animations: "disabled" });
+  const lessonHref = course ? `/learn/courses/${course.slug}/${course.lessons[0]!.slug}` : null;
   for (const [themeName, prefs] of THEMES) {
     await page.request.fetch("/api/v1/academy/me/preferences", { method: "PATCH", data: prefs, headers: CSRF });
     for (const w of WIDTHS) {
       await page.setViewportSize({ width: w, height: HEIGHT[w]! });
       for (const [name, href] of pages) {
+        await page.evaluate(() => { try { localStorage.clear(); } catch { /* storage off */ } }); // the lesson remembers its page; start every capture on page 1
         await page.goto(href);
         await page.waitForLoadState("networkidle");
         const key = `${name}-${w}-${themeName}`;
         metrics[key] = await measure(page);
-        await page.screenshot({ path: path.join(out, "shots", `${key}.png`), fullPage: true });
+        await shot(`${key}.png`);
+      }
+      if (lessonHref) { // page 2, then the last page with the quiz and the finish checklist
+        await page.evaluate(() => { try { localStorage.clear(); } catch { /* storage off */ } });
+        await page.goto(lessonHref);
+        await page.waitForLoadState("networkidle");
+        const next = page.getByRole("button", { name: /^Next:/ });
+        if (await next.count()) {
+          await next.click(); await page.waitForTimeout(400);
+          await shot(`lesson-page2-${w}-${themeName}.png`);
+          for (let i = 0; i < 30 && (await page.getByRole("button", { name: /^Next:/ }).count()); i++) { await page.getByRole("button", { name: /^Next:/ }).click(); await page.waitForTimeout(300); }
+          await page.waitForTimeout(300);
+          metrics[`lesson-last-${w}-${themeName}`] = await measure(page);
+          await shot(`lesson-last-${w}-${themeName}.png`);
+        }
       }
     }
   }
   writeFileSync(path.join(out, "metrics.json"), JSON.stringify(metrics, null, 1));
+
+  // One deliberate frame of the opening animation: Journal, cream, 1440, about 250 ms after load, with motion allowed.
+  await page.request.fetch("/api/v1/academy/me/preferences", { method: "PATCH", data: { paperTheme: "cream", plainReading: false }, headers: CSRF });
+  await page.setViewportSize({ width: 1440, height: HEIGHT[1440]! });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/learn/journal", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(out, "journal-swing-250ms.png"), fullPage: false });
+  await page.emulateMedia({ reducedMotion: "reduce" });
 
   // The company site, signed out, for the before/after comparison (identical bytes mean (site) did not change).
   const anon = await browser.newContext();
@@ -92,6 +124,19 @@ test("capture every learner page", async ({ page, browser }) => {
     await home.waitForLoadState("networkidle");
     await home.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}" });
     await home.screenshot({ path: path.join(out, `site-home-${w}.png`), fullPage: true, animations: "disabled" });
+  }
+  // Signed-out pages: Login, and the landing hero (the example notebook page).
+  await home.emulateMedia({ reducedMotion: "reduce" });
+  for (const w of [390, 1440]) {
+    await home.setViewportSize({ width: w, height: HEIGHT[w]! });
+    await home.goto("/login");
+    await home.waitForLoadState("networkidle");
+    await home.screenshot({ path: path.join(out, `login-${w}.png`), fullPage: true, animations: "disabled" });
+    await home.goto("/");
+    await home.waitForLoadState("networkidle");
+    let hero = home.getByRole("img", { name: /Example of a study session/ });
+    if (!(await hero.count())) { await home.goto("/academy"); await home.waitForLoadState("networkidle"); hero = home.getByRole("img", { name: /Example of a study session/ }); }
+    if (await hero.count()) await hero.first().screenshot({ path: path.join(out, `landing-hero-${w}.png`), animations: "disabled" });
   }
   await anon.close();
 });
