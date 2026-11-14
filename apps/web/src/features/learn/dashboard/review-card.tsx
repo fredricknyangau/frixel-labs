@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { apiSend } from "@/lib/client-api";
 import type { ReviewItem } from "@/features/study/types";
+import { CheckIcon, CrossIcon } from "@/components/ui/icons";
 
 type Resp = { correct: boolean; correctOptionIds?: string[]; explanationHtml?: string; hintHtml?: string | null; whyHtml?: string[]; canRetry?: boolean };
 const Html = ({ html }: { html: string }) => <span dangerouslySetInnerHTML={{ __html: html }} />; // inline Markdown rendered at publish time with html:false
@@ -77,7 +78,7 @@ export function ReviewCard({ items, total }: { items: ReviewItem[]; total: numbe
               <button key={o.id} type="button" aria-pressed={isPicked} disabled={busy} onClick={() => pick(o.id)}
                 className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border-[1.5px] px-3.5 py-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isRight ? "border-accent bg-[#11160A]" : isWrong ? "border-[#F2A07B] bg-[#1A0F0A]" : "border-neutral-4 bg-black"}`}>
                 <span><span aria-hidden="true">{String.fromCharCode(65 + oi)}. </span><Html html={o.labelHtml} /></span>
-                <span className="font-mono text-xs">{isRight ? "✓ correct" : isWrong ? "✗ not this" : ""}</span>
+                <span className="inline-flex items-center gap-1 font-mono text-xs">{isRight ? <><CheckIcon />Correct</> : isWrong ? <><CrossIcon />Not this</> : null}</span>
               </button>
             );
           })}

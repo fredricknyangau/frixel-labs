@@ -5,6 +5,7 @@ import { Eyebrow } from "./paper";
 import { useShell } from "@/features/learn/shell/shell-context";
 import { apiSend, rememberedSession } from "./study-api";
 import type { Method, Trial } from "./types";
+import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 
 const RATINGS = [["helped", "Helped a lot"], ["somewhat", "Somewhat"], ["not", "Not really"]] as const;
 
@@ -28,7 +29,7 @@ export function MethodBoard({ methods, trials, defaultMethod }: { methods: Metho
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 expanded:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-labelledby="m-h">
-        <Eyebrow><span style={{ color: "#A8ADA4" }}>03 · PICK A LEARNING METHOD</span></Eyebrow>
+        <Eyebrow><span style={{ color: "#A8ADA4" }}>PICK A LEARNING METHOD</span></Eyebrow>
         <h1 id="m-h" className="hand mt-1 text-5xl font-bold leading-none">Pick one. Try it. Keep what works.</h1>
         <p className="mb-4 mt-2 text-text-secondary">No &ldquo;learning styles&rdquo; quiz. Try a method for a few sessions, tell us how it went, then make it yours.</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -39,7 +40,7 @@ export function MethodBoard({ methods, trials, defaultMethod }: { methods: Metho
                 className={`min-h-24 rounded-2xl border p-4 text-left ${on ? "border-accent bg-accent text-canvas" : "border-border bg-surface-1 hover:border-neutral-4"} disabled:opacity-60`}>
                 <span className="flex items-center justify-between gap-2"><span className="font-semibold">{m.name}</span><span className="font-mono text-[0.6875rem] opacity-80">{m.bestFor}</span></span>
                 <span className="mt-1.5 block text-sm leading-relaxed opacity-90">{m.howTo}</span>
-                {defaultMethod === m.slug && <span className="mt-2 inline-block text-xs font-semibold">✓ Your default</span>}
+                {defaultMethod === m.slug && <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold"><CheckIcon />Your default</span>}
               </button>
             );
           })}
@@ -66,7 +67,7 @@ export function MethodBoard({ methods, trials, defaultMethod }: { methods: Metho
           </>
         ) : <p className="text-sm text-text-secondary">Choose a method on the left to start a 3-session trial.{defaultMethod ? ` Your default is ${methods.find((m) => m.slug === defaultMethod)?.name ?? defaultMethod}.` : ""}</p>}
         <p role="status" className="hand text-xl text-accent">{msg}</p>
-        <button className="btn-pill btn-lime" onClick={() => router.push("/learn/study")}>Start focus session →</button>
+        <button className="btn-pill btn-lime" onClick={() => router.push("/learn/study")}>Start focus session<ArrowRightIcon className="ml-1.5" /></button>
       </aside>
     </div>
   );

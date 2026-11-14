@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Paper, Eyebrow, HandTitle } from "./paper";
 import { apiSend } from "./study-api";
 import type { Prefs } from "./types";
+import { ArrowRightIcon } from "@/components/ui/icons";
 
 const LEVELS = [["new_to_tech", "New to tech"], ["some_experience", "I have written some code"], ["working_developer", "I work as a developer"]] as const;
 const GOALS = ["Build and ship a small API", "Get my first developer job", "Work better with AI tools", "Not sure yet"] as const;
@@ -45,7 +46,7 @@ export function OnboardingForm({ initial, initialGoal }: { initial: Prefs; initi
           <div className="flex flex-wrap gap-2">{GOALS.map((g) => <button key={g} type="button" className="chip" aria-pressed={goal === g} onClick={() => setGoal(g)}>{g}</button>)}</div></fieldset>
         <p className="mt-6 text-sm" style={{ color: "var(--ink-soft)" }}>Everything else (reading style, focus length, weekly target) starts with a sensible default. You can change it any time in your profile.</p>
         <div role="alert">{error && <p className="mt-4 font-semibold note-red">{error}</p>}</div>
-        <button type="submit" className="btn-pill btn-lime mt-6" disabled={busy}>{busy ? "Saving…" : level === "new_to_tech" ? "Save and open Start here →" : "Save and open my dashboard →"}</button>
+        <button type="submit" className="btn-pill btn-lime mt-6" disabled={busy}>{busy ? "Saving…" : <>{level === "new_to_tech" ? "Save and open Start here" : "Save and open my dashboard"}<ArrowRightIcon className="ml-1.5" /></>}</button>
       </form>
     </Paper>
   );

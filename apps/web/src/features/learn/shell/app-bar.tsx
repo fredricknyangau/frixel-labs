@@ -7,13 +7,7 @@ import { LogoutButton } from "@/features/auth/logout-button";
 import { focusRing, Icon } from "./nav-items";
 import { useShell } from "./shell-context";
 import { TimerChip } from "./timer-chip";
-
-const TITLES: [string, string][] = [
-  ["/learn/session", "Start my own session"], ["/learn/study", "Today’s session"], ["/learn/plan", "Plan a session"], ["/learn/review", "Review"], ["/learn/map", "Roadmap"],
-  ["/learn/journal", "Journal"], ["/learn/method", "Method trial"], ["/learn/welcome", "Welcome"], ["/learn/start", "Start here"],
-  ["/learn/portfolio", "Portfolio"], ["/learn/profile", "Profile"], ["/learn/guides", "Guide"], ["/learn/capstone", "Capstone"], ["/learn/courses", "Lesson"],
-];
-export const titleFor = (path: string) => (path === "/learn" ? "Dashboard" : TITLES.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? "Academy");
+import { titleFor } from "./titles";
 
 function AvatarMenu({ name }: { name: string }) {
   const [open, setOpen] = useState(false);

@@ -41,7 +41,7 @@ export function BottomNav({ counts, onFeedback }: { counts: NavCounts; onFeedbac
                   <LinkPending />
                   <span className="relative"><Icon d={g.d} size={22} />{dot && <span aria-hidden="true" className="absolute -right-1 -top-0.5 size-2 rounded-full bg-accent" />}</span>
                   <span>{g.short}</span>
-                  {g.id === "today" && counts.lessonCode && <span className="absolute right-1 top-1 rounded bg-surface-2 px-1 font-mono text-[0.5625rem] text-accent">{counts.lessonCode}</span>}
+                  {g.id === "today" && counts.lessonCode && <span className="absolute right-0.5 top-0.5 rounded bg-surface-2 px-0.5 font-mono text-[0.5625rem] text-accent">{counts.lessonCode}</span>}
                   {dot && <span className="sr-only">, {counts.reviewDue} due</span>}
                 </Link>
               </li>

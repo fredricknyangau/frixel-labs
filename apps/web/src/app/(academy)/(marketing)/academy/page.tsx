@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { academyHref } from "@/config/hosts";
 import { AccessRequestForm } from "@/features/study/access-request-form";
 import { apiGet } from "@/lib/api";
+import { ArrowRightIcon, CheckIcon, DotIcon } from "@/components/ui/icons";
 import { academyMetadata } from "@/lib/metadata";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
@@ -62,22 +63,24 @@ export default async function AcademyPage() {
             <p className="max-w-[540px] text-lg leading-relaxed text-[#A3A3A3]">Use AI coding assistants to build a real app, and learn to specify, check, test, secure and deploy what the AI writes. Every session runs the same loop: plan it, focus on it, check yourself, write down what stuck.</p>
             <div className="flex flex-wrap gap-3">
               <Link href={academyHref("/request-access")} className={cta}>Request pilot access</Link>
-              <Link href="/#how-it-works" className="inline-flex min-h-12 items-center rounded-md border border-neutral-4 px-[22px] font-medium no-underline hover:border-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">See how a session works →</Link>
+              <Link href="/#how-it-works" className="inline-flex min-h-12 items-center rounded-md border border-neutral-4 px-[22px] font-medium no-underline hover:border-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">See how a session works<ArrowRightIcon className="ml-1.5" /></Link>
             </div>
             <p className="font-mono text-xs text-[#8A8A8A]">Free during the pilot · No payment details needed · Works on a phone</p>
             {signedIn && <p><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={academyHref("/learn")}>Continue learning</Link></p>}
           </div>
           <div className="min-w-0 flex-[1_1_420px]" role="img" aria-label="Example of a study session: a notebook page on writing instructions a model can't misread, with the four steps Plan, Focus, Check, Reflect">
             <div className="rounded-xl border border-border bg-[#0A0A0A] p-3.5">
-              <div className="flex items-center justify-between px-1.5 pb-3 pt-1 font-mono text-[0.6875rem] text-[#8A8A8A]"><span>EXAMPLE SESSION</span><span className="text-accent">● FOCUS</span></div>
-              <div className="relative rounded-md bg-[#F3EFE4] py-7 pl-16 pr-7 leading-8 text-[#1C1B19]" style={{ backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 31px, #DCD5C4 31px, #DCD5C4 32px)" }}>
-                <div aria-hidden="true" className="absolute inset-y-0 left-11 w-px bg-[#D9A6A0]" />
+              <div className="flex items-center justify-between px-1.5 pb-3 pt-1 font-mono text-[0.6875rem] text-[#8A8A8A]"><span>EXAMPLE SESSION</span><span className="inline-flex items-center gap-1 text-accent"><DotIcon size={12} />FOCUS</span></div>
+              <div className="study">
+              <div className="paper paper-ruled relative !rounded-md py-7 pl-16 pr-7 leading-8">
+                <div aria-hidden="true" className="absolute inset-y-0 left-11 w-px" style={{ background: "var(--margin)" }} />
                 <div className="text-3xl font-bold" style={hand}>Instructions a model can&rsquo;t misread</div>
                 <div className="text-[0.9375rem]">Vague: <span className="font-mono text-[0.8125rem]">&ldquo;Summarise this briefly.&rdquo;</span></div>
                 <div className="text-[0.9375rem]">Testable: <span className="bg-accent px-1 py-0.5 font-mono text-[0.8125rem]">&ldquo;≤ 3 bullets, ≤ 15 words each.&rdquo;</span></div>
-                <div className="text-[1.375rem] text-[#5A564D]" style={hand}>→ if you can&rsquo;t check it, the model can&rsquo;t either</div>
+                <div className="flex items-center gap-2 text-[1.375rem]" style={{ ...hand, color: "var(--ink-soft)" }}><ArrowRightIcon size={18} />if you can&rsquo;t check it, the model can&rsquo;t either</div>
               </div>
-              <div aria-hidden="true" className="flex flex-wrap gap-2 pt-3">{["Plan ✓", "Focus", "Check", "Reflect"].map((s, i) => <span key={s} className={`rounded-full border px-3 py-1.5 text-xs ${i === 1 ? "border-accent text-accent" : "border-border text-[#A3A3A3]"}`}>{s}</span>)}</div>
+              </div>
+              <div aria-hidden="true" className="flex flex-wrap gap-2 pt-3">{["Plan", "Focus", "Check", "Reflect"].map((s, i) => <span key={s} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs ${i === 1 ? "border-accent text-accent" : "border-border text-[#A3A3A3]"}`}>{s}{i === 0 && <CheckIcon size={12} />}</span>)}</div>
             </div>
           </div>
         </div>
@@ -103,7 +106,7 @@ export default async function AcademyPage() {
             <h2 className="text-4xl font-semibold tracking-tight">Build with AI, <span className="font-serif font-normal italic">ship it properly.</span></h2>
             <p className="leading-relaxed text-[#A3A3A3]">Vibe coding that survives production. You use an AI assistant throughout, and you learn to predict and explain its code, write the tests first, catch what it gets wrong, and defend what you ship.</p>
             <p className="text-sm leading-relaxed text-[#8A8A8A]">Starts with a page of your own on the web in your first session, with no payment card. Modules 00 to 02 are written; the rest of the path is a labelled outline.</p>
-            <Link href={academyHref("/paths/build-with-ai")} className="inline-flex min-h-11 items-center text-sm font-medium">See the full path →</Link>
+            <Link href={academyHref("/paths/build-with-ai")} className="inline-flex min-h-11 items-center text-sm font-medium">See the full path<ArrowRightIcon className="ml-1.5" /></Link>
           </div>
           <ol className="min-w-0 flex-[2_1_560px] border-t border-[#1F1F1F]">
             {modules.length === 0 && <li className="py-5 text-[#A3A3A3]">The syllabus could not be loaded. Please try again shortly.</li>}

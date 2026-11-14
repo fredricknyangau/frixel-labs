@@ -60,9 +60,10 @@ describe('small-number suppression', () => {
 
 describe('lessonCode', () => {
   it('builds module.lesson from a numeric module slug prefix', () => {
-    expect(lessonCode('02-instructions-and-structure', 0)).toBe('2.1');
-    expect(lessonCode('00-setup', 2)).toBe('0.3');
+    expect(lessonCode('02-instructions-and-structure', 0)).toBe('02.1');
+    expect(lessonCode('00-setup', 2)).toBe('00.3');
     expect(lessonCode('10', 0)).toBe('10.1');
+    expect(lessonCode('7-x', 1)).toBe('07.2');
   });
   it('gives no code when the module slug has no numeric prefix or the lesson is unknown', () => {
     expect(lessonCode('tables', 0)).toBeNull();
