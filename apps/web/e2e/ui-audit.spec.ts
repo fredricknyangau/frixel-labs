@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test, type Page } from "@playwright/test";
 import { createLearner, grantAccess, publishContent, seedCapstone } from "./accounts";
+import { completeSessionsFor } from "./support";
 
 /**
  * Slice E4 audit evidence, not an assertion test (skipped unless AUDIT=1; the CI audit job sets it). It signs in a seeded
@@ -26,6 +27,7 @@ test.beforeAll(async () => {
   const a = await createLearner(`Audit ${Date.now().toString(36)}`);
   Object.assign(L, a);
   grantAccess(L.email);
+  completeSessionsFor(L.email); // the Journal opens after a first completed session (needs E2E_DATABASE_URL; harmless without it)
   mkdirSync(path.join(out, "shots"), { recursive: true });
 });
 

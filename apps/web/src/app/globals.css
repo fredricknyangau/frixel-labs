@@ -509,6 +509,9 @@ body {
 }
 .study[data-paper="graph"] { --spiral-wire: #8F95A3; --spiral-wire-shade: #454B59; --spiral-hole: #000000; }
 
+/* Native controls (radios, checkboxes, scrollbars) follow the page, not the dark app: light on cream, dark on graph paper and in Plain reading. */
+.notebook-page { color-scheme: light; }
+.study[data-paper="graph"] .notebook-page, .study[data-plain="true"] .notebook-page, .study [data-reading="plain"] .notebook-page { color-scheme: dark; }
 .notebook-page { position: relative; color: var(--page-text); background-color: var(--page-bg); border-radius: 14px; padding: 28px 10px 28px 36px;
   background-image: linear-gradient(transparent 31px, var(--page-line) 32px); background-size: 100% 32px; }
 .study[data-paper="graph"] .notebook-page { background-image: linear-gradient(var(--page-line) 1px, transparent 1px), linear-gradient(90deg, var(--page-line) 1px, transparent 1px); background-size: 24px 24px; }

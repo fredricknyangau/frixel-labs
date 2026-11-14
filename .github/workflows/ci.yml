@@ -300,6 +300,8 @@ jobs:
         env:
           AUDIT: "1"
           AUDIT_DIR: ${{ github.workspace }}/audit-out
+          # Lets the audit give its learner one completed session, so the Journal is open and its notebook page can be seen.
+          E2E_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
         run: npm -w web run e2e -- e2e/ui-audit.spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
