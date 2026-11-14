@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useReadAloud } from "@/features/learn/reader/read-aloud";
 import { Modal } from "@/features/learn/shell/modal";
 import { useShell } from "@/features/learn/shell/shell-context";
@@ -10,6 +10,7 @@ import { DurationControl } from "@/features/study/duration-control";
 import { FOCUS, SESSION } from "@/features/study/lengths";
 import { TimerPanel } from "./timer-panel";
 import { apiRead, rememberedSession, rememberSession } from "@/features/study/study-api";
+import { canCheck } from "@/features/study/focus-gate";
 import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
 import { CheckIcon, LockIcon, PencilIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
@@ -56,7 +57,9 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [journal, setJournal] = useState({ learned: "", hard: "", next: "" });
   const [recap, setRecap] = useState<Session["recap"] | null>(null);
   const [rating, setRating] = useState(0);
-  const { block, busy, start, clear, offerBreak } = useTimer();
+  const [recapSeen, setRecapSeen] = useState<Session["recap"] | null>(null); // the server's count of completed focus blocks
+  const [syncFailed, setSyncFailed] = useState(false);
+  const { block, busy, start, clear, lastEnded } = useTimer();
   const { userId, toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
   const medium = useMedium();
   const ra = useReadAloud("session-lesson");
@@ -84,12 +87,31 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
       if (!live || !r.ok || (r.data.status !== "planned" && r.data.status !== "active")) return;
       if (own ? r.data.lessonId !== null : r.data.lessonId !== lesson.id) return;
       sessionRef.current = remembered; setSessionId(remembered);
-      setGoal(r.data.goalText); setSessionMinutes(r.data.plannedMinutes); setSteps(r.data.steps);
+      setGoal(r.data.goalText); setSessionMinutes(r.data.plannedMinutes); setSteps(r.data.steps); setRecapSeen(r.data.recap);
       if (r.data.method) setMethodId(r.data.method.id);
       setStep(r.data.step === "done" ? "reflect" : r.data.step);
     })();
     return () => { live = false; };
   }, [userId, own, lesson.id]);
+
+  /** Re-read the session from the server: it alone says whether a focus block is complete (the check unlocks from this, never from a client flag). */
+  const syncSession = useCallback(async (id: string) => {
+    const r = await apiRead<Session>(`/academy/me/sessions/${id}`);
+    if (!r.ok) { setSyncFailed(true); return false; }
+    setSyncFailed(false); setSteps(r.data.steps); setRecapSeen(r.data.recap); return true;
+  }, []);
+  // A focus block just ended (timer or "I'm done"): ask the server, so the unlock shows without a manual refresh.
+  useEffect(() => {
+    if (!lastEnded || lastEnded.kind !== "focus" || lastEnded.outcome !== "completed") return;
+    let live = true;
+    void (async () => {
+      const r = await apiRead<Session>(`/academy/me/sessions/${lastEnded.sessionId}`);
+      if (!live) return;
+      if (!r.ok) { setSyncFailed(true); return; }
+      setSyncFailed(false); setSteps(r.data.steps); setRecapSeen(r.data.recap);
+    })();
+    return () => { live = false; };
+  }, [lastEnded]);
 
   async function ensureSession(): Promise<string | null> {
     if (sessionRef.current) return sessionRef.current;
@@ -152,6 +174,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     if (r.ok) setRating(n); else if (r.status === 409) setMsg("You already rated this session.");
   }
 
+  const unlocked = canCheck(steps, recapSeen);
   const cur = step === "done" ? 4 : ORDER.indexOf(step);
   // The first step not yet done is as far as the learner can go; earlier steps can be revisited, later ones are locked.
   const reach = ORDER.findIndex((k) => !steps[k]) === -1 ? 3 : ORDER.findIndex((k) => !steps[k]);
@@ -263,8 +286,9 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               </section>
               </>)}
               <div className="mt-7 leading-snug">
-                <Button shape="md" size="lg" type="button" disabled={formBusy || (!steps.focus && !offerBreak)} onClick={goCheck}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</Button>
-                {!steps.focus && !offerBreak && <p className="mt-2 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Finish your focus block first (or press &ldquo;I&rsquo;m done&rdquo; in the timer). It unlocks the check.</p>}
+                <Button shape="md" size="lg" type="button" disabled={formBusy || !unlocked} onClick={goCheck}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</Button>
+                {!unlocked && <p className="mt-2 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Finish your focus block first (or press &ldquo;I&rsquo;m done&rdquo; in the timer). It unlocks the check.</p>}
+                {syncFailed && sessionId && <p role="alert" className="mt-2 text-sm font-semibold note-red">We could not confirm your focus block with the server. <button type="button" className="underline" onClick={() => void syncSession(sessionId)}>Try again</button></p>}
                 <p role="alert" className="mt-2 text-sm font-semibold note-red">{msg}</p>
               </div>
             </div>

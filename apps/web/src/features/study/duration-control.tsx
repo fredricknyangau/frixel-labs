@@ -2,8 +2,9 @@
 import { useId, useState } from "react";
 import type { Range } from "./lengths";
 import { chipClass } from "./chip";
+import { pageInlineField } from "@/components/notebook/fields";
 
-const field = "min-h-11 w-24 rounded-lg border border-border bg-black px-3 text-base text-text-primary";
+const darkField = "min-h-11 w-24 rounded-lg border border-border bg-black px-3 text-base text-text-primary";
 
 /**
  * Presets as chips plus a "Custom" whole-minute input, with the allowed range shown (ADR-0024). Used by onboarding, the
@@ -44,7 +45,7 @@ export function DurationControl({ label, value, onChange, range, unit = "min", t
           <span className="inline-flex items-center gap-2">
             <label htmlFor={`${id}-n`} className="sr-only">{label}, in {unit === "min" ? "minutes" : unit}</label>
             <input id={`${id}-n`} type="number" inputMode="numeric" min={range.min} max={range.max} step={1} value={text} aria-invalid={error ? true : undefined} aria-describedby={`${id}-h`}
-              onChange={(e) => check(e.target.value)} className={paper ? `${field} border-[var(--ink-soft)] bg-transparent text-[var(--ink)]` : field} />
+              onChange={(e) => check(e.target.value)} className={paper ? pageInlineField : darkField} />
             <span aria-hidden="true" className={paper ? "text-sm text-[var(--ink-soft)]" : "text-sm text-text-secondary"}>{unit}</span>
           </span>
         )}

@@ -131,3 +131,25 @@ test("keyboard only: the plan step is operable without a mouse", async ({ page }
   const stepNav = page.getByRole("navigation", { name: "Session steps" });
   await expect(stepNav.getByRole("button", { name: /Plan/ })).toHaveAttribute("aria-current", "step");
 });
+
+test("the custom focus length typed on the notebook page is visible ink, not paper-coloured text", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  await cancelOpenBlock(page);
+  await page.goto("/learn/plan");
+  await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible();
+  const group = page.getByRole("group", { name: "Focus block length" });
+  await group.getByRole("button", { name: "Custom" }).click();
+  const field = group.getByRole("spinbutton");
+  await field.fill("37");
+  await expect(field).toHaveValue("37");
+  const ratio = await field.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const lum = ([r, g, b]: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!); };
+    const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((x, y) => y - x);
+    return { ratio: (hi! + 0.05) / (lo! + 0.05), fill: cs.webkitTextFillColor, opacity: cs.opacity };
+  });
+  expect(ratio.ratio).toBeGreaterThanOrEqual(4.5); // WCAG AA for text
+  expect(ratio.opacity).toBe("1");
+});

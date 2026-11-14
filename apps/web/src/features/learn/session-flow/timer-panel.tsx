@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 export function TimerPanel({ minutes, formBusy, step, msg, onStart, onStartBreak, breakMinutes, onBreakMinutes }: {
   minutes: number; formBusy: boolean; step: string; msg: string; onStart: () => void; onStartBreak: () => void; breakMinutes: number; onBreakMinutes: (n: number) => void;
 }) {
-  const { block, remaining, busy, announce, setAnnounce, offerBreak, setOfferBreak, act, finish, focusedMinutes } = useTimer();
+  const { block, remaining, busy, announce, setAnnounce, offerBreak, setOfferBreak, act, finish, focusedMinutes, endError, retryEnd } = useTimer();
   const [confirming, setConfirming] = useState(false);
   const isBreak = block?.kind === "break";
   const canFinish = !!block && block.kind === "focus";
@@ -42,6 +42,12 @@ export function TimerPanel({ minutes, formBusy, step, msg, onStart, onStartBreak
             <Button shape="md" type="button" autoFocus disabled={busy} onClick={confirmDone} className="flex-1">{focusedMinutes < 1 ? "Stop" : "Log and finish"}</Button>
             <button type="button" onClick={() => setConfirming(false)} className="min-h-11 rounded-md border border-neutral-4 px-3.5 text-text-secondary">Keep going</button>
           </div>
+        </div>
+      )}
+      {endError && (
+        <div role="alert" className="flex flex-col gap-2 rounded-md border border-error-text p-3 text-[0.8125rem] text-error-text" data-testid="end-error">
+          <p className="m-0">{endError}</p>
+          <button type="button" disabled={busy} onClick={() => void retryEnd()} className="min-h-11 rounded-md border border-error-text px-3 font-semibold disabled:opacity-50">Try again</button>
         </div>
       )}
       <div className="min-h-5 text-[0.8125rem] leading-normal text-text-soft" data-testid="panel-announce">{announce}</div>
