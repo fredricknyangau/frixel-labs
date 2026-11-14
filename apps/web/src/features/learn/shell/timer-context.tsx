@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { apiRead } from "@/features/study/study-api";
 import type { Block, FinishedBlock } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
+import { isSettled, retryDelayMs } from "@/features/study/focus-gate";
 
 export const fmtClock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -17,6 +18,11 @@ type Timer = {
   focusedMinutes: number;
   /** "I'm done": end now with the real minutes. `cancelled` means under a minute, which does not count. */
   finish: () => Promise<{ ok: true; outcome: "completed" | "cancelled" } | { ok: false }>;
+  /** A block ended on the server (timer end or "I'm done"). The session screen refetches the session when this changes. */
+  lastEnded: { blockId: string; sessionId: string; kind: "focus" | "break"; outcome: "completed" | "cancelled" } | null;
+  /** Set while ending a block failed (offline, cold start). The block is NOT treated as ended; `retryEnd` tries again now. */
+  endError: string;
+  retryEnd: () => Promise<void>;
   /** Forget the block locally (the session was completed, which ends it on the server). */
   clear: () => void;
 };
@@ -35,7 +41,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [announce, setAnnounce] = useState("");
   const [offerBreak, setOfferBreak] = useState(false);
   const [busy, setBusy] = useState(false);
-  const completing = useRef(false);
+  const ending = useRef(false);
+  const failures = useRef(0);
+  const nextTry = useRef(0); // epoch ms: the tick will not retry a failed end before this
+  const [lastEnded, setLastEnded] = useState<Timer["lastEnded"]>(null);
+  const [endError, setEndError] = useState("");
 
   const apply = useCallback((b: Block | null, serverNow?: string) => {
     setBlock(b && (b.state === "running" || b.state === "paused") ? b : null);
@@ -62,19 +72,36 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const remaining = block ? (block.state === "paused" ? block.remainingMs : new Date(block.plannedEndAt).getTime() - (now + offset)) : 0;
 
+  /**
+   * The ONE way a block ends, for the timer reaching zero and for "I'm done". The server decides the outcome (`finish` caps the end
+   * at the planned end and is idempotent, so a timer end plus a click, a double click or a retry all answer the same completed
+   * block). Nothing is unlocked here on a guess: the screen unlocks from the session the server returns (see `lastEnded`).
+   */
+  const endBlock = useCallback(async (b: Block, by: "timer" | "user"): Promise<{ ok: true; outcome: "completed" | "cancelled" } | { ok: false }> => {
+    if (ending.current) return { ok: false };
+    ending.current = true; setBusy(true);
+    const r = await apiSend<FinishedBlock>("POST", `/academy/me/blocks/${b.id}/finish`);
+    ending.current = false; setBusy(false);
+    if (!r.ok) {
+      if (isSettled(r.status)) { failures.current = 0; setEndError(""); await refresh(); return { ok: false }; }
+      failures.current += 1; nextTry.current = Date.now() + retryDelayMs(failures.current);
+      setEndError(r.message ?? "Could not save the end of your block. Check your connection; we will try again.");
+      return { ok: false };
+    }
+    failures.current = 0; nextTry.current = 0; setEndError("");
+    setBlock(null);
+    if (r.data.outcome === "cancelled") setAnnounce("Too short to count; block cancelled.");
+    else if (b.kind === "focus") { setOfferBreak(true); setAnnounce(by === "timer" ? "Focus block done. Take a 5-minute break: stand up, look away from the screen." : "Focus block logged. Take a short break: stand up, look away from the screen."); }
+    else setAnnounce(by === "timer" ? "Break over. Ready for the next block when you are." : "Break ended.");
+    setLastEnded({ blockId: b.id, sessionId: b.sessionId, kind: b.kind, outcome: r.data.outcome });
+    return { ok: true, outcome: r.data.outcome };
+  }, [refresh]);
+
+  // Time is up by the server-anchored end, so a throttled background tab catches up on its next tick. A failed attempt waits out its backoff.
   useEffect(() => {
-    if (!block || block.state !== "running" || remaining > 0 || completing.current) return;
-    completing.current = true;
-    void (async () => {
-      const r = await apiSend("POST", `/academy/me/blocks/${block.id}/complete`);
-      completing.current = false;
-      if (r.ok) {
-        setBlock(null);
-        if (block.kind === "focus") { setOfferBreak(true); setAnnounce("Focus block done. Take a 5-minute break: stand up, look away from the screen."); }
-        else setAnnounce("Break over. Ready for the next block when you are.");
-      } else await refresh();
-    })();
-  }, [block, remaining, refresh]);
+    if (!block || block.state !== "running" || remaining > 0 || ending.current || Date.now() < nextTry.current) return;
+    void endBlock(block, "timer");
+  }, [block, remaining, endBlock]);
 
   const start = useCallback<Timer["start"]>(async (sessionId, kind, minutes) => {
     setBusy(true);
@@ -99,21 +126,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     ? Math.max(0, Math.round(((block.pausedAt ? new Date(block.pausedAt).getTime() : Math.min(now + offset, new Date(block.plannedEndAt).getTime())) - new Date(block.startedAt).getTime() - block.pausedTotalMs) / 60_000))
     : 0;
 
-  const finish = useCallback<Timer["finish"]>(async () => {
-    if (!block) return { ok: false };
-    setBusy(true);
-    const r = await apiSend<FinishedBlock>("POST", `/academy/me/blocks/${block.id}/finish`);
-    setBusy(false);
-    if (!r.ok) { await refresh(); return { ok: false }; }
-    setBlock(null);
-    if (r.data.outcome === "cancelled") setAnnounce("Too short to count; block cancelled.");
-    else if (block.kind === "focus") { setOfferBreak(true); setAnnounce("Focus block logged. Take a short break: stand up, look away from the screen."); }
-    else setAnnounce("Break ended.");
-    return { ok: true, outcome: r.data.outcome };
-  }, [block, refresh]);
+  const finish = useCallback<Timer["finish"]>(async () => (block ? endBlock(block, "user") : { ok: false }), [block, endBlock]);
+  const retryEnd = useCallback(async () => { nextTry.current = 0; if (block) await endBlock(block, block.state === "running" && remaining <= 0 ? "timer" : "user"); }, [block, remaining, endBlock]);
 
   const clear = useCallback(() => setBlock(null), []);
-  const value = useMemo<Timer>(() => ({ block, remaining, busy, announce, setAnnounce, offerBreak, setOfferBreak, start, act, focusedMinutes, finish, clear }), [block, remaining, busy, announce, offerBreak, start, act, focusedMinutes, finish, clear]);
+  const value = useMemo<Timer>(() => ({ block, remaining, busy, announce, setAnnounce, offerBreak, setOfferBreak, start, act, focusedMinutes, finish, lastEnded, endError, retryEnd, clear }), [block, remaining, busy, announce, offerBreak, start, act, focusedMinutes, finish, lastEnded, endError, retryEnd, clear]);
   return (
     <Ctx.Provider value={value}>
       {children}

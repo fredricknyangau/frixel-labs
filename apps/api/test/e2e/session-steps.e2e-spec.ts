@@ -80,6 +80,37 @@ describe('the step flow', () => {
     await step(a.cookie, s.id, 'focus').expect(409);
   });
 
+  it('ending a block is idempotent for the timer and "I\'m done", the server then reports the unlock, and nobody else can end or read it', async () => {
+    const a = await learnerWithAccess(t, 'ia@example.com');
+    const other = await learnerWithAccess(t, 'ib@example.com', false);
+    const s = await newSession(a.cookie, { goalText: 'x' });
+    await step(a.cookie, s.id, 'plan').expect(200);
+    const b = (await postAs(t, a.cookie, `${A}/me/sessions/${s.id}/blocks`).send({ kind: 'focus', minutes: 25 }).expect(200)).body as { id: string };
+    // locked: nothing completed yet, so the server refuses the focus step and reports no completed block
+    await step(a.cookie, s.id, 'focus').expect(409);
+    expect((await getAs(t, a.cookie, `${A}/me/sessions/${s.id}`).expect(200)).body.recap.focusBlocksCompleted).toBe(0);
+    // the timer ran out (server time): the client ends it with finish; the planned end is the completion time, never later
+    const plannedEndAt = new Date(Date.now() - 2000);
+    await t.prisma.focusBlock.update({ where: { id: b.id }, data: { startedAt: new Date(plannedEndAt.getTime() - 25 * 60_000), plannedEndAt } });
+    const first = (await postAs(t, a.cookie, `${A}/me/blocks/${b.id}/finish`).expect(200)).body;
+    expect(first).toMatchObject({ state: 'completed', outcome: 'completed' });
+    // timer end + a click + a retry + a double click, all at once: one completed row, same answer, no error
+    const again = await Promise.all([1, 2, 3, 4].map(() => postAs(t, a.cookie, `${A}/me/blocks/${b.id}/finish`)));
+    expect(again.every((r) => r.status === 200 && r.body.state === 'completed')).toBe(true);
+    expect(await t.prisma.focusBlock.count({ where: { sessionId: s.id } })).toBe(1);
+    expect((await t.prisma.focusBlock.findUniqueOrThrow({ where: { id: b.id } })).completedAt!.getTime()).toBe(plannedEndAt.getTime());
+    // unlocked: the server now reports the completed block and accepts the step, repeatedly
+    const view = (await getAs(t, a.cookie, `${A}/me/sessions/${s.id}`).expect(200)).body;
+    expect(view.recap.focusBlocksCompleted).toBe(1);
+    await step(a.cookie, s.id, 'focus').expect(200);
+    const done = (await step(a.cookie, s.id, 'focus').expect(200)).body; // idempotent
+    expect(done.steps).toMatchObject({ plan: true, focus: true, check: false });
+    // another learner: 404 for the block and for the session
+    await postAs(t, other.cookie, `${A}/me/blocks/${b.id}/finish`).expect(404);
+    await getAs(t, other.cookie, `${A}/me/sessions/${s.id}`).expect(404);
+    await step(other.cookie, s.id, 'focus').expect(404);
+  });
+
   it('the database refuses a later step without the earlier ones', async () => {
     const a = await learnerWithAccess(t, 'db@example.com');
     const s = await newSession(a.cookie);
