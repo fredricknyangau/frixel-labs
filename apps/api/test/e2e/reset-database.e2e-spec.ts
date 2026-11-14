@@ -82,7 +82,8 @@ describe('reset-database (one-off clean slate, keeps one admin)', () => {
     expect(await t.prisma.session.count()).toBe(0); // every session was wiped
     const cookie = await signInWithRecovery(t, keep, keep.recoveryCodes[0]!);
     expect(cookie).toBeTruthy();
-    expect(await t.prisma.session.count()).toBe(1);
+    // MFA verification rotates the session: the password-step session is revoked (kept as a row) and one active session remains.
+    expect(await t.prisma.session.count({ where: { revokedAt: null } })).toBe(1);
   });
 
   describe('refuses, and changes nothing', () => {
