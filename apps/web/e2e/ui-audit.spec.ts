@@ -62,7 +62,7 @@ test("capture every learner page", async ({ page, browser }) => {
   await page.request.post("/api/v1/academy/me/onboarding", { data: { plainReading: false, focusMinutes: 25, weeklySessionTarget: 3, experienceLevel: "some_experience" }, headers: CSRF });
   const map = await (await page.request.get("/api/v1/academy/me/paths/build-with-ai/map")).json() as { capstone: { slug: string } | null; courses: { slug: string; lessons: { slug: string }[] }[] };
   const course = map.courses.find((c) => c.lessons.length > 0);
-  const pages: [string, string][] = [["dashboard", "/learn"], ["study", "/learn/study"], ["plan", "/learn/plan"], ["review", "/learn/review"], ["map", "/learn/map"], ["journal", "/learn/journal"], ["method", "/learn/method"],
+  const pages: [string, string][] = [["dashboard", "/learn"], ["progress", "/learn/progress"], ["study", "/learn/study"], ["plan", "/learn/plan"], ["review", "/learn/review"], ["map", "/learn/map"], ["journal", "/learn/journal"], ["method", "/learn/method"],
     ["portfolio", "/learn/portfolio"], ["profile", "/learn/profile"], ["start", "/learn/start"], ["welcome", "/learn/welcome"], ["guide", "/learn/guides/postgresql-nodejs-ubuntu-24-04"]];
   if (course) pages.push(["course", `/learn/courses/${course.slug}`], ["lesson", `/learn/courses/${course.slug}/${course.lessons[0]!.slug}`]);
   if (map.capstone) pages.push(["capstone", `/learn/capstone/${map.capstone.slug}`]);

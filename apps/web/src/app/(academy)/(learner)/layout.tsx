@@ -5,7 +5,7 @@ import { siteHref, academyHref } from "@/config/hosts";
 import { apiGet } from "@/lib/api";
 import { LearnerShell } from "@/features/learn/shell/learner-shell";
 import { parseSidebar, parseTools, SIDEBAR_COOKIE, TOOLS_COOKIE } from "@/features/learn/shell/layout-state";
-import type { Prefs, Week } from "@/features/study/types";
+import type { Prefs, ToolState, Unlocks, Week } from "@/features/study/types";
 
 type Me = { user: { id: string; displayName: string } | null };
 
@@ -17,10 +17,13 @@ type Me = { user: { id: string; displayName: string } | null };
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // One round trip, not three in a row: the session check, the preferences and the week are independent reads. Signed out
   // (login and invite pages) the two learner reads answer 401 and are ignored, so nothing is lost by asking together.
-  const [me, prefs, week] = await Promise.all([apiGet<Me>("/auth/me"), apiGet<Prefs>("/academy/me/preferences"), apiGet<Week>("/academy/me/week")]);
+  const [me, prefs, week, unlocks] = await Promise.all([apiGet<Me>("/auth/me"), apiGet<Prefs>("/academy/me/preferences"), apiGet<Week>("/academy/me/week"), apiGet<Unlocks>("/academy/me/unlocks")]);
   const user = me.ok ? me.data.user : null;
   const p = user && prefs.ok ? prefs.data : null;
   const w = user && week.ok ? week.data : null;
+  const u = user && unlocks.ok ? unlocks.data : null;
+  const lockLabel = (t: ToolState) => (t.open ? undefined : t.need - t.have > 1 ? `${t.need - t.have} MORE SESSIONS` : t.need > 1 ? "1 MORE SESSION" : "LOCKED");
+  const locks = u ? { journal: lockLabel(u.journal), review: lockLabel(u.review), trial: lockLabel(u.method) } : undefined;
   const jar = await cookies();
 
   const footer = (
@@ -34,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Skip to content
       </a>
       {user ? (
-        <LearnerShell userId={user.id} name={user.displayName} counts={{ reviewDue: w?.reviewDue ?? 0, lessonCode: w?.next?.code ?? null }}
+        <LearnerShell userId={user.id} name={user.displayName} counts={{ reviewDue: w?.reviewDue ?? 0, lessonCode: w?.next?.code ?? null, locks }}
           initialSidebar={parseSidebar(jar.get(SIDEBAR_COOKIE)?.value)} initialTools={parseTools(jar.get(TOOLS_COOKIE)?.value)}>
           {children}
           {footer}

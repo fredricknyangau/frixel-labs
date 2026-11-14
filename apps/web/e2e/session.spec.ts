@@ -73,11 +73,21 @@ test("the dashboard shows the learner's real numbers after a session, and the re
   await signIn(page);
   await page.goto("/learn");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Habari");
-  await expect(page.getByRole("heading", { name: "Pilot path" })).toBeVisible();
+  await expect(page.getByText("YOUR NEXT STEP")).toBeVisible(); // one next step, not a menu (journey v2)
+  await expect(page.getByRole("heading", { name: "Setup checklist" })).toHaveCount(0); // the stale Module 00 checklist is gone
+  await expectNoAxeViolations(page);
+  // Progress: the path and the learner's own numbers on their own page
+  await page.getByRole("navigation", { name: "Dashboard pages" }).getByRole("link", { name: "Progress" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your progress" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The path, one module at a time" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Focus minutes" })).toBeVisible();
   await expect(page.getByText("Too early to call")).toBeVisible(); // one session only: striped bars, no verdict
-  await expect(page.getByText("A contract I can count.")).toBeVisible(); // the journal line just written
   await expectNoAxeViolations(page);
+  // Journal: opened by the session just finished, showing the line just written
+  await page.getByRole("navigation", { name: "Dashboard pages" }).getByRole("link", { name: /^Journal/ }).click();
+  await expect(page.getByText("A contract I can count.")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.goto("/learn");
 
   if (!makeReviewDue()) test.info().annotations.push({ type: "skipped-part", description: "E2E_DATABASE_URL not set: review answering not exercised" });
   else {

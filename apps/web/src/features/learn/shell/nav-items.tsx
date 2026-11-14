@@ -1,7 +1,8 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
 
-export type NavCounts = { reviewDue: number; lessonCode: string | null };
+/** `locks`: nav item id -> short label for a tool that has not opened yet (journey v2), e.g. "LOCKED" or "2 MORE SESSIONS". */
+export type NavCounts = { reviewDue: number; lessonCode: string | null; locks?: Partial<Record<"journal" | "review" | "trial", string>> };
 export type NavItem = { id: string; label: string; href: string; d: string; match: (p: string) => boolean };
 export type NavGroup = { id: "today" | "path" | "review" | "me"; label: string; /** Short name on the compact bottom nav. */ short: string; d: string; href: string; /** Highlights for every page that belongs to the group (a lesson highlights Path). */ match: (p: string) => boolean; items: NavItem[] };
 
@@ -20,8 +21,8 @@ const ICON = {
  * groups with headings; the compact bottom nav shows one tab per group (Me opens a sheet).
  */
 export const NAV_GROUPS: NavGroup[] = [
-  { id: "today", label: "Today", short: "Today", d: ICON.dashboard, href: "/learn", match: (p) => p === "/learn" || eq("/learn/welcome", "/learn/start", "/learn/study", "/learn/plan", "/learn/session")(p), items: [
-    { id: "dashboard", label: "Dashboard", href: "/learn", d: ICON.dashboard, match: (p) => p === "/learn" || p === "/learn/welcome" || p === "/learn/start" },
+  { id: "today", label: "Today", short: "Today", d: ICON.dashboard, href: "/learn", match: (p) => p === "/learn" || eq("/learn/welcome", "/learn/start", "/learn/study", "/learn/plan", "/learn/session", "/learn/progress")(p), items: [
+    { id: "dashboard", label: "Dashboard", href: "/learn", d: ICON.dashboard, match: (p) => p === "/learn" || p === "/learn/welcome" || p === "/learn/start" || p === "/learn/progress" },
     { id: "session", label: "Today’s session", href: "/learn/study", d: ICON.session, match: eq("/learn/study", "/learn/plan") },
     { id: "own", label: "Start my own session", href: "/learn/session/new", d: ICON.own, match: eq("/learn/session") },
   ] },
@@ -73,7 +74,8 @@ export function NavList({ path, counts, onNavigate }: { path: string; counts: Na
           <ul className="flex flex-col gap-0.5">
             {g.items.map((it) => {
               const on = it.match(path);
-              const badge = it.id === "session" ? counts.lessonCode ?? "" : it.id === "review" && counts.reviewDue > 0 ? `${counts.reviewDue} due` : "";
+              const lock = counts.locks?.[it.id as "journal" | "review" | "trial"];
+              const badge = lock ? "" : it.id === "session" ? counts.lessonCode ?? "" : it.id === "review" && counts.reviewDue > 0 ? `${counts.reviewDue} due` : "";
               const dot = it.id === "review" ? counts.reviewDue > 0 : it.id === "session" ? !!counts.lessonCode : false;
               return (
                 <li key={it.id}>
@@ -82,6 +84,8 @@ export function NavList({ path, counts, onNavigate }: { path: string; counts: Na
                     <Icon d={it.d} />
                     <span className="fx-label flex-1">{it.label}</span>
                     {badge && <span className="fx-full font-mono text-[0.6875rem] text-accent">{badge}</span>}
+                    {lock && <span className="fx-full font-mono text-[0.625rem] tracking-[0.06em] text-fx-subtle">{lock}</span>}
+                    {lock && <span className="sr-only">, opens later: {lock.toLowerCase()}</span>}
                     {badge && dot && (
                       <span className="fx-railonly">
                         <span aria-hidden="true" className="absolute right-2 top-2 size-2 rounded-full bg-accent" />
