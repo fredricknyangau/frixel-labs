@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { appAlert, signInAsNewAdmin, signInAsNewStaff } from "./support/session";
 import { createAccount, createLearnerWithCommunityData, submitAccessRequest } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
-import { totp } from "./support/totp";
+import { freshCode } from "./support/totp";
 import { fillCode } from "./support/fill";
 
 /** Academy management, slice D: People, data export, erasure and the access-request CSV. */
@@ -67,7 +67,7 @@ test.describe("Academy slice D", () => {
     await fillCode(dialog.getByLabel("Type the person's email address to confirm"), email);
     await expect(confirm).toBeDisabled(); // still needs the authenticator code
     await expectNoAxeViolations(page);
-    await fillCode(dialog.getByLabel(/authenticator code/i), totp(secret, 1));
+    await fillCode(dialog.getByLabel(/authenticator code/i), await freshCode(secret, 1));
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
@@ -89,7 +89,7 @@ test.describe("Academy slice D", () => {
     const dialog = page.getByRole("dialog");
     await fillCode(dialog.getByLabel(/Reason/), "Testing a wrong address");
     await fillCode(dialog.getByLabel("Type the person's email address to confirm"), "someone-else@example.com");
-    await fillCode(dialog.getByLabel(/authenticator code/i), totp(secret, 1));
+    await fillCode(dialog.getByLabel(/authenticator code/i), await freshCode(secret, 1));
     await dialog.getByRole("button", { name: "Erase personal data" }).click();
     await expect(dialog).toContainText("That is not this person's email address.");
     await page.keyboard.press("Escape");

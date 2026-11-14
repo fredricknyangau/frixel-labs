@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, issueEnrolmentCode, PASSWORD } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
-import { totp } from "./support/totp";
+import { freshCode } from "./support/totp";
 import { fillCode } from "./support/fill";
 
 /** Any CSP violation or console error on a page is a failure: the nonce-based policy must not break the UI. */
@@ -95,7 +95,7 @@ test.describe("admin shell", () => {
     expect(box.width).toBeGreaterThanOrEqual(200);
     expect(box.height).toBeGreaterThanOrEqual(200);
     await expectNoAxeViolations(page);
-    await fillCode(page.getByLabel("6-digit code"), totp(secret, -1));
+    await fillCode(page.getByLabel("6-digit code"), await freshCode(secret, -1));
     await page.getByRole("button", { name: "Verify and turn on" }).click();
 
     // 3. Recovery codes shown once; cannot continue until acknowledged.
@@ -130,7 +130,7 @@ test.describe("admin shell", () => {
     await fillCode(page.getByLabel("6-digit code"), "000000");
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(appAlert(page)).toContainText(/not valid/i);
-    await fillCode(page.getByLabel("6-digit code"), totp(secret, 0));
+    await fillCode(page.getByLabel("6-digit code"), await freshCode(secret, 0));
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
 

@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { createAccount, issueEnrolmentCode, PASSWORD } from "./accounts";
-import { totp } from "./totp";
+import { freshCode } from "./totp";
 import { fillCode } from "./fill";
 
 /** Creates an admin, signs in through the real UI and enrols an authenticator. Returns the credentials. */
@@ -21,9 +21,14 @@ export async function signInAsNewStaff(page: Page, role: "admin" | "instructor")
   await fillCode(page.getByLabel("Enrolment code"), enrolmentCode);
   await page.getByRole("button", { name: "Continue" }).click();
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-  await fillCode(page.getByLabel("6-digit code"), totp(secret, -1));
+  await fillCode(page.getByLabel("6-digit code"), await freshCode(secret, -1));
   await page.getByRole("button", { name: "Verify and turn on" }).click();
-  await page.getByLabel("I have stored these codes somewhere safe").check();
+  // Either the recovery codes appear or the app says the code was wrong. Fail fast and say which, instead of waiting 60 s for a screen that never comes.
+  const stored = page.getByLabel("I have stored these codes somewhere safe");
+  const rejected = appAlert(page).filter({ hasText: /\S/ }); // the app always renders an empty alert paragraph; only a non-empty one is an error
+  await expect(stored.or(rejected)).toBeVisible({ timeout: 10_000 });
+  if (await rejected.isVisible()) throw new Error(`Authenticator code rejected during enrolment: ${(await rejected.textContent())?.trim()}`);
+  await stored.check();
   await page.getByRole("button", { name: "Continue to the console" }).click();
   await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
   return { email, secret };

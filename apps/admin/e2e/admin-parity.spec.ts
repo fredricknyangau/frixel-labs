@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createAccount, PASSWORD } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { signInAsNewAdmin } from "./support/session";
-import { totp } from "./support/totp";
+import { freshCode } from "./support/totp";
 import { fillCode } from "./support/fill";
 
 /** Admin parity: issuing a staff enrolment code from the Team page (replaces the CLI's issue-staff-enrolment). */
@@ -19,7 +19,7 @@ async function issueFor(page: Page, secret: string, name: string, reason: string
   await expect(confirm).toBeDisabled(); // needs a reason and a fresh authenticator code
   await dialog.getByLabel(/Reason/).fill(reason);
   await expect(confirm).toBeDisabled();
-  return { dialog, confirm, fill: () => fillCode(dialog.getByLabel(/authenticator code/i), totp(secret, 1)) };
+  return { dialog, confirm, fill: async () => fillCode(dialog.getByLabel(/authenticator code/i), await freshCode(secret, 1)) };
 }
 
 test.describe("Admin parity: enrolment code", () => {
