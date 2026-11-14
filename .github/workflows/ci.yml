@@ -219,6 +219,8 @@ jobs:
       ALLOWED_ORIGINS: http://academy.localhost:3000
       AUTH_THROTTLE_LIMIT: 1000
       LOG_LEVEL: error
+      # The job's own throwaway Postgres service: lets specs age a focus block or put rows in staff-only states (local/CI only).
+      E2E_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -236,13 +238,44 @@ jobs:
           nohup npm -w web run start > "$RUNNER_TEMP/web.log" 2>&1 &
           curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:4000/api/v1/health
           curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000/login -H 'Host: academy.localhost:3000'
-      - run: npx playwright install --with-deps chromium
+      - name: Read the installed Playwright version (the browser cache key)
+        id: pw-version
         working-directory: apps/web
-      - name: Session-switching and slice E e2e (seed their own learners and content through the operator CLI)
-        env:
-          # The throwaway in-job database: lets the slice E spec put rows in states only staff tools reach (hidden portfolio, triaged note).
-          E2E_DATABASE_URL: postgresql://frixel:ci_throwaway_only@127.0.0.1:5432/frixel_web_e2e
-        run: npm -w web run e2e -- e2e/session-switching.spec.ts e2e/learner-e.spec.ts e2e/learner-journey.spec.ts
+        run: echo "version=$(npx --no-install playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - name: Install Chromium and its system libraries
+        working-directory: apps/web
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
+      - name: Seed a test learner for specs that sign in through E2E_EMAIL (throwaway database, local API only)
+        working-directory: apps/api
+        run: |
+          set -euo pipefail
+          node dist/cli/index.js publish-content --dir ../../content/academy
+          email="ci-learner-$(date +%s)@example.com"
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$password"
+          token=$(node dist/cli/index.js create-invite --email "$email" --role learner | grep -oE '/invite/[A-Za-z0-9_-]{43}' | cut -d/ -f3)
+          test -n "$token"
+          curl --silent --show-error --fail --request POST "http://127.0.0.1:4000/api/v1/auth/invites/$token/accept" \
+            -H 'Origin: http://academy.localhost:3000' -H 'X-Frixel-Request: 1' -H 'Content-Type: application/json' \
+            -d "{\"displayName\":\"CI Learner\",\"password\":\"$password\"}" --output /dev/null
+          node dist/cli/index.js grant-access --email "$email" --course build-with-ai-ship-it-properly
+          { echo "E2E_EMAIL=$email"; echo "E2E_PASSWORD=$password"; } >> "$GITHUB_ENV"
+      - name: Learner e2e (every spec except the evidence-only ones; a new spec runs by default; traces are kept on failure)
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          # Evidence, not gates: screenshots and the UI audit have their own artifact jobs (web-audit, web-nav-timing).
+          EXCLUDE='^e2e/(screenshots|ui-audit|nav-timing)\.spec\.ts$'
+          specs=$(ls e2e/*.spec.ts | grep -vE "$EXCLUDE")
+          echo "Running:"; echo "$specs"
+          npm run e2e -- $specs
       - name: Service logs (on failure)
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log" || true
