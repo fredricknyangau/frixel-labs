@@ -102,7 +102,7 @@ export default async function AcademyPage() {
             <p className={`${mono} text-[#8A8A8A]`}>02 · PILOT PATH</p>
             <h2 className="text-4xl font-semibold tracking-tight">Build with AI, <span className="font-serif font-normal italic">ship it properly.</span></h2>
             <p className="leading-relaxed text-[#A3A3A3]">Vibe coding that survives production. You use an AI assistant throughout, and you learn to predict and explain its code, write the tests first, catch what it gets wrong, and defend what you ship.</p>
-            <p className="text-sm leading-relaxed text-[#8A8A8A]">Starts with a page of your own on the web in your first session, with no payment card. Modules 00 and 01 are written; the rest of the path is a labelled outline.</p>
+            <p className="text-sm leading-relaxed text-[#8A8A8A]">Starts with a page of your own on the web in your first session, with no payment card. Modules 00 to 02 are written; the rest of the path is a labelled outline.</p>
             <Link href={academyHref("/paths/build-with-ai")} className="inline-flex min-h-11 items-center text-sm font-medium">See the full path →</Link>
           </div>
           <ol className="min-w-0 flex-[2_1_560px] border-t border-[#1F1F1F]">

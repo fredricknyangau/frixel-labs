@@ -5,8 +5,8 @@ summary: >-
   an AI coding assistant throughout, and you learn to direct it, read and check
   what it writes, test it, secure it and deploy it. Reference stack: TypeScript,
   Node.js and PostgreSQL. Vendor-neutral: lessons name tool categories, not
-  products. Modules 00 and 01 are written as draft lessons; the reused lessons
-  in 02 and 03 are written; every other lesson is a labelled draft outline.
+  products. Modules 00 to 02 are written as draft lessons, and so are the reused
+  lessons in 03; every other lesson is a labelled draft outline.
 outcomes:
   - Deploy a page from a Git repository and explain how it reached the web
   - Predict and explain AI-written code before you run or accept it
