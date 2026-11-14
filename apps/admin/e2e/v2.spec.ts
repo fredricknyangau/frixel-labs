@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createAccount, submitAccessRequest } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { signInAsNewAdmin, signInAsNewStaff } from "./support/session";
+import { fillCode } from "./support/fill";
 
 const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const SIZES = [
@@ -73,7 +74,7 @@ test.describe("v2 console", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel(/Reason/).fill("Testing the ladder");
     await expect(dialog.getByRole("button", { name: "Suspend learner" })).toBeDisabled();
-    await dialog.getByLabel(/authenticator code/i).fill("123456");
+    await fillCode(dialog.getByLabel(/authenticator code/i), "123456");
     await expect(dialog.getByRole("button", { name: "Suspend learner" })).toBeEnabled();
   });
 

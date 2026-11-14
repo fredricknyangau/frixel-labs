@@ -4,6 +4,7 @@ import { appAlert, signInAsNewAdmin, signInAsNewStaff } from "./support/session"
 import { createAccount, createLearnerWithCommunityData, submitAccessRequest } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { totp } from "./support/totp";
+import { fillCode } from "./support/fill";
 
 /** Academy management, slice D: People, data export, erasure and the access-request CSV. */
 const SHOTS = "e2e-screenshots";
@@ -62,11 +63,11 @@ test.describe("Academy slice D", () => {
     const dialog = page.getByRole("dialog");
     const confirm = dialog.getByRole("button", { name: "Erase personal data" });
     await expect(confirm).toBeDisabled();
-    await dialog.getByLabel(/Reason/).fill("Data deletion request received by email");
-    await dialog.getByLabel("Type the person's email address to confirm").fill(email);
+    await fillCode(dialog.getByLabel(/Reason/), "Data deletion request received by email"); // verified: a fill before hydration is swallowed
+    await fillCode(dialog.getByLabel("Type the person's email address to confirm"), email);
     await expect(confirm).toBeDisabled(); // still needs the authenticator code
     await expectNoAxeViolations(page);
-    await dialog.getByLabel(/authenticator code/i).fill(totp(secret, 1));
+    await fillCode(dialog.getByLabel(/authenticator code/i), totp(secret, 1));
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
@@ -86,9 +87,9 @@ test.describe("Academy slice D", () => {
     await openPerson(page, email);
     await page.getByRole("button", { name: "Erase personal data…" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel(/Reason/).fill("Testing a wrong address");
-    await dialog.getByLabel("Type the person's email address to confirm").fill("someone-else@example.com");
-    await dialog.getByLabel(/authenticator code/i).fill(totp(secret, 1));
+    await fillCode(dialog.getByLabel(/Reason/), "Testing a wrong address");
+    await fillCode(dialog.getByLabel("Type the person's email address to confirm"), "someone-else@example.com");
+    await fillCode(dialog.getByLabel(/authenticator code/i), totp(secret, 1));
     await dialog.getByRole("button", { name: "Erase personal data" }).click();
     await expect(dialog).toContainText("That is not this person's email address.");
     await page.keyboard.press("Escape");

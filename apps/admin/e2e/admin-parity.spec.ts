@@ -3,6 +3,7 @@ import { createAccount, PASSWORD } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { signInAsNewAdmin } from "./support/session";
 import { totp } from "./support/totp";
+import { fillCode } from "./support/fill";
 
 /** Admin parity: issuing a staff enrolment code from the Team page (replaces the CLI's issue-staff-enrolment). */
 const SIZES = [
@@ -18,7 +19,7 @@ async function issueFor(page: Page, secret: string, name: string, reason: string
   await expect(confirm).toBeDisabled(); // needs a reason and a fresh authenticator code
   await dialog.getByLabel(/Reason/).fill(reason);
   await expect(confirm).toBeDisabled();
-  return { dialog, confirm, fill: () => dialog.getByLabel(/authenticator code/i).fill(totp(secret, 1)) };
+  return { dialog, confirm, fill: () => fillCode(dialog.getByLabel(/authenticator code/i), totp(secret, 1)) };
 }
 
 test.describe("Admin parity: enrolment code", () => {
@@ -59,7 +60,7 @@ test.describe("Admin parity: enrolment code", () => {
     await hire.getByRole("button", { name: "Continue" }).click();
     await expect(hire).toHaveURL(/\/mfa$/);
     await hire.getByLabel("Password").fill(PASSWORD);
-    await hire.getByLabel("Enrolment code").fill(code);
+    await fillCode(hire.getByLabel("Enrolment code"), code);
     await hire.getByRole("button", { name: "Continue" }).click();
     await expect(hire.getByTestId("totp-secret")).toBeVisible();
     await hire.context().close();
@@ -78,7 +79,7 @@ test.describe("Admin parity: enrolment code", () => {
     const name = `E2E Wrongcode ${Date.now()}`;
     await createAccount("instructor", name);
     const { dialog, confirm } = await issueFor(page, secret, name, "Testing a wrong code");
-    await dialog.getByLabel(/authenticator code/i).fill("000000");
+    await fillCode(dialog.getByLabel(/authenticator code/i), "000000");
     await confirm.click();
     await expect(dialog.getByRole("alert")).toBeVisible();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
