@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import qrcode from "qrcode-generator";
 import { Alert, Button, Card, Field } from "@/components/ui";
 import { apiSend } from "@/lib/client-api";
 
@@ -19,6 +20,15 @@ export function MfaFlow({ enrolled }: { enrolled: boolean }) {
   const [saved, setSaved] = useState(false);
   // The operator-issued code authorises the first enrolment; kept in memory only, for the confirm step.
   const [enrolmentToken, setEnrolmentToken] = useState("");
+
+  // Drawn in the browser from the otpauth URI: the secret never leaves this page (no QR service, no remote image).
+  const qrDataUrl = useMemo(() => {
+    if (!setup) return null;
+    const qr = qrcode(0, "M");
+    qr.addData(setup.otpauthUri);
+    qr.make();
+    return qr.createDataURL(8, 32); // 8 px per module, 4-module (32 px) quiet zone
+  }, [setup]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -87,7 +97,13 @@ export function MfaFlow({ enrolled }: { enrolled: boolean }) {
       <>
         <h1 className="text-2xl font-semibold tracking-tight">Add Frixel Admin to your authenticator</h1>
         <Card className="space-y-3">
-          <p className="text-sm text-text-secondary">In your authenticator app choose &ldquo;enter a setup key&rdquo;, then paste this key (time-based, 6 digits).</p>
+          <p className="text-sm text-text-secondary">Scan this code with your authenticator app, or enter the setup key below.</p>
+          {qrDataUrl ? (
+            // A data: URL generated above; next/image adds nothing for it.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qrDataUrl} alt="QR code for adding Frixel Admin to your authenticator app" width={240} height={240} className="mx-auto size-60 rounded bg-white [image-rendering:pixelated]" />
+          ) : null}
+          <p className="text-sm text-text-secondary">Can&rsquo;t scan? In your authenticator app choose &ldquo;enter a setup key&rdquo;, then paste this key (time-based, 6 digits).</p>
           <p className="break-all rounded border border-border bg-surface-2 p-3 font-mono text-base tracking-wider" data-testid="totp-secret">{setup.secret}</p>
           <p className="text-sm"><a className="text-info underline" href={setup.otpauthUri}>Open in an authenticator on this device</a></p>
         </Card>

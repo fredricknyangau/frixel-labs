@@ -153,7 +153,7 @@ export const academy = {
       state: "Pilot (draft)",
     },
   ],
-  note: "Modules 00 and 01 are written as draft lessons; the rest of the path is a labelled outline. The path ends in a capstone you ship for a real user and defend live.",
+  note: "Modules 00 to 02 are written as draft lessons; the rest of the path is a labelled outline. The path ends in a capstone you ship for a real user and defend live.",
   // docs/04-product/academy/01-curriculum-and-roadmaps.md ("proposed pilot… Validate demand,
   // learner prerequisites, and authoring capacity before publishing it").
   interest: {

@@ -7,9 +7,9 @@ summary: >-
 outcome: >-
   Ship an application for a real user, built with AI assistance, and defend it
   live: explain its code and data model, show its tests and security checks,
-  say what the AI got wrong, and make a small change on request. (Modules 00
-  and 01 are written as draft lessons, along with the reused lessons in 02 and
-  03. Everything else is a labelled draft outline.)
+  say what the AI got wrong, and make a small change on request. (Modules 00 to 02
+  are written as draft lessons, along with the reused lessons in 03.
+  Everything else is a labelled draft outline.)
 status: published
 status_label: Flagship pilot (draft, under review)
 owner: Fred

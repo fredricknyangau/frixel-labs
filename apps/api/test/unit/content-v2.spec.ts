@@ -83,8 +83,8 @@ describe('real pilot content (content/academy)', () => {
     expect(all).not.toMatch(/\b(price|pricing|paywall|premium|subscription|KES|USD)\b/i);
   });
 
-  // Flagship (docs/04-product/academy/12, 2026-11-14): one path, one course with modules 00-06. Modules 00 and 01 are
-  // written; the reused lessons in 02 and 03 are written; everything else is a "Draft stub".
+  // Flagship (docs/04-product/academy/12, 2026-11-14): one path, one course with modules 00-06. Modules 00 to 02 are
+  // written; the reused lessons in 03 are written; everything else is a "Draft stub".
   it('keeps the flagship map complete: one path, modules 00-06, the written lessons exactly, stubs say so', async () => {
     const content = await publisher.validate(REAL);
     expect(content.paths.map((p) => p.slug)).toEqual(['build-with-ai']);
@@ -102,12 +102,14 @@ describe('real pilot content (content/academy)', () => {
       // module 01 (4 reused + 4 new)
       'break-the-debugging-spiral', 'explain-it-in-plain-english', 'how-you-use-ai-changes-what-you-learn', 'predict-then-run',
       'verify-before-you-trust', 'what-a-model-reads-and-writes', 'why-models-invent-facts', 'why-outputs-vary',
-      // modules 02 and 03 (reused)
-      'constraints-as-enforced-rules', 'examples-and-delimiters', 'instructions-a-model-cant-misread', 'iterating-with-before-and-after',
-      'relationships-and-foreign-keys', 'tables-rows-and-keys', 'the-parts-of-a-specification',
+      // module 02 (4 reused + 3 new)
+      'a-test-set-for-your-prompt', 'acceptance-criteria-before-code', 'examples-and-delimiters', 'instructions-a-model-cant-misread',
+      'iterating-with-before-and-after', 'json-your-code-validates', 'the-parts-of-a-specification',
+      // module 03 (reused)
+      'constraints-as-enforced-rules', 'relationships-and-foreign-keys', 'tables-rows-and-keys',
     ].sort());
-    // every module 00 and 01 lesson is written
-    for (const m of course.definition.modules.slice(0, 2)) for (const slug of m.lessons) expect(isStub(course.lessons.get(slug)!.body), slug).toBe(false);
+    // every module 00, 01 and 02 lesson is written
+    for (const m of course.definition.modules.slice(0, 3)) for (const slug of m.lessons) expect(isStub(course.lessons.get(slug)!.body), slug).toBe(false);
   });
 });
 
