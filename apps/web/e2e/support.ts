@@ -65,6 +65,22 @@ export function makeReviewDue(): boolean {
   } catch { return false; }
 }
 
+/**
+ * Give a learner `n` completed study sessions, the evidence that opens journey tools (journal at 1, method trial at 3).
+ * Needs E2E_DATABASE_URL (a LOCAL or CI database) and psql; returns false when unavailable. SQL goes through stdin so psql
+ * interpolates the quoted :'email' variable.
+ */
+export function completeSessionsFor(email: string, n = 1): boolean {
+  const url = process.env.E2E_DATABASE_URL; if (!url) return false;
+  try {
+    execFileSync("psql", [url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-v", `email=${email}`, "-v", `n=${Math.max(1, Math.floor(n))}`], {
+      input: "INSERT INTO academy.study_sessions (id, user_id, status, started_at, ended_at, plan_done_at, focus_done_at, check_done_at, reflect_done_at) SELECT gen_random_uuid(), u.id, 'completed', now(), now(), now(), now(), now(), now() FROM identity.users u, generate_series(1, :n) WHERE u.email = :'email';\n",
+      stdio: ["pipe", "ignore", "pipe"],
+    });
+    return true;
+  } catch { return false; }
+}
+
 /** Stop any focus block left running by an earlier run, so a test starts from the plan step. */
 export async function cancelOpenBlock(page: Page) {
   const cur = await (await page.request.get("/api/v1/academy/me/blocks/current")).json() as { block: { id: string } | null };
