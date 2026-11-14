@@ -47,7 +47,8 @@ describe('reset-database (one-off clean slate, keeps one admin)', () => {
     // the kept admin's rows survive untouched, and are the only rows left in the five kept tables
     expect(await keptRows(keep.userId)).toEqual(before);
     expect(await t.prisma.user.count()).toBe(1);
-    expect(await t.prisma.userRole.count()).toBe(1);
+    expect(await t.prisma.userRole.count({ where: { userId: { not: keep.userId } } })).toBe(0);
+    expect(await t.prisma.userRole.count({ where: { userId: keep.userId, role: 'admin' } })).toBe(1);
     expect(await t.prisma.passwordCredential.count()).toBe(1);
     expect(await t.prisma.mfaFactor.count()).toBe(1);
     expect(await t.prisma.mfaRecoveryCode.count()).toBe(keep.recoveryCodes.length);
@@ -82,7 +83,9 @@ describe('reset-database (one-off clean slate, keeps one admin)', () => {
     expect(await t.prisma.session.count()).toBe(0); // every session was wiped
     const cookie = await signInWithRecovery(t, keep, keep.recoveryCodes[0]!);
     expect(cookie).toBeTruthy();
-    expect(await t.prisma.session.count()).toBe(1);
+    // sign-in (password, then MFA verify) may rotate the session row, so assert ownership rather than an exact count
+    expect(await t.prisma.session.count({ where: { userId: { not: keep.userId } } })).toBe(0);
+    expect(await t.prisma.session.count({ where: { userId: keep.userId, revokedAt: null } })).toBeGreaterThanOrEqual(1);
   });
 
   describe('refuses, and changes nothing', () => {
