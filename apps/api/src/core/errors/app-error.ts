@@ -21,6 +21,7 @@ export type ErrorCode =
   | 'prerequisite_not_met'
   | 'mfa_account'
   | 'lesson_locked'
+  | 'tool_locked'
   | 'internal_error'
   | 'service_unavailable'
   | 'payload_too_large'
@@ -73,6 +74,10 @@ export class AppError extends Error {
   /** A lesson in a learning path is not open until the one before it is complete (ADR-0024 amendment, slice E7). */
   static lessonLocked(details: unknown) {
     return new AppError(HttpStatus.FORBIDDEN, 'lesson_locked', 'Finish the previous lesson first', details);
+  }
+  /** A learner tool (journal, review, method trial) opens on evidence, one step at a time (journey v2). */
+  static toolLocked(details: unknown) {
+    return new AppError(HttpStatus.FORBIDDEN, 'tool_locked', 'This opens later in your journey', details);
   }
   static prerequisiteNotMet(details: unknown) {
     return new AppError(

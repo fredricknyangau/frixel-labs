@@ -324,6 +324,12 @@ Before fixing anything, screenshot every learner page signed in with a seeded le
 - Within a path, lesson n+1 is locked until lesson n is complete (and its quiz passed, if it has one). Locked lessons show in the roadmap and course pages with a lock, "Complete <previous lesson> first", and a link to it.
 - Enforced by the API: opening a locked lesson's content returns 403 `lesson_locked` with the lesson to finish first, and progress events for a locked lesson are refused. Staff views are unaffected.
 - Courses outside a path keep today's free order.
+
+**Learner tools open one step at a time (journey v2)**
+- `GET /api/v1/academy/me/unlocks` returns `{ journal, review, method }`, each `{ open, opensWhen, have, need }`, computed on every call from the learner's own rows (nothing stored).
+- Journal opens after the first completed study session; review after the first quiz attempt; the method trial after three completed sessions. Once open, a tool stays open (the evidence is never deleted by the learner).
+- Enforced by the API: reading the journal (`GET`, `PUT`, `DELETE /me/journal...`), the review queue and answers, and the method trial endpoints return 403 `tool_locked` with `{ tool, opensWhen, have, need }`. `POST /me/journal` stays open because the session's Reflect step writes the first entry before the first session completes. `GET /methods` stays open (the Plan step lists methods).
+- Capstone and portfolio are not locked: lessons from module 00 link optional capstone milestones, so a lock would contradict the course content.
 - A learner who already has progress past a lock keeps access to what they reached (no learner loses work).
 
 ### E8: the learner journey, regrouped, and fast on phones

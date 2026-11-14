@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestApp, resetDatabase, type TestApp } from '../support/app.js';
 import { createLearner, get, loginCookie, post } from '../support/http.js';
-import { answersFor, attemptBody, BASE, currentVersionId, getAs, learnerWithAccess, markStepsDone, postAs, publishFixture } from '../support/learn.js';
+import { answersFor, attemptBody, BASE, completeSessions, currentVersionId, getAs, learnerWithAccess, markStepsDone, postAs, publishFixture } from '../support/learn.js';
 import request from 'supertest';
 
 const A = '/api/v1/academy';
@@ -130,6 +130,12 @@ describe('academy v2 study API', () => {
     const methods = (await getAs(t, a.cookie, `${A}/methods`).expect(200)).body.items;
     expect(methods).toHaveLength(9);
     const retrieval = methods.find((m: { slug: string }) => m.slug === 'retrieval');
+    // the trial opens after three completed sessions (journey v2); the method list itself is always readable
+    await completeSessions(t, a.userId, 2);
+    expect((await getAs(t, a.cookie, `${A}/me/method-trials`).expect(403)).body.error).toMatchObject({ code: 'tool_locked', details: { tool: 'method', have: 2, need: 3 } });
+    await postAs(t, a.cookie, `${A}/me/method-trials`).send({ methodId: retrieval.id }).expect(403);
+    await completeSessions(t, a.userId, 1);
+    await completeSessions(t, b.userId, 3);
     const trial = (await postAs(t, a.cookie, `${A}/me/method-trials`).send({ methodId: retrieval.id }).expect(201)).body;
     expect(trial).toMatchObject({ status: 'trying', sessionsTarget: 3, sessionsRated: 0 });
     await postAs(t, a.cookie, `${A}/me/method-trials`).send({ methodId: retrieval.id }).expect(409);
@@ -157,6 +163,27 @@ describe('academy v2 study API', () => {
     await postAs(t, a.cookie, `${A}/me/method-trials`).send({ methodId: retrieval.id }).expect(201);
   });
 
+  it('unlocks: each tool opens on the learner\'s own evidence, never another learner\'s', async () => {
+    const a = await learnerWithAccess(t, 'a@example.com');
+    const b = await learnerWithAccess(t, 'b@example.com');
+    const fresh = (await getAs(t, a.cookie, `${A}/me/unlocks`).expect(200)).body;
+    expect(fresh).toEqual({
+      journal: { open: false, opensWhen: 'Opens after your first study session', have: 0, need: 1 },
+      review: { open: false, opensWhen: 'Opens after your first quiz', have: 0, need: 1 },
+      method: { open: false, opensWhen: 'Opens after three study sessions', have: 0, need: 3 },
+    });
+    await completeSessions(t, b.userId, 3); // someone else's sessions open nothing for a
+    expect((await getAs(t, a.cookie, `${A}/me/unlocks`).expect(200)).body.journal.open).toBe(false);
+    const planned = await t.prisma.studySession.create({ data: { userId: a.userId, status: 'abandoned' } }); // only completed sessions count
+    expect(planned.id).toBeTruthy();
+    expect((await getAs(t, a.cookie, `${A}/me/unlocks`).expect(200)).body.journal.open).toBe(false);
+    await completeSessions(t, a.userId, 1);
+    const after = (await getAs(t, a.cookie, `${A}/me/unlocks`).expect(200)).body;
+    expect(after.journal.open).toBe(true);
+    expect(after.method).toMatchObject({ open: false, have: 1 });
+    await get(t.app, `${A}/me/unlocks`).expect(401);
+  });
+
   it('journal: owner CRUD, soft and permanent delete, and nobody else (staff included) can read it', async () => {
     const a = await learnerWithAccess(t, 'a@example.com');
     const b = await learnerWithAccess(t, 'b@example.com');
@@ -166,6 +193,12 @@ describe('academy v2 study API', () => {
     const instCookie = await loginCookie(t, 'inst@example.com');
     expect(staff.userId && inst.userId).toBeTruthy();
     await postAs(t, a.cookie, `${A}/me/journal`).send({}).expect(400);
+    // writing stays open (the session's reflect step writes before the first session completes); reading opens after it
+    const early = (await postAs(t, a.cookie, `${A}/me/journal`).send({ learned: 'first' }).expect(201)).body;
+    expect((await getAs(t, a.cookie, `${A}/me/journal`).expect(403)).body.error).toMatchObject({ code: 'tool_locked', details: { tool: 'journal' } });
+    await getAs(t, a.cookie, `${A}/me/journal/${early.id}`).expect(403);
+    for (const id of [a.userId, b.userId, staff.userId, inst.userId]) await completeSessions(t, id, 1);
+    await delAs(t, a.cookie, `${A}/me/journal/${early.id}?permanent=true`).expect(200);
     await postAs(t, a.cookie, `${A}/me/journal`).send({ learned: 'x'.repeat(2001) }).expect(400);
     const e = (await postAs(t, a.cookie, `${A}/me/journal`).send({ learned: 'UNIQUE allows many NULLs', hard: 'NULL != NULL', next: 'try it' }).expect(201)).body;
     const path = `${A}/me/journal/${e.id}`;
@@ -190,8 +223,11 @@ describe('academy v2 study API', () => {
   it('review: first-attempt misses enter the queue, scoring stays server-side, boxes move 1/3/7/14/30 days', async () => {
     const a = await learnerWithAccess(t, 'a@example.com');
     const b = await learnerWithAccess(t, 'b@example.com');
-    expect((await getAs(t, a.cookie, `${A}/me/review`).expect(200)).body.total).toBe(0);
+    // review opens on the first quiz attempt (journey v2)
+    expect((await getAs(t, a.cookie, `${A}/me/review`).expect(403)).body.error).toMatchObject({ code: 'tool_locked', details: { tool: 'review' } });
     const versionId = await currentVersionId(t, 'lesson-a');
+    await postAs(t, b.cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'viewed' }).expect(200);
+    await postAs(t, b.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(versionId, await answersFor(t, versionId, 'correct'))).expect(201);
     await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/progress`).send({ action: 'viewed' }).expect(200);
     await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(versionId, await answersFor(t, versionId, 'wrong'))).expect(201);
     const missed = await t.prisma.reviewItem.count({ where: { userId: a.userId } });
