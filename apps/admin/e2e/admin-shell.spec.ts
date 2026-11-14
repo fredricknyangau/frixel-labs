@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createAccount, issueEnrolmentCode, PASSWORD } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { totp } from "./support/totp";
+import { fillCode } from "./support/fill";
 
 /** Any CSP violation or console error on a page is a failure: the nonce-based policy must not break the UI. */
 function watchConsole(page: Page) {
@@ -76,17 +77,17 @@ test.describe("admin shell", () => {
     await expectNoAxeViolations(page);
     await page.getByLabel("Password").fill(PASSWORD);
     // A wrong enrolment code is refused: the password alone is not enough.
-    await page.getByLabel("Enrolment code").fill("A".repeat(43));
+    await fillCode(page.getByLabel("Enrolment code"), "A".repeat(43));
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(appAlert(page)).toContainText(/enrolment code is not valid/i);
-    await page.getByLabel("Enrolment code").fill(enrolmentCode);
+    await fillCode(page.getByLabel("Enrolment code"), enrolmentCode);
     await page.getByRole("button", { name: "Continue" }).click();
 
     // 2. Secret shown; prove a code (previous step: the next sign-in will use the current one).
     const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
     expect(secret).toMatch(/^[A-Z2-7]{32}$/);
     await expectNoAxeViolations(page);
-    await page.getByLabel("6-digit code").fill(totp(secret, -1));
+    await fillCode(page.getByLabel("6-digit code"), totp(secret, -1));
     await page.getByRole("button", { name: "Verify and turn on" }).click();
 
     // 3. Recovery codes shown once; cannot continue until acknowledged.
@@ -118,10 +119,10 @@ test.describe("admin shell", () => {
     await signIn(page, email);
     await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
     await expectNoAxeViolations(page);
-    await page.getByLabel("6-digit code").fill("000000");
+    await fillCode(page.getByLabel("6-digit code"), "000000");
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(appAlert(page)).toContainText(/not valid/i);
-    await page.getByLabel("6-digit code").fill(totp(secret, 0));
+    await fillCode(page.getByLabel("6-digit code"), totp(secret, 0));
     await page.getByRole("button", { name: "Verify" }).click();
     await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
 

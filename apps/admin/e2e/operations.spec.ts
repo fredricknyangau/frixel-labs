@@ -3,6 +3,7 @@ import { ageStepUp, createAccount, createLearnerWithSubmission } from "./support
 import { expectNoAxeViolations } from "./support/axe";
 import { appAlert, signInAsNewAdmin } from "./support/session";
 import { totp } from "./support/totp";
+import { fillCode } from "./support/fill";
 
 test.describe("learners, submissions, team and audit", () => {
   test("learners: search, grant and revoke access with a reason; progress visible; accessible", async ({ page }) => {
@@ -64,10 +65,10 @@ test.describe("learners, submissions, team and audit", () => {
     await expect(appAlert(page)).toContainText(/fresh code/i);
     await expect(dialog.getByLabel("Authenticator code")).toBeVisible();
     await expectNoAxeViolations(page);
-    await dialog.getByLabel("Authenticator code").fill("000000");
+    await fillCode(dialog.getByLabel("Authenticator code"), "000000");
     await dialog.getByRole("button", { name: "Grant instructor" }).click();
     await expect(appAlert(page)).toContainText(/not valid/i);
-    await dialog.getByLabel("Authenticator code").fill(totp(secret, 1));
+    await fillCode(dialog.getByLabel("Authenticator code"), totp(secret, 1));
     await dialog.getByRole("button", { name: "Grant instructor" }).click();
     await expect(page.getByRole("button", { name: "Grant staff role…" })).toHaveCount(0); // now staff
 

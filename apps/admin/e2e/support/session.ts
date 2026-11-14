@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { createAccount, issueEnrolmentCode, PASSWORD } from "./accounts";
 import { totp } from "./totp";
+import { fillCode } from "./fill";
 
 /** Creates an admin, signs in through the real UI and enrols an authenticator. Returns the credentials. */
 export async function signInAsNewAdmin(page: Page): Promise<{ email: string; secret: string }> {
@@ -17,10 +18,10 @@ export async function signInAsNewStaff(page: Page, role: "admin" | "instructor")
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/mfa$/);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel("Enrolment code").fill(enrolmentCode);
+  await fillCode(page.getByLabel("Enrolment code"), enrolmentCode);
   await page.getByRole("button", { name: "Continue" }).click();
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-  await page.getByLabel("6-digit code").fill(totp(secret, -1));
+  await fillCode(page.getByLabel("6-digit code"), totp(secret, -1));
   await page.getByRole("button", { name: "Verify and turn on" }).click();
   await page.getByLabel("I have stored these codes somewhere safe").check();
   await page.getByRole("button", { name: "Continue to the console" }).click();
