@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { loadJourney } from "@/features/learn/dashboard/journey";
 import { DashboardTabs } from "@/features/learn/dashboard/tabs";
+import { StateBadge, type Status } from "@/features/learn/state-badge";
 
 export const metadata = { title: "Your progress", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const mono = "font-mono text-[0.6875rem] tracking-[0.08em]";
+const mono = "fx-mono-label";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -34,18 +35,18 @@ export default async function Progress() {
           <ol className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
             {modules.map((m, i) => {
               const now = m.key === current?.key;
-              const tag = m.status === "done" ? "DONE" : now ? "NOW" : i === last && capstone ? "CAPSTONE" : m.status === "locked" ? "LOCKED" : "OPEN";
+              const state: Status = m.status === "done" ? "completed" : now ? "now" : i === last && capstone ? "capstone" : m.status === "locked" ? "locked" : "open";
               return (
                 <li key={m.key} aria-current={now ? "step" : undefined} className={`flex flex-col gap-2 rounded-lg border p-4 ${now ? "border-accent/60 bg-accent/[0.04]" : m.status === "locked" ? "border-dashed border-border" : "border-border"}`}>
-                  <span className={`${mono} ${now ? "text-accent" : "text-fx-subtle"}`}>{m.number ? `${m.number} · ` : ""}{tag}</span>
-                  <span className={`text-[0.9375rem] font-semibold ${m.status === "locked" ? "text-fx-muted" : ""}`}>{m.title}</span>
+                  <span className="flex items-center justify-between gap-2"><span className={`${mono} text-fx-subtle`}>{m.number ? `MODULE ${m.number}` : "MODULE"}</span><StateBadge state={state} /></span>
+                  <span className={`text-[0.9375rem] font-semibold ${m.status === "locked" ? "text-text-secondary" : ""}`}>{m.title}</span>
                   <span className="text-xs text-fx-subtle">{m.status === "locked" ? `${m.total} lesson${m.total === 1 ? "" : "s"}` : `${m.completed} of ${m.total}`}</span>
-                  <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-sm bg-border"><div className={`h-full ${m.status === "done" ? "bg-[#7A9620]" : "bg-accent"}`} style={{ width: `${(m.completed / m.total) * 100}%` }} /></div>
+                  <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-sm bg-border"><div className={`h-full ${m.status === "done" ? "bg-accent-dim" : "bg-accent"}`} style={{ width: `${(m.completed / m.total) * 100}%` }} /></div>
                 </li>
               );
             })}
           </ol>
-          <p className="text-[0.8125rem] text-fx-muted">Each module opens when the lesson before it is complete.</p>
+          <p className="text-[0.8125rem] text-text-secondary">Each module opens when the lesson before it is complete.</p>
           <div className="flex flex-wrap gap-4">
             <Link href="/learn/map" className="inline-flex min-h-11 items-center text-sm text-accent underline-offset-4 hover:underline">Open the full roadmap</Link>
             {d.capstone && <Link href={`/learn/capstone/${d.capstone.slug}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Capstone: {d.capstone.title} ({d.capstone.accepted}/{d.capstone.total})</Link>}
@@ -63,7 +64,7 @@ export default async function Progress() {
               { label: "First-try answers", value: ov.firstTry.total ? `${ov.firstTry.right} of ${ov.firstTry.total}` : "—", sub: ov.firstTry.total ? "all time" : "no quizzes yet" },
               { label: "Lessons done", value: String(ov.lessonsDone), sub: total ? `of ${total} on your path` : "on your path" },
             ].map((s) => (
-              <li key={s.label} className="flex flex-col gap-1.5 bg-black p-5"><span className="text-xs text-fx-muted">{s.label}</span><span className="font-mono text-[1.75rem] tracking-tight">{s.value}</span><span className="text-xs text-fx-subtle">{s.sub}</span></li>
+              <li key={s.label} className="flex flex-col gap-1.5 bg-black p-5"><span className="text-xs text-text-secondary">{s.label}</span><span className="font-mono text-[1.75rem] tracking-tight">{s.value}</span><span className="text-xs text-fx-subtle">{s.sub}</span></li>
             ))}
           </ul>
         </section>
@@ -78,8 +79,8 @@ export default async function Progress() {
                 const future = k > ov.focus.todayIndex;
                 return (
                   <div key={k} className="flex h-full flex-col items-center justify-end gap-1.5">
-                    <span className="font-mono text-[0.6875rem] text-fx-muted">{future ? "—" : m}</span>
-                    <div className={`w-full max-w-9 rounded-t ${future ? "bg-transparent" : m === 0 ? "bg-neutral-4" : k === ov.focus.todayIndex ? "bg-accent" : "bg-[#7A9620]"}`} style={{ height: Math.max(2, Math.round(Math.min(m / 60, 1) * 140)) }} />
+                    <span className="font-mono text-[0.6875rem] text-text-secondary">{future ? "—" : m}</span>
+                    <div className={`w-full max-w-9 rounded-t ${future ? "bg-transparent" : m === 0 ? "bg-neutral-4" : k === ov.focus.todayIndex ? "bg-accent" : "bg-accent-dim"}`} style={{ height: Math.max(2, Math.round(Math.min(m / 60, 1) * 140)) }} />
                   </div>
                 );
               })}
@@ -89,20 +90,20 @@ export default async function Progress() {
         )}
 
         <section aria-labelledby="trial-h" className="fx-card flex min-w-0 flex-[2_1_320px] flex-col gap-4">
-          <div className="flex flex-col gap-1"><h2 id="trial-h" className="text-base font-semibold">Which method works for you?</h2><span className="text-[0.8125rem] text-fx-muted">First-try quiz answers by how you studied. Your data, not a rule.</span></div>
+          <div className="flex flex-col gap-1"><h2 id="trial-h" className="text-base font-semibold">Which method works for you?</h2><span className="text-[0.8125rem] text-text-secondary">First-try quiz answers by how you studied. Your data, not a rule.</span></div>
           {ov && ov.methods.length > 0 ? (
             <>
               <ul className="flex flex-col gap-3.5">
                 {ov.methods.map((m) => (
                   <li key={m.slug} className="flex flex-col gap-1.5">
-                    <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{m.name}</span><span className="font-mono text-xs text-fx-muted">{m.total ? `${m.right}/${m.total}` : "no quiz"} · {m.sessions} {m.sessions === 1 ? "session" : "sessions"}</span></div>
-                    <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-border"><div className="h-full" style={{ width: `${m.total ? Math.round((m.right / m.total) * 100) : 0}%`, background: m.sessions < 2 ? "repeating-linear-gradient(45deg, #C6F115 0, #C6F115 4px, #4A5C12 4px, #4A5C12 8px)" : "#C6F115" }} /></div>
+                    <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{m.name}</span><span className="font-mono text-xs text-text-secondary">{m.total ? `${m.right}/${m.total}` : "no quiz"} · {m.sessions} {m.sessions === 1 ? "session" : "sessions"}</span></div>
+                    <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-border"><div className="h-full" style={{ width: `${m.total ? Math.round((m.right / m.total) * 100) : 0}%`, background: m.sessions < 2 ? "repeating-linear-gradient(45deg, var(--color-accent) 0, var(--color-accent) 4px, var(--color-accent-shade) 4px, var(--color-accent-shade) 8px)" : "var(--color-accent)" }} /></div>
                   </li>
                 ))}
               </ul>
-              {ov.methods.some((m) => m.sessions < 2) && <p className="border-t border-border pt-3.5 text-[0.8125rem] leading-normal text-fx-muted">Too early to call: striped bars have fewer than two sessions. Two sessions per method and it starts to mean something.</p>}
+              {ov.methods.some((m) => m.sessions < 2) && <p className="border-t border-border pt-3.5 text-[0.8125rem] leading-normal text-text-secondary">Too early to call: striped bars have fewer than two sessions. Two sessions per method and it starts to mean something.</p>}
             </>
-          ) : <p className="text-sm text-fx-muted">No method data yet. Pick a method in the plan step of a session; after two sessions each, you can compare them here.</p>}
+          ) : <p className="text-sm text-text-secondary">No method data yet. Pick a method in the plan step of a session; after two sessions each, you can compare them here.</p>}
         </section>
       </div>
 
@@ -119,13 +120,13 @@ export default async function Progress() {
               ].map((t) => (
                 <tr key={t.name} className="border-t border-border">
                   <th scope="row" className="py-3 pr-4 text-left font-semibold">{t.s.open ? <Link href={t.href} className="inline-flex min-h-11 items-center underline underline-offset-4">{t.name}</Link> : t.name}</th>
-                  <td className="py-3 pr-4 text-fx-muted">{t.when}</td>
+                  <td className="py-3 pr-4 text-text-secondary">{t.when}</td>
                   <td className={`py-3 ${t.s.open ? "text-accent" : "text-fx-subtle"}`}>{t.s.open ? "Open" : t.s.need > 1 ? `${t.s.need - t.s.have} more session${t.s.need - t.s.have === 1 ? "" : "s"}` : "Locked"}</td>
                 </tr>
               ))}
               <tr className="border-t border-border">
                 <th scope="row" className="py-3 pr-4 text-left font-semibold">Capstone and portfolio</th>
-                <td className="py-3 pr-4 text-fx-muted">The focus of module 06</td>
+                <td className="py-3 pr-4 text-text-secondary">The focus of module 06</td>
                 <td className="py-3 text-fx-subtle">Milestones in lessons are optional practice</td>
               </tr>
             </tbody>

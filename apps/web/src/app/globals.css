@@ -15,9 +15,22 @@
   --color-warning: #F2B84B;
   --color-danger: #F0554C;
   --color-info: #5B9BF0;
-  /* Learner app text tones (slice E4): the two greys the learner pages hard-coded as #B5B5B5 and #8A8A8A. New tokens, same values; no existing token changed. */
-  --color-fx-muted: #B5B5B5;
+  /* Grey text, two tones, one rule each: `text-secondary` (#A8ADA4, 9.2:1 on #000) is secondary BODY text; `fx-subtle` (#8A8A8A, 6.1:1 on #000,
+     5.3:1 on #141414) is for LABELS and meta text. The old third grey `fx-muted` (#B5B5B5) is folded into text-secondary. */
   --color-fx-subtle: #8A8A8A;
+  /* Learner app surfaces and states. Learner pages use these names, never raw hex (a unit test enforces it). */
+  --color-chrome: #050505;
+  --color-surface-0: #0A0A0A;
+  --color-line-strong: #6B6B6B;
+  --color-text-soft: #D4D4D4;
+  --color-accent-dim: #7A9620;   /* done fills */
+  --color-accent-deep: #5E7418;  /* done borders */
+  --color-accent-shade: #4A5C12; /* stripes in progress bars */
+  --color-accent-edge: #2F3B10;  /* border of an accent-washed card */
+  --color-accent-wash: #0B0E05;  /* background of an accent-washed card */
+  /* Error text: a lighter, hue-preserving tint of --color-danger. 8.8:1 on #000, 7.7:1 on #141414, 7.9:1 on error-wash. */
+  --color-error-text: #F58A7A;
+  --color-error-wash: #1A0F0A;
 
   --font-sans: var(--font-inter), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
@@ -28,7 +41,7 @@
    */
   --font-serif: var(--font-instrument-serif), Georgia, serif;
 
-  --radius-card: 8px;
+  --radius-card: 12px;
   --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
 
   /*
@@ -98,8 +111,13 @@
 .fx-page { margin-inline: auto; display: flex; width: 100%; max-width: 1120px; flex: 1 1 0%; flex-direction: column; padding: 1.5rem 1rem 2.5rem; }
 .fx-page:focus { outline: none; }
 .fx-page-narrow { max-width: 768px; }
+/* Guide pages: the article's headings sit below the 32px page title (the lesson sheet keeps its larger handwritten section titles). */
+.study[data-plain="false"] #guide-article h2 { font-size: 1.75rem; }
+.study[data-plain="false"] #guide-article h3 { font-size: 1.5rem; }
+/* The one mono label: 11px, 0.08em tracking. Colour and case are added where it is used. */
+.fx-mono-label { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.08em; }
 .fx-title { font-size: 2rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.025em; text-wrap: balance; }
-.fx-card { border-radius: 0.75rem; border: 1px solid var(--color-border); padding: 1.25rem; }
+.fx-card { border-radius: var(--radius-card); border: 1px solid var(--color-border); padding: 1.25rem; }
 @media (min-width: 600px) {
   .fx-page { padding: 2rem 1.25rem 4rem; }
   .fx-card { padding: 1.5rem; }
@@ -494,12 +512,6 @@ body {
 .study .note-red { color: var(--note); }
 .study .sticky-note { background: #F7F3A6; color: #23295A; transform: rotate(-1deg); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .study[data-plain="true"] .sticky-note { transform: none; }
-.study .btn-pill { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 999px; padding: 0 1.1rem; font: 600 0.875rem var(--font-inter), sans-serif; border: 1px solid #2A2A2A; background: #141414; color: #F5F5F0; cursor: pointer; }
-.study .btn-pill:hover { border-color: #555; }
-.study .btn-lime { background: #C6F115; color: #0A0A0A; border-color: #C6F115; }
-.study .chip { display: inline-flex; min-height: 44px; align-items: center; border-radius: 999px; padding: 0 1rem; font: 500 0.875rem var(--font-inter), sans-serif; border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink); cursor: pointer; }
-.study .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.study .chip-lime[aria-pressed="true"] { background: #C6F115; color: #0A0A0A; border-color: #C6F115; }
 .study :focus-visible { outline: 2px solid #C6F115; outline-offset: 2px; }
 .study .paper :focus-visible { outline-color: var(--ink); }
 .study textarea.hand-input { width: 100%; resize: none; background: transparent; border: 0; color: var(--ink); line-height: 32px; padding: 0; }

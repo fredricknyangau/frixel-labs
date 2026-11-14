@@ -7,6 +7,7 @@ import { TargetControl } from "@/features/study/target-control";
 import type { Method, Prefs } from "@/features/study/types";
 import { fieldErrors, type FieldErrors } from "@/lib/field-errors";
 import { Field, input, primaryBtn, secondaryBtn, SaveStatus } from "./ui";
+import { Chip } from "@/features/study/chip";
 
 const zones = (): string[] => { try { return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf("timeZone"); } catch { return ["Africa/Nairobi", "UTC"]; } };
 const browserZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ""; } };
@@ -58,11 +59,11 @@ export function PreferencesForm({ prefs, methods, timeZone }: { prefs: Prefs; me
       </Field>
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-sm font-medium">Reading</legend>
-        <label className={chk}><input type="checkbox" className="size-5 accent-[#C6F115]" checked={plain} onChange={(e) => setPlain(e.target.checked)} />Plain reading (standard font, no paper texture)</label>
-        <label className={chk}><input type="checkbox" className="size-5 accent-[#C6F115]" checked={aloud} onChange={(e) => setAloud(e.target.checked)} />Read code blocks aloud too</label>
+        <label className={chk}><input type="checkbox" className="size-5 accent-accent" checked={plain} onChange={(e) => setPlain(e.target.checked)} />Plain reading (standard font, no paper texture)</label>
+        <label className={chk}><input type="checkbox" className="size-5 accent-accent" checked={aloud} onChange={(e) => setAloud(e.target.checked)} />Read code blocks aloud too</label>
         <div role="group" aria-label="Paper theme" className="mt-1 flex flex-wrap gap-2">
           {(["cream", "graph"] as const).map((t) => (
-            <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)} className={`min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${theme === t ? "border-accent bg-accent text-canvas" : "border-neutral-4"}`}>{t === "cream" ? "Cream paper" : "Graph paper"}</button>
+            <Chip key={t} on={theme === t} onClick={() => setTheme(t)}>{t === "cream" ? "Cream paper" : "Graph paper"}</Chip>
           ))}
         </div>
       </fieldset>

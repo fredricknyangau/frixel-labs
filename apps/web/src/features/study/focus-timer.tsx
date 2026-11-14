@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useShell } from "@/features/learn/shell/shell-context";
 import { apiRead, apiSend, ensureSession } from "./study-api";
 import type { Block } from "./types";
+import { buttonClass } from "@/components/ui/button";
 
 const fmt = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -68,10 +69,10 @@ export function FocusTimer() {
     if (r.ok) { apply(r.data, r.data.serverNow); if (verb === "cancel") setMsg("Timer stopped. No penalty."); } else await refresh();
   }
 
-  const btn = "inline-flex min-h-11 items-center rounded-full border border-border px-3 text-xs font-semibold hover:border-neutral-4 disabled:opacity-50";
+  const btn = buttonClass({ shape: "md", variant: "outline", size: "sm", className: "px-3 text-xs font-semibold" });
   return (
     <div className="flex items-center gap-1.5 rounded-full border border-border py-0.5 pl-2 pr-0.5 sm:gap-2 sm:pl-3" data-testid="focus-timer">
-      <svg aria-hidden viewBox="0 0 24 24" className="hidden size-4 shrink-0 sm:block" fill="none" stroke="#C6F115" strokeWidth="2"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>
+      <svg aria-hidden viewBox="0 0 24 24" className="hidden size-4 shrink-0 text-accent sm:block" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>
       <span role="timer" aria-live="off" aria-label={block ? `${block.kind === "focus" ? "Focus" : "Break"} time remaining` : "Focus timer"} className="font-mono text-sm tabular-nums">{block ? fmt(remaining) : "--:--"}</span>
       {block ? (
         <>

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { buttonClass } from "@/components/ui/button";
 
 /** The learner app's one input, button and card styles for forms (the same classes the portfolio editor already used). */
 export const input = "mt-1 block min-h-11 w-full rounded-lg border border-border bg-black px-3 text-base text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-[invalid=true]:border-danger";
-export const primaryBtn = "inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-canvas disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-export const secondaryBtn = "inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 text-sm font-medium text-text-primary hover:border-neutral-4 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+export const primaryBtn = buttonClass({ shape: "md", className: "px-5 text-sm font-semibold" });
+export const secondaryBtn = buttonClass({ shape: "md", variant: "outline", className: "px-5 text-sm" });
 export const ghostBtn = "inline-flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-medium text-text-secondary hover:text-text-primary disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** A profile section: the same card as every other learner page (rounded-xl border p-6), one heading scale. */

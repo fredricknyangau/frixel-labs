@@ -9,7 +9,7 @@ const bar = "animate-pulse rounded bg-surface-2 motion-reduce:animate-none";
 function WakeNotice() {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const t = setTimeout(() => setSlow(true), 3000); return () => clearTimeout(t); }, []);
-  return <p role="status" aria-live="polite" className="text-sm text-fx-muted">{slow ? "Waking up the server… the first page after a quiet spell can take a few seconds." : ""}</p>;
+  return <p role="status" aria-live="polite" className="text-sm text-text-secondary">{slow ? "Waking up the server… the first page after a quiet spell can take a few seconds." : ""}</p>;
 }
 
 /**

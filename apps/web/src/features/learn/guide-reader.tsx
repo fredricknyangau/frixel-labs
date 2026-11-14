@@ -22,7 +22,7 @@ export function GuideReader({ guide }: { guide: Guide }) {
           <div className="mt-3 space-y-2">
             {guide.platforms.map((p) => (
               <label key={p.id} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 ${choice === p.id ? "border-accent bg-accent/[0.05]" : "border-border"}`}>
-                <input type="radio" name="os" value={p.id} checked={choice === p.id} onChange={() => setChoice(p.id)} className="mt-1 size-5 accent-[#C6F115]" />
+                <input type="radio" name="os" value={p.id} checked={choice === p.id} onChange={() => setChoice(p.id)} className="mt-1 size-5 accent-accent" />
                 <span>
                   <span className="font-medium">{p.label}</span>{" "}
                   <span className={`ml-1 rounded-full border px-2 py-0.5 text-xs ${p.verified ? "border-success/50 text-success" : "border-warning/50 text-warning"}`}>{p.verified ? "Verified" : "Not verified"}</span>

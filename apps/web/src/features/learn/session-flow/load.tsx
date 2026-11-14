@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { Assessment } from "@/features/learn/reader/assessment";
 import { apiGet, unwrap } from "@/features/learn/session";
 import type { AssessmentPayload, AttemptView, LessonPayload } from "@/features/learn/types";
 import type { Method, Overview, Prefs, Week } from "@/features/study/types";
 import { SessionFlow } from "./session-flow";
+import { Button } from "@/components/ui/button";
 
 const SESSION_METHODS = ["read-annotate", "listen", "practice-first"];
 
@@ -23,9 +23,9 @@ export async function SessionPage({ here, own = false }: { here: string; own?: b
   if (!week.next) {
     return (
       <main id="main-content" tabIndex={-1} className="gutter mx-auto w-full max-w-3xl flex-1 py-12 focus:outline-none">
-        <h1 className="text-2xl font-semibold">Nothing to study right now</h1>
+        <h1 className="fx-title">Nothing to study right now</h1>
         <p className="mt-3 text-text-secondary">Everything available is complete, or what is left is locked behind a prerequisite. The roadmap shows why.</p>
-        <Link href="/learn/map" className="mt-6 inline-flex min-h-11 items-center rounded-md bg-accent px-5 font-semibold text-canvas">Open the roadmap</Link>
+        <Button shape="md" href="/learn/map" className="mt-6">Open the roadmap</Button>
       </main>
     );
   }

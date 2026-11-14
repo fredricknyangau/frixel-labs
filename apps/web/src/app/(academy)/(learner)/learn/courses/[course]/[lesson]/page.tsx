@@ -5,6 +5,7 @@ import { LessonReader } from "@/features/learn/reader/lesson-reader";
 import { FinishChecklist } from "@/features/learn/reader/progress-controls";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { AssessmentPayload, AttemptView, LessonPayload } from "@/features/learn/types";
+import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Lesson", robots: { index: false } };
@@ -29,7 +30,7 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
         ) : (
           <p className="text-text-secondary">Complete the earlier lessons first{d.courses?.length ? `: ${d.courses.map((c) => c.title).join(", ")}` : ""}.</p>
         )}
-        <div><Link href={`/learn/courses/${course}`} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-canvas no-underline">Back to the course outline</Link></div>
+        <div><Button shape="md" href={`/learn/courses/${course}`} className="mt-3">Back to the course outline</Button></div>
       </main>
     );
   }

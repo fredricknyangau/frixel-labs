@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiSend } from "./study-api";
 import { useDraft } from "./use-draft";
+import { Button } from "@/components/ui/button";
 
 export type DecisionRecord = { id: string; version: number; versions: number; title: string; context: string; options: string; decision: string; consequences: string };
 const inp = "mt-1 block min-h-11 w-full rounded-lg border border-border bg-black px-3 py-2 text-base";
@@ -29,14 +30,14 @@ export function DecisionRecords({ slug, items, template }: { slug: string; items
       <p className="mt-1 text-sm text-text-secondary">Write down why you chose what you chose. Reviewers read these in your defence. Editing keeps the earlier version.</p>
       <details className="mt-2 text-sm"><summary className="min-h-11 cursor-pointer py-2">Template</summary><pre className="whitespace-pre-wrap rounded-lg border border-border p-3 text-text-secondary">{template}</pre></details>
       <ul className="mt-3 space-y-3">{items.map((r) => <li key={r.id} className="rounded-xl border border-border p-4 text-sm"><p className="font-medium">{r.title} <span className="font-mono text-xs text-text-secondary">v{r.version}{r.versions > 1 ? ` of ${r.versions}` : ""}</span></p>
-        <p className="mt-1"><span className="text-text-secondary">Decision: </span>{r.decision}</p><button className="mt-2 min-h-11 rounded-full border border-border px-4" onClick={() => setEditing(r)}>Edit (saves a new version)</button></li>)}</ul>
+        <p className="mt-1"><span className="text-text-secondary">Decision: </span>{r.decision}</p><Button shape="md" variant="outline" type="submit" className="mt-2" onClick={() => setEditing(r)}>Edit (saves a new version)</Button></li>)}</ul>
       <form key={editing?.id ?? "new"} onSubmit={save} noValidate className="mt-4 space-y-3 rounded-xl border border-border p-4">
         <h3 className="font-medium">{editing ? `Edit: ${editing.title}` : "New decision record"}</h3>
         {(["title", "context", "options", "decision", "consequences"] as const).map((k) => (
           <div key={k}><label htmlFor={`dr-${k}`} className="text-sm font-medium capitalize">{k}</label>
             {k === "title" ? <input id={`dr-${k}`} name={k} maxLength={120} defaultValue={editing?.[k]} className={inp} /> : <textarea id={`dr-${k}`} name={k} rows={3} maxLength={4000} defaultValue={editing?.[k] ?? (k === "context" ? draft : "")} onChange={k === "context" ? (e) => setDraft(e.target.value) : undefined} className={inp} />}</div>
         ))}
-        <div className="flex flex-wrap items-center gap-3"><button disabled={busy} className="min-h-11 rounded-full bg-accent px-5 text-sm font-medium text-canvas">{editing ? "Save new version" : "Save record"}</button>{editing && <button type="button" className="min-h-11 rounded-full border border-border px-4 text-sm" onClick={() => setEditing(null)}>Cancel</button>}<p role="status" className="text-sm">{msg}</p></div>
+        <div className="flex flex-wrap items-center gap-3"><Button shape="md" type="submit" disabled={busy}>{editing ? "Save new version" : "Save record"}</Button>{editing && <Button shape="md" variant="outline" type="button" onClick={() => setEditing(null)}>Cancel</Button>}<p role="status" className="text-sm">{msg}</p></div>
       </form>
     </section>
   );
@@ -58,7 +59,7 @@ export function AiDisclosure({ slug, initial, template }: { slug: string; initia
       <details className="mt-2 text-sm"><summary className="min-h-11 cursor-pointer py-2">Template</summary><pre className="whitespace-pre-wrap rounded-lg border border-border p-3 text-text-secondary">{template}</pre></details>
       <form onSubmit={save} noValidate className="mt-3 space-y-3 rounded-xl border border-border p-4">
         {([["toolsUsed", "Tools used"], ["usedFor", "What for"], ["verified", "What I verified"]] as const).map(([k, l]) => <div key={k}><label htmlFor={`ai-${k}`} className="text-sm font-medium">{l}</label><textarea id={`ai-${k}`} name={k} rows={2} maxLength={2000} defaultValue={initial?.[k]} className={inp} /></div>)}
-        <div className="flex items-center gap-3"><button disabled={busy} className="min-h-11 rounded-full bg-accent px-5 text-sm font-medium text-canvas">Save disclosure</button><p role="status" className="text-sm">{msg}</p></div>
+        <div className="flex items-center gap-3"><Button shape="md" type="submit" disabled={busy}>Save disclosure</Button><p role="status" className="text-sm">{msg}</p></div>
       </form>
     </section>
   );

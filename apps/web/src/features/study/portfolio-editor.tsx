@@ -1,9 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { PortfolioStatus } from "./portfolio-status";
 import { apiSend } from "./study-api";
+import { Button } from "@/components/ui/button";
 
 type Choice = { refId: string; title: string };
 type Props = {
@@ -44,7 +44,7 @@ export function PortfolioEditor({ choices, portfolio, publicUrl, capstoneHref }:
       <section aria-labelledby="pf-empty-h" className="flex flex-col gap-3 rounded-xl border border-dashed border-neutral-4 p-6" data-testid="portfolio-empty">
         <h2 id="pf-empty-h" className="text-lg font-semibold">Nothing to share yet</h2>
         <p className="max-w-prose text-sm text-text-secondary">Your portfolio shows work you choose: capstone projects, decision records and reviewed milestones. Start your capstone and they will appear here.</p>
-        <div><Link href={capstoneHref} className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-canvas no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start your capstone</Link></div>
+        <div><Button shape="md" href={capstoneHref}>Start your capstone</Button></div>
       </section>
     );
   }
@@ -58,13 +58,13 @@ export function PortfolioEditor({ choices, portfolio, publicUrl, capstoneHref }:
       {GROUPS.map(([kind, key, label]) => (
         <fieldset key={kind}><legend className="font-medium">{label}</legend>
           {choices[key].length === 0 ? <p className="text-sm text-text-secondary">Nothing to choose yet.</p> : choices[key].map((c) => (
-            <label key={c.refId} className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-[#C6F115]" checked={picked.has(`${kind}|${c.refId}`)} onChange={() => toggle(`${kind}|${c.refId}`)} />{c.title}</label>))}
+            <label key={c.refId} className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-accent" checked={picked.has(`${kind}|${c.refId}`)} onChange={() => toggle(`${kind}|${c.refId}`)} />{c.title}</label>))}
         </fieldset>
       ))}
       <div className="flex flex-wrap items-center gap-3">
-        <button className="min-h-11 rounded-full border border-border px-5 text-sm font-medium" disabled={busy} onClick={save}>Save choices</button>
-        {!portfolio?.isPublic && <button className="min-h-11 rounded-full bg-accent px-5 text-sm font-medium text-canvas" disabled={busy || !portfolio || portfolio.items.length === 0} onClick={() => dialog.current?.showModal()}>Make public…</button>}
-        {portfolio?.isPublic && <button className="min-h-11 rounded-full border border-danger/60 px-5 text-sm font-medium" disabled={busy} onClick={revoke}>Revoke (make private)</button>}
+        <Button shape="md" variant="outline" type="submit" disabled={busy} onClick={save}>Save choices</Button>
+        {!portfolio?.isPublic && <Button shape="md" type="submit" disabled={busy || !portfolio || portfolio.items.length === 0} onClick={() => dialog.current?.showModal()}>Make public…</Button>}
+        {portfolio?.isPublic && <Button shape="md" variant="outline" type="submit" className="!border-danger/60" disabled={busy} onClick={revoke}>Revoke (make private)</Button>}
         <p role="status" className="text-sm">{msg}</p>
       </div>
       <dialog ref={dialog} aria-labelledby="consent-h" className="w-[min(32rem,92vw)] rounded-2xl border border-border bg-surface-1 p-6 text-text-primary backdrop:bg-black/70">
@@ -75,7 +75,7 @@ export function PortfolioEditor({ choices, portfolio, publicUrl, capstoneHref }:
           <li>Your name, email, journal and AI-use disclosure are never shown.</li>
           <li>You can revoke at any time and the page stops working at once. Copies others already saved cannot be recalled.</li>
         </ul>
-        <div className="mt-5 flex flex-wrap gap-3"><button className="min-h-11 rounded-full bg-accent px-5 text-sm font-medium text-canvas" onClick={consent}>I understand. Make it public</button><button className="min-h-11 rounded-full border border-border px-5 text-sm" onClick={() => dialog.current?.close()}>Cancel</button></div>
+        <div className="mt-5 flex flex-wrap gap-3"><Button shape="md" type="submit" onClick={consent}>I understand. Make it public</Button><Button shape="md" variant="outline" type="submit" onClick={() => dialog.current?.close()}>Cancel</Button></div>
       </dialog>
     </div>
   );

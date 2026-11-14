@@ -1,5 +1,6 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
+import { focusRing } from "@/components/ui/focus";
 
 /** `locks`: nav item id -> short label for a tool that has not opened yet (journey v2), e.g. "LOCKED" or "2 MORE SESSIONS". */
 export type NavCounts = { reviewDue: number; lessonCode: string | null; locks?: Partial<Record<"journal" | "review" | "trial", string>> };
@@ -56,9 +57,9 @@ export const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none"><path d={d} /></svg>
 );
 export const FEEDBACK_D = "M4 5h16v11H9l-5 4z";
-export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+export { focusRing };
 
-const itemClass = (on: boolean) => `fx-item relative flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-fx-muted hover:text-text-primary"}`;
+const itemClass = (on: boolean) => `fx-item relative flex min-h-11 items-center gap-3 rounded-lg p-2.5 text-sm no-underline ${focusRing} ${on ? "bg-surface-1 font-semibold text-text-primary shadow-[inset_0_0_0_1px_var(--color-neutral-4)]" : "font-medium text-text-secondary hover:text-text-primary"}`;
 
 /**
  * The learner nav list, used by the sidebar (full or rail by CSS) and by the medium drawer (always full).
@@ -70,7 +71,7 @@ export function NavList({ path, counts, onNavigate }: { path: string; counts: Na
     <div className="flex flex-col gap-4">
       {NAV_GROUPS.map((g) => (
         <section key={g.id} aria-labelledby={`nav-g-${g.id}`}>
-          <h2 id={`nav-g-${g.id}`} className="fx-full px-2.5 pb-1.5 font-mono text-[0.6875rem] font-normal tracking-[0.12em] text-fx-subtle">{g.label.toUpperCase()}</h2>
+          <h2 id={`nav-g-${g.id}`} className="fx-full px-2.5 pb-1.5 fx-mono-label font-normal text-fx-subtle">{g.label.toUpperCase()}</h2>
           <ul className="flex flex-col gap-0.5">
             {g.items.map((it) => {
               const on = it.match(path);
@@ -84,7 +85,7 @@ export function NavList({ path, counts, onNavigate }: { path: string; counts: Na
                     <Icon d={it.d} />
                     <span className="fx-label flex-1">{it.label}</span>
                     {badge && <span className="fx-full font-mono text-[0.6875rem] text-accent">{badge}</span>}
-                    {lock && <span className="fx-full font-mono text-[0.625rem] tracking-[0.06em] text-fx-subtle">{lock}</span>}
+                    {lock && <span className="fx-full fx-mono-label text-fx-subtle">{lock}</span>}
                     {lock && <span className="sr-only">, opens later: {lock.toLowerCase()}</span>}
                     {badge && dot && (
                       <span className="fx-railonly">

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { buttonClass } from "@/components/ui/button";
 
 export type PortfolioState = "empty" | "private" | "public" | "hidden";
 
@@ -15,7 +16,7 @@ export function CopyLink({ url, live }: { url: string; live: boolean }) {
     try { await navigator.clipboard.writeText(url); setMsg("Link copied."); }
     catch { field.current?.select(); setMsg("Could not copy automatically. The link is selected: press Ctrl+C (or ⌘C)."); }
   }
-  const btn = "inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 text-sm font-medium text-text-primary hover:border-neutral-4 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const btn = buttonClass({ shape: "md", variant: "outline", className: "px-5 text-sm" });
   return (
     <div className="flex flex-col gap-3">
       <label htmlFor="pf-url" className="text-sm font-medium">Your public link</label>
@@ -35,7 +36,7 @@ export function CopyLink({ url, live }: { url: string; live: boolean }) {
  * Ctrl+C works, and says so. "Copied" is announced politely. While Frixel has hidden the page, Copy and Preview are off.
  */
 export function PortfolioStatus({ state, publicUrl, hiddenReason }: { state: Exclude<PortfolioState, "empty">; publicUrl: string | null; hiddenReason?: string }) {
-  const pill = state === "public" ? "border-accent text-accent" : state === "hidden" ? "border-[#F2A07B] text-[#F2A07B]" : "border-neutral-4 text-text-secondary";
+  const pill = state === "public" ? "border-accent text-accent" : state === "hidden" ? "border-error-text text-error-text" : "border-neutral-4 text-text-secondary";
   return (
     <section aria-labelledby="pf-status-h" className="flex flex-col gap-4 rounded-xl border border-border p-5 medium:p-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -43,7 +44,7 @@ export function PortfolioStatus({ state, publicUrl, hiddenReason }: { state: Exc
         <span className={`rounded-full border px-3 py-0.5 font-mono text-xs ${pill}`}>{state === "public" ? "PUBLIC" : state === "hidden" ? "HIDDEN BY FRIXEL" : "PRIVATE"}</span>
       </div>
       {state === "hidden" && (
-        <p role="status" className="rounded-lg border border-[#F2A07B]/60 bg-[#F2A07B]/[0.06] p-4 text-sm" data-testid="hidden-notice">
+        <p role="status" className="rounded-lg border border-error-text/60 bg-error-text/[0.06] p-4 text-sm" data-testid="hidden-notice">
           Hidden by Frixel for review: {hiddenReason?.trim() || "no reason was recorded"}. The public page shows “not found” until Frixel restores it. You can still edit your choices.
         </p>
       )}

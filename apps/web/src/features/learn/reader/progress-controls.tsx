@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -57,7 +56,7 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
 
   const nextBlock = !next ? <p className="text-sm text-text-secondary">This is the last lesson of the course.</p>
     : completed || next.state !== "locked"
-      ? <Link className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-canvas" href={`/learn/courses/${courseSlug}/${next.slug}`}>{next.title} <ArrowRightIcon className="ml-1.5" /></Link>
+      ? <Button shape="md" href={`/learn/courses/${courseSlug}/${next.slug}`}>{next.title} <ArrowRightIcon className="ml-1.5" /></Button>
       : <p className="text-sm text-text-secondary"><span className="font-medium text-warning">Locked.</span> {next.title} opens when this lesson is complete: read it, {hasAssessment ? "pass the quiz, " : ""}and confirm you understand.</p>;
 
   return (
@@ -75,7 +74,7 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
               {it.key === "confirm" && !completed && (
                 <>
                   <p className="text-sm text-text-secondary">{it.detail}</p>
-                  <Button type="button" size="lg" className="mt-2 w-full sm:w-auto" onClick={understood} disabled={busy || !read || confirmed}>{confirmed ? "Understanding confirmed" : "Confirm understanding"}</Button>
+                  <Button shape="md" type="button" size="lg" className="mt-2 w-full sm:w-auto" onClick={understood} disabled={busy || !read || confirmed}>{confirmed ? "Understanding confirmed" : "Confirm understanding"}</Button>
                 </>
               )}
               {it.key === "next" && <div className="mt-1">{nextBlock}</div>}
@@ -87,8 +86,8 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
       <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm">{message}</p>
       <div className="lesson-prose mt-2 text-sm text-text-secondary" dangerouslySetInnerHTML={{ __html: nextStepHtml }} />
       <div className="mt-3 flex flex-wrap gap-3">
-        {previous && <Link className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm" href={`/learn/courses/${courseSlug}/${previous.slug}`}><ArrowLeftIcon className="mr-1.5" />{previous.title}</Link>}
-        <Link className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm" href={`/learn/courses/${courseSlug}`}>Course roadmap</Link>
+        {previous && <Button shape="md" variant="outline" href={`/learn/courses/${courseSlug}/${previous.slug}`}><ArrowLeftIcon />{previous.title}</Button>}
+        <Button shape="md" variant="outline" href={`/learn/courses/${courseSlug}`}>Course roadmap</Button>
       </div>
     </section>
   );

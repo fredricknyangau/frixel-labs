@@ -11,11 +11,12 @@ import { pageMap } from "./pages";
 import { SectionListen } from "./section-listen";
 import { useReadAloud } from "./read-aloud";
 import type { LessonPayload } from "../types";
+import { buttonClass } from "@/components/ui/button";
 
 const ARTICLE_ID = "lesson-article";
 const TURN_MS = 680;
 
-const pill = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-medium hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
+const pill = buttonClass({ shape: "md", variant: "outline" });
 const navBtn = "inline-flex min-h-12 items-center gap-2.5 rounded-md px-[18px] text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-40";
 
 const noSubscribe = () => () => {};
@@ -266,7 +267,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
           <div className="fixed inset-0 z-[70] expanded:hidden" role="dialog" aria-modal="true" aria-label="Lesson pages" id="outline-drawer">
             <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/70" onClick={close} />
             <div ref={drawerRef} className="absolute inset-y-0 left-0 w-[min(20rem,85vw)] overflow-y-auto border-r border-border bg-surface-1 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-              <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">In this lesson</h2><button type="button" autoFocus onClick={close} className="min-h-11 rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Close</button></div>
+              <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">In this lesson</h2><button type="button" autoFocus onClick={close} className="min-h-11 rounded-full px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Close</button></div>
               {outline}
             </div>
           </div>
@@ -274,9 +275,9 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
 
         {ready && (
           <nav aria-label="Lesson pages, progress" className="mb-3 flex flex-col gap-2.5">
-            <div className="flex justify-between gap-2 font-mono text-xs text-fx-muted"><span>PAGE {page + 1} OF {pages.length}</span><span>{page < last ? `NEXT: ${pages[page + 1]!.text.toUpperCase()}` : "LAST PAGE"}</span></div>
+            <div className="flex justify-between gap-2 font-mono text-xs text-text-secondary"><span>PAGE {page + 1} OF {pages.length}</span><span>{page < last ? `NEXT: ${pages[page + 1]!.text.toUpperCase()}` : "LAST PAGE"}</span></div>
             <ol aria-hidden="true" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}>
-              {pages.map((p, i) => <li key={p.id}><span className={`block h-1.5 rounded-sm ${i < page ? "bg-[#7A9620]" : i === page ? "bg-accent" : "bg-neutral-4"}`} /></li>)}
+              {pages.map((p, i) => <li key={p.id}><span className={`block h-1.5 rounded-sm ${i < page ? "bg-accent-dim" : i === page ? "bg-accent" : "bg-neutral-4"}`} /></li>)}
             </ol>
           </nav>
         )}
@@ -286,7 +287,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
             <div aria-hidden="true" className="binding" />
             <div className="date-line">
               <span>Date <span className="date-ink">{today}</span></span>
-              <span className="font-mono text-[0.6875rem] tracking-[0.08em]">LESSON {lesson.position.index} OF {lesson.position.total}</span>
+              <span className="fx-mono-label">LESSON {lesson.position.index} OF {lesson.position.total}</span>
             </div>
             <article aria-labelledby="lesson-title">
               <aside id="outcomes" aria-labelledby="outcomes-h" hidden={!show(0)} className="max-w-[70ch] scroll-mt-40 rounded border-l-4 border-accent bg-white/[0.03] p-4">
