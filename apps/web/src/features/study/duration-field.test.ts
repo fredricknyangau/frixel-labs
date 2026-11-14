@@ -21,4 +21,13 @@ describe("DurationControl on paper", () => {
     assert.ok(!/\$\{(dark)?[fF]ield\}/.test(src), "template-merged field classes");
     assert.ok(src.includes("paper ? pageInlineField : darkField"));
   });
+  it("TargetControl shares the same paper field and does not copy the class string", () => {
+    const src = readFileSync("src/features/study/target-control.tsx", "utf8");
+    assert.ok(src.includes("paper ? pageInlineField : darkField"));
+    assert.ok(!src.includes("text-[var(--ink)]"), "hand-copied paper classes");
+  });
+  it("DurationControl follows a changed value prop unless the field has focus", () => {
+    const src = readFileSync("src/features/study/duration-control.tsx", "utf8");
+    assert.ok(/value !== seen/.test(src) && /!focused/.test(src));
+  });
 });

@@ -10,7 +10,7 @@ import { DurationControl } from "@/features/study/duration-control";
 import { FOCUS, SESSION } from "@/features/study/lengths";
 import { TimerPanel } from "./timer-panel";
 import { apiRead, rememberedSession, rememberSession } from "@/features/study/study-api";
-import { canCheck } from "@/features/study/focus-gate";
+import { shouldResync } from "@/features/study/focus-gate";
 import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
 import { CheckIcon, LockIcon, PencilIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
@@ -40,6 +40,7 @@ export type FlowProps = {
 export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defaultBreak, defaultSession, lastFuzzyLine, initialNotes, quizSlot, own = false }: FlowProps) {
   const [step, setStep] = useState<Step>(initialStep);
   const [goal, setGoal] = useState("");
+  const [attempt, setAttempt] = useState("");
   const [methodId, setMethodId] = useState(methods[0]?.id ?? "");
   const [minutes, setMinutes] = useState(defaultMinutes);
   const [sessionMinutes, setSessionMinutes] = useState(defaultSession);
@@ -57,7 +58,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [journal, setJournal] = useState({ learned: "", hard: "", next: "" });
   const [recap, setRecap] = useState<Session["recap"] | null>(null);
   const [rating, setRating] = useState(0);
-  const [recapSeen, setRecapSeen] = useState<Session["recap"] | null>(null); // the server's count of completed focus blocks
+  const [focusUnlocked, setFocusUnlocked] = useState(false); // the server's `unlocked.focus`; never derived on the client
   const [syncFailed, setSyncFailed] = useState(false);
   const { block, busy, start, clear, lastEnded } = useTimer();
   const { userId, toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
@@ -87,7 +88,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
       if (!live || !r.ok || (r.data.status !== "planned" && r.data.status !== "active")) return;
       if (own ? r.data.lessonId !== null : r.data.lessonId !== lesson.id) return;
       sessionRef.current = remembered; setSessionId(remembered);
-      setGoal(r.data.goalText); setSessionMinutes(r.data.plannedMinutes); setSteps(r.data.steps); setRecapSeen(r.data.recap);
+      setGoal(r.data.goalText); setSessionMinutes(r.data.plannedMinutes); setSteps(r.data.steps); setFocusUnlocked(r.data.unlocked.focus);
       if (r.data.method) setMethodId(r.data.method.id);
       setStep(r.data.step === "done" ? "reflect" : r.data.step);
     })();
@@ -98,20 +99,23 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const syncSession = useCallback(async (id: string) => {
     const r = await apiRead<Session>(`/academy/me/sessions/${id}`);
     if (!r.ok) { setSyncFailed(true); return false; }
-    setSyncFailed(false); setSteps(r.data.steps); setRecapSeen(r.data.recap); return true;
+    setSyncFailed(false); setSteps(r.data.steps); setFocusUnlocked(r.data.unlocked.focus); return true;
   }, []);
-  // A focus block just ended (timer or "I'm done"): ask the server, so the unlock shows without a manual refresh.
+  // A focus block of THIS session just ended (timer, "I'm done", or already ended in another tab): ask the server, so the unlock shows
+  // without a manual refresh. A block of another session never overwrites this screen's state.
   useEffect(() => {
-    if (!lastEnded || lastEnded.kind !== "focus" || lastEnded.outcome !== "completed") return;
+    if (!shouldResync(lastEnded, sessionId)) return;
     let live = true;
-    void (async () => {
-      const r = await apiRead<Session>(`/academy/me/sessions/${lastEnded.sessionId}`);
-      if (!live) return;
-      if (!r.ok) { setSyncFailed(true); return; }
-      setSyncFailed(false); setSteps(r.data.steps); setRecapSeen(r.data.recap);
-    })();
+    void (async () => { const ok = await syncSession(sessionId!); if (!live) return; if (!ok) setSyncFailed(true); })();
     return () => { live = false; };
-  }, [lastEnded]);
+  }, [lastEnded, sessionId, syncSession]);
+  // Back on this tab after a while (a block may have been ended on another device): re-read the session, too.
+  useEffect(() => {
+    if (!sessionId) return;
+    const onVisible = () => { if (document.visibilityState === "visible") void syncSession(sessionId); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [sessionId, syncSession]);
 
   async function ensureSession(): Promise<string | null> {
     if (sessionRef.current) return sessionRef.current;
@@ -125,7 +129,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     if (!id) return false;
     const r = await apiSend<Session>("POST", `/academy/me/sessions/${id}/steps/${name}`);
     if (!r.ok) { setMsg(r.message ?? "Could not save that step. Try again."); return false; }
-    setSteps(r.data.steps); setMsg(""); return true;
+    setSteps(r.data.steps); setFocusUnlocked(r.data.unlocked.focus); setMsg(""); return true;
   }
   async function startBlock(kind: "focus" | "break", mins: number) {
     setFormBusy(true); setMsg("");
@@ -174,7 +178,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     if (r.ok) setRating(n); else if (r.status === 409) setMsg("You already rated this session.");
   }
 
-  const unlocked = canCheck(steps, recapSeen);
+  const unlocked = steps.focus || focusUnlocked;
   const cur = step === "done" ? 4 : ORDER.indexOf(step);
   // The first step not yet done is as far as the learner can go; earlier steps can be revisited, later ones are locked.
   const reach = ORDER.findIndex((k) => !steps[k]) === -1 ? 3 : ORDER.findIndex((k) => !steps[k]);
@@ -258,7 +262,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <div className="my-3 rounded-lg border-[1.5px] border-dashed border-[var(--ink)] bg-[var(--card)] px-4 py-3 leading-normal">
                   <p className="hand text-2xl font-bold">Try it first</p>
                   <label className="flex flex-col gap-1.5 text-sm">Before you read: how would you do what this lesson teaches? Write your attempt. (It stays on this page; nothing is scored.)
-                    <textarea rows={2} className="resize-y rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[var(--ink)]" />
+                    <textarea rows={2} value={attempt} onChange={(e) => setAttempt(e.target.value)} className="resize-y rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[var(--ink)]" />
                   </label>
                 </div>
               )}

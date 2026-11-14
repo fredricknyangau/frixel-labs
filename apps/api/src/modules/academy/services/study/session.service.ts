@@ -2,12 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../../generated/prisma/client.js';
 import { PrismaService } from '../../../../core/database/prisma.service.js';
 import { AppError } from '../../../../core/errors/app-error.js';
-import { blockRange, blockState, finishDecision, inRange, rangeMessage, remainingMs, type BlockTimes } from '../../domain/study.js';
+import { blockRange, blockState, finishDecision, focusStepUnlocked, inRange, rangeMessage, remainingMs, type BlockTimes } from '../../domain/study.js';
 import { PreferencesService } from './preferences.service.js';
 
 type Tx = Prisma.TransactionClient;
 const isUniqueViolation = (e: unknown) => typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002';
-const TOLERANCE_MS = 1500; // a client may press "done" at 0:00
 
 export const SESSION_STEPS = ['plan', 'focus', 'check', 'reflect'] as const;
 export type SessionStep = (typeof SESSION_STEPS)[number];
@@ -87,7 +86,7 @@ export class SessionService {
       const before = SESSION_STEPS[SESSION_STEPS.indexOf(step) - 1];
       if (before && !s[STEP_COLUMN[before]]) throw AppError.conflict(`Finish the ${before} step first`, { step: before });
       if (step === 'plan' && !s.lessonId && !s.goalText.trim()) throw AppError.conflict('Add a goal or pick a lesson first', { step });
-      if (step === 'focus' && (await tx.focusBlock.count({ where: { sessionId: id, userId, kind: 'focus', completedAt: { not: null } } })) === 0) throw AppError.conflict('Complete a focus block first', { step });
+      if (step === 'focus' && !focusStepUnlocked(await tx.focusBlock.count({ where: { sessionId: id, userId, kind: 'focus', completedAt: { not: null } } }))) throw AppError.conflict('Complete a focus block first', { step });
       if (step === 'check' && s.lessonId) {
         const hasCheck = (await tx.assessment.count({ where: { lessonVersion: { lessonId: s.lessonId } } })) > 0;
         const submitted = hasCheck && (await tx.assessmentAttempt.count({ where: { userId, createdAt: { gte: s.startedAt ?? s.createdAt }, assessment: { lessonVersion: { lessonId: s.lessonId } } } })) > 0;
@@ -163,17 +162,6 @@ export class SessionService {
       if (st !== 'paused') throw AppError.conflict(`A ${st} block cannot be resumed`);
       const delta = now.getTime() - b.pausedAt!.getTime();
       return { pausedAt: null, plannedEndAt: new Date(b.plannedEndAt.getTime() + delta), pausedTotalMs: { increment: delta } };
-    });
-  }
-
-  /** Only a block whose time has really elapsed (by the SERVER clock) can be completed. */
-  completeBlock(userId: string, blockId: string) {
-    return this.mutateBlock(userId, blockId, (b, now) => {
-      const st = blockState(b);
-      if (st === 'completed') return null;
-      if (st !== 'running') throw AppError.conflict(`A ${st} block cannot be completed`);
-      if (b.plannedEndAt.getTime() - now.getTime() > TOLERANCE_MS) throw AppError.conflict('This block is not finished yet; cancel it to stop early');
-      return { completedAt: now };
     });
   }
 
@@ -255,6 +243,8 @@ export class SessionService {
       steps: { plan: !!s.planDoneAt, focus: !!s.focusDoneAt, check: !!s.checkDoneAt, reflect: !!s.reflectDoneAt },
       /** The step the learner is on: the first one not done, or "done" once all four are (reload restores it). */
       step: SESSION_STEPS.find((k) => !s[STEP_COLUMN[k]]) ?? 'done',
+      /** What the learner may do next, decided here (never on the client): `focus` = the Focus step can be completed ("check me"). */
+      unlocked: { focus: !!s.focusDoneAt || focusStepUnlocked(focusDone.length) },
       clarityRating: s.clarityRating, createdAt: s.createdAt.toISOString(), startedAt: s.startedAt?.toISOString() ?? null, endedAt: s.endedAt?.toISOString() ?? null,
       activeBlock: open ? this.blockView(open, now) : null,
       recap: {

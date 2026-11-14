@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { apiRead } from "@/features/study/study-api";
 import type { Block, FinishedBlock } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
-import { isSettled, retryDelayMs } from "@/features/study/focus-gate";
+import { autoRetryAllowed, endErrorMessage, isSettled, retryDelayMs, type EndedBlock } from "@/features/study/focus-gate";
 
 export const fmtClock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -19,7 +19,7 @@ type Timer = {
   /** "I'm done": end now with the real minutes. `cancelled` means under a minute, which does not count. */
   finish: () => Promise<{ ok: true; outcome: "completed" | "cancelled" } | { ok: false }>;
   /** A block ended on the server (timer end or "I'm done"). The session screen refetches the session when this changes. */
-  lastEnded: { blockId: string; sessionId: string; kind: "focus" | "break"; outcome: "completed" | "cancelled" } | null;
+  lastEnded: (EndedBlock & { blockId: string }) | null;
   /** Set while ending a block failed (offline, cold start). The block is NOT treated as ended; `retryEnd` tries again now. */
   endError: string;
   retryEnd: () => Promise<void>;
@@ -83,9 +83,14 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const r = await apiSend<FinishedBlock>("POST", `/academy/me/blocks/${b.id}/finish`);
     ending.current = false; setBusy(false);
     if (!r.ok) {
-      if (isSettled(r.status)) { failures.current = 0; setEndError(""); await refresh(); return { ok: false }; }
+      if (isSettled(r.status)) {
+        // Already ended elsewhere (another tab or device) or gone: nothing to retry. Resync the block and tell the screen to re-read its session.
+        failures.current = 0; setEndError(""); await refresh();
+        setLastEnded({ blockId: b.id, sessionId: b.sessionId, kind: b.kind, outcome: "unknown" });
+        return { ok: false };
+      }
       failures.current += 1; nextTry.current = Date.now() + retryDelayMs(failures.current);
-      setEndError(r.message ?? "Could not save the end of your block. Check your connection; we will try again.");
+      setEndError(endErrorMessage(r.message, failures.current));
       return { ok: false };
     }
     failures.current = 0; nextTry.current = 0; setEndError("");
@@ -99,7 +104,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   // Time is up by the server-anchored end, so a throttled background tab catches up on its next tick. A failed attempt waits out its backoff.
   useEffect(() => {
-    if (!block || block.state !== "running" || remaining > 0 || ending.current || Date.now() < nextTry.current) return;
+    if (!block || block.state !== "running" || remaining > 0 || ending.current || !autoRetryAllowed(failures.current) || Date.now() < nextTry.current) return;
     void endBlock(block, "timer");
   }, [block, remaining, endBlock]);
 
@@ -127,7 +132,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     : 0;
 
   const finish = useCallback<Timer["finish"]>(async () => (block ? endBlock(block, "user") : { ok: false }), [block, endBlock]);
-  const retryEnd = useCallback(async () => { nextTry.current = 0; if (block) await endBlock(block, block.state === "running" && remaining <= 0 ? "timer" : "user"); }, [block, remaining, endBlock]);
+  const retryEnd = useCallback(async () => { nextTry.current = 0; failures.current = 0; if (block) await endBlock(block, block.state === "running" && remaining <= 0 ? "timer" : "user"); }, [block, remaining, endBlock]);
 
   const clear = useCallback(() => setBlock(null), []);
   const value = useMemo<Timer>(() => ({ block, remaining, busy, announce, setAnnounce, offerBreak, setOfferBreak, start, act, focusedMinutes, finish, lastEnded, endError, retryEnd, clear }), [block, remaining, busy, announce, offerBreak, start, act, focusedMinutes, finish, lastEnded, endError, retryEnd, clear]);

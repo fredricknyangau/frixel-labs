@@ -90,8 +90,8 @@ describe('academy v2 study API', () => {
     expect(results.every((r) => [200, 409].includes(r.status))).toBe(true);
     expect(await t.prisma.focusBlock.count({ where: { completedAt: null, cancelledAt: null } })).toBe(1);
     const open = await t.prisma.focusBlock.findFirstOrThrow();
-    // not finished: cannot be completed (the client cannot declare a duration)
-    await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/complete`).expect(409);
+    // the client cannot declare a duration: the removed /complete endpoint no longer exists
+    await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/complete`).expect(404);
     // pause freezes, resume extends the planned end by the paused time
     const paused = (await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/pause`).expect(200)).body;
     expect(paused.state).toBe('paused');
@@ -105,9 +105,9 @@ describe('academy v2 study API', () => {
     expect(Number(after.pausedTotalMs)).toBeGreaterThanOrEqual(59_000);
     // the time really passes (server clock): then it can be completed, and a break can start
     await t.prisma.focusBlock.update({ where: { id: open.id }, data: { startedAt: new Date(Date.now() - 26 * 60_000), plannedEndAt: new Date(Date.now() - 1000) } });
-    const done = (await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/complete`).expect(200)).body;
+    const done = (await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/finish`).expect(200)).body;
     expect(done.state).toBe('completed');
-    await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/complete`).expect(200); // idempotent
+    await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/finish`).expect(200); // idempotent
     await postAs(t, a.cookie, `${A}/me/blocks/${open.id}/cancel`).expect(409);
     const brk = (await postAs(t, a.cookie, `${A}/me/sessions/${open.sessionId}/blocks`).send({ kind: 'break' }).expect(200)).body;
     expect(brk).toMatchObject({ kind: 'break', state: 'running' });

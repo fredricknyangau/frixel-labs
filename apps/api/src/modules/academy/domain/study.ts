@@ -50,6 +50,13 @@ export const rangeMessage = (r: { min: number; max: number }): string => `must b
 export const blockRange = (kind: 'focus' | 'break') => (kind === 'focus' ? FOCUS_RANGE : BREAK_RANGE);
 
 export const MIN_COUNTED_MS = 60_000;
+
+/**
+ * The Focus step can be completed (the "check me" action unlocks) once the session has at least one completed focus block
+ * (finish-early included). The single rule behind both `completeStep('focus')` and the `unlocked` field of the session view,
+ * so the screen never shows an unlock the server would refuse, or the reverse.
+ */
+export const focusStepUnlocked = (completedFocusBlocks: number): boolean => completedFocusBlocks > 0;
 export type FinishDecision =
   | { kind: 'noop' }
   | { kind: 'completed'; completedAt: Date }

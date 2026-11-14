@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { execFileSync } from "node:child_process";
 import { expect, type Page } from "@playwright/test";
+import { sql } from "./accounts";
 
 export const creds = () => {
   const email = process.env.E2E_EMAIL; const password = process.env.E2E_PASSWORD;
@@ -85,4 +86,33 @@ export function completeSessionsFor(email: string, n = 1): boolean {
 export async function cancelOpenBlock(page: Page) {
   const cur = await (await page.request.get("/api/v1/academy/me/blocks/current")).json() as { block: { id: string } | null };
   if (cur.block) await page.request.post(`/api/v1/academy/me/blocks/${cur.block.id}/cancel`, { headers: CSRF });
+}
+
+const LOCAL_DB_HOSTS = ["localhost", "127.0.0.1"]; // the developer's Postgres, or the CI job's postgres service (published on 127.0.0.1)
+
+/**
+ * Whether a spec that needs `E2E_DATABASE_URL` should skip. Locally a missing URL skips; in CI (`process.env.CI`) it THROWS, so a
+ * skipped spec can never pass a CI run. ci.yml must set E2E_DATABASE_URL on the job that runs these specs (the in-job Postgres).
+ */
+export function needsDatabase(): boolean {
+  const missing = !process.env.E2E_DATABASE_URL;
+  if (missing && process.env.CI) throw new Error("E2E_DATABASE_URL is not set in CI: this spec must run there, not skip. Set it in ci.yml to the job's Postgres service.");
+  return missing;
+}
+
+/**
+ * Backdate the signed-in learner's open block: it started `startedMinAgo` minutes ago and ends `endsInSec` seconds from now on the
+ * SERVER clock. A block under a minute old does not count, so tests that need a completed block age it first. It writes to the
+ * database, so it THROWS (never skips) unless E2E_DATABASE_URL points at localhost or 127.0.0.1: the local dev Postgres or the CI
+ * job's service container. Specs call `needsDatabase()` first to decide whether to skip.
+ */
+export function ageOpenBlock(startedMinAgo: number, endsInSec: number): boolean {
+  const url = process.env.E2E_DATABASE_URL;
+  if (!url) throw new Error("ageOpenBlock needs E2E_DATABASE_URL; call needsDatabase() first so the spec skips locally and fails in CI.");
+  const host = new URL(url).hostname;
+  if (!LOCAL_DB_HOSTS.includes(host)) throw new Error(`Refusing to change focus blocks on database host "${host}": only localhost or 127.0.0.1 (the local or CI Postgres).`);
+  return sql(
+    "UPDATE academy.focus_blocks SET started_at = now() - make_interval(mins => :ago), planned_end_at = now() + make_interval(secs => :ends) WHERE user_id = (SELECT id FROM identity.users WHERE email = :'email') AND completed_at IS NULL AND cancelled_at IS NULL;\n",
+    { email: creds().email, ago: String(startedMinAgo), ends: String(endsInSec) },
+  );
 }
