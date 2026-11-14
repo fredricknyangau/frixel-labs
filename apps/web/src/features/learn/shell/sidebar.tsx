@@ -6,19 +6,6 @@ import { FEEDBACK_D, focusRing, Icon, NavList, type NavCounts } from "./nav-item
 
 const eyebrow = "px-2.5 pb-2 fx-mono-label text-fx-subtle";
 
-function StudyPartner() {
-  return (
-    <div>
-      <p className={eyebrow}>COMING LATER</p>
-      <div className="flex items-center gap-3 p-2.5 text-sm text-fx-subtle">
-        <Icon d={FEEDBACK_D} />
-        <span className="flex-1">Study partner</span>
-        <span className="rounded border border-neutral-4 px-1.5 py-px font-mono text-[0.6875rem]">PLANNED</span>
-      </div>
-    </div>
-  );
-}
-
 /**
  * Medium and expanded sidebar. One element; CSS decides full (248px) or rail (72px) from the server-read cookie
  * (data-sidebar on the shell) and the viewport, so the first paint is right with no flash.
@@ -30,7 +17,6 @@ export function Sidebar({ counts, onFeedback }: { counts: NavCounts; onFeedback:
       <nav aria-label="Academy">
         <NavList path={path} counts={counts} />
       </nav>
-      <div className="fx-full"><StudyPartner /></div>
       <div className="mt-auto flex flex-col gap-3.5">
         <div className="fx-full"><PilotFeedbackCard /></div>
         <button type="button" onClick={onFeedback} data-tip="Send feedback" className={`fx-railonly fx-item relative min-h-11 items-center justify-center rounded-lg text-text-secondary hover:text-text-primary ${focusRing}`}>
@@ -54,7 +40,6 @@ export function SidebarDrawer({ open, onClose, counts }: { open: boolean; onClos
           </button>
         </div>
         <nav aria-label="Academy"><NavList path={path} counts={counts} onNavigate={onClose} /></nav>
-        <StudyPartner />
         <PilotFeedbackCard />
       </div>
     </Modal>

@@ -5,7 +5,7 @@ import type { ModuleRow, ModuleStatus } from "@/features/learn/modules";
 import { StateBadge, type Status } from "@/features/learn/state-badge";
 import { Button } from "@/components/ui/button";
 
-export type RoadmapProps = { title: string; outcome: string | null; modules: ModuleRow[]; capstone: { slug: string; title: string } | null; current: { code: string | null; title: string } | null };
+export type RoadmapProps = { title: string; outcome: string | null; modules: ModuleRow[]; capstone: { slug: string; title: string } | null; current: { code: string | null; title: string; started: boolean } | null };
 
 const BADGE: Record<ModuleStatus | "capstone", { state: Status; label?: string }> = { done: { state: "completed" }, current: { state: "now", label: "You are here" }, next: { state: "next" }, locked: { state: "locked" }, capstone: { state: "capstone" } };
 const moduleBadge = (s: ModuleStatus | "capstone") => <StateBadge {...BADGE[s]} />;
@@ -117,7 +117,7 @@ export function RoadmapView({ title, outcome, modules, capstone, current }: Road
               <span className="fx-mono-label text-fx-subtle">{sel.number ? `MODULE ${sel.number}` : "MODULE"} · {moduleBadge(sel.status)}</span>
               <h2 id="detail-h" className="text-[1.375rem] font-semibold tracking-tight">{sel.title}</h2>
               <p className="text-sm leading-relaxed text-text-secondary">{sel.lessons[0]?.moduleSummary}</p>
-              {sel.status === "current" && current && <div><Button shape="md" href="/learn/study">Continue {current.code ? `lesson ${current.code}` : "lesson"}</Button></div>}
+              {sel.status === "current" && current && <div><Button shape="md" href="/learn/study">{current.started ? "Continue" : "Start"} {current.code ? `lesson ${current.code}` : "lesson"}</Button></div>}
               {sel.status === "locked" && <p className="text-[0.8125rem] text-text-secondary">Opens when you finish the module before it.</p>}
             </div>
             <ol className="min-w-0 flex-[2_1_340px] border-t border-border">

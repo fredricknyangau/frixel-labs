@@ -38,6 +38,10 @@ test("onboarding: two questions, each with its reason, no handwriting question; 
   await signIn(page, fresh);
   await page.waitForURL(/\/learn\/welcome/); // a first visit is sent to the welcome questions
   await expect(page.getByRole("group")).toHaveCount(2);
+  // Until onboarding is saved there is nothing to wander into: no sidebar, drawer or bottom nav (the app bar and skip link stay).
+  await expect(page.locator("#fx-sidebar")).toHaveCount(0);
+  await expect(page.getByTestId("bottom-nav")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Skip to content" })).toHaveCount(1);
   await expect(page.getByText("So we can start you at the right place.")).toBeVisible();
   await expect(page.getByText(/So your dashboard keeps that goal in front of you/)).toBeVisible();
   await expect(page.getByText(/handwriting/i)).toHaveCount(0);
@@ -47,6 +51,7 @@ test("onboarding: two questions, each with its reason, no handwriting question; 
   await page.getByRole("button", { name: "Build and ship a small API" }).click();
   await page.getByRole("button", { name: "Save and open my dashboard" }).click();
   await page.waitForURL(/\/learn$/);
+  await expect(page.locator("#fx-sidebar")).toBeVisible();
   await expect(page.getByTestId("learning-goal")).toContainText("Build and ship a small API");
   await expect(page.getByTestId("profile-tip")).toBeVisible();
   await page.getByRole("button", { name: "Got it" }).click();
@@ -78,6 +83,12 @@ test("navigation: four areas on desktop and on a phone; a lesson highlights Path
   // Page 2 shows its own number in the section circle (CSS counters skip hidden sections, so the reader writes data-n).
   await page.getByRole("button", { name: /^Next:/ }).click();
   await expect(page.locator("#lesson-article > h2:not([hidden])").first()).toHaveAttribute("data-n", "2");
+  // Journal is a dashboard tab: exactly one item is highlighted, and it is Dashboard (Journal stays reachable under Me).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/learn/journal");
+  await expect(side.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+  await expect(side.getByRole("link", { name: "Journal" })).not.toHaveAttribute("aria-current", "page");
+  await expect(side.locator("[aria-current=page]")).toHaveCount(1);
 });
 
 test("own session: a custom goal and 37 minutes become the current session and fill the Plan step", async ({ page }) => {

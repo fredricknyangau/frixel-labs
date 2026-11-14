@@ -15,7 +15,7 @@ test.describe("learner shell", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // no horizontal page scroll
   });
 
-  test("1440px: the full sidebar shows, marks the current page, and Study partner is not a link", async ({ page }) => {
+  test("1440px: the full sidebar shows, marks the current page, and no planned feature is listed", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page);
     await expect(page.getByTestId("bottom-nav")).toBeHidden();
@@ -24,9 +24,8 @@ test.describe("learner shell", () => {
     await nav.getByRole("link", { name: "Roadmap" }).click();
     await expect(page).toHaveURL(/\/learn\/map/);
     await expect(nav.getByRole("link", { name: "Roadmap" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByText("Study partner")).toBeVisible();
-    await expect(page.getByRole("link", { name: /study partner/i })).toHaveCount(0);
-    await expect(page.getByText("PLANNED").first()).toBeVisible();
+    await expect(page.getByText("Study partner")).toHaveCount(0);
+    await expect(page.getByText("PLANNED")).toHaveCount(0);
   });
 
   test("keyboard: the skip link is first and moves focus to the main content", async ({ page }) => {

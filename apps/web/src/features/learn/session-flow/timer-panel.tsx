@@ -28,7 +28,10 @@ export function TimerPanel({ minutes, formBusy, step, msg, onStart, onStartBreak
       <div role="timer" aria-label={block ? `${isBreak ? "Break" : "Focus block"}, ${Math.floor(remaining / 60000)} minutes ${Math.ceil((remaining % 60000) / 1000)} seconds left` : "Timer not running"} className="font-mono text-[3.5rem] leading-none tracking-tight">{block ? fmt(remaining) : fmt(minutes * 60_000)}</div>
       <div className="flex gap-2">
         {block ? <Button shape="md" type="button" disabled={busy || formBusy} onClick={() => act(block.state === "paused" ? "resume" : "pause")} className="flex-1">{block.state === "paused" ? "Resume" : "Pause"}</Button>
-          : <Button shape="md" type="button" disabled={busy || formBusy} onClick={onStart} className="flex-1">Start</Button>}
+          : step === "plan"
+            // One start action per screen: while planning, "Start focus block" is the button; this panel only says what will happen.
+            ? <p className="m-0 flex min-h-11 flex-1 items-center rounded-md border border-dashed border-neutral-4 px-3 text-[0.8125rem] text-text-secondary" data-testid="timer-ready">Ready: starts when you press Start focus block.</p>
+            : <Button shape="md" type="button" disabled={busy || formBusy} onClick={onStart} className="flex-1">Start</Button>}
         <button type="button" disabled={busy || !block} onClick={() => act("cancel")} className="min-h-11 rounded-md border border-neutral-4 px-4 py-3 disabled:opacity-50">Reset</button>
       </div>
       {canFinish && !confirming && <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="min-h-11 rounded-md border border-accent px-3 font-semibold text-text-primary disabled:opacity-50">I&rsquo;m done</button>}

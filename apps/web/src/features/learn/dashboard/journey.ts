@@ -12,12 +12,35 @@ export const CLOSED: Unlocks = {
   method: { open: false, opensWhen: "Opens after three study sessions", have: 0, need: 3 },
 };
 
-export type Journey = {
-  d: Dashboard; prefs: Prefs; week: Week | null; ov: Overview | null; unlocks: Unlocks; userId: string | null; goal: string; first: string; dateLabel: string; isNew: boolean;
+export type Journey = DashboardHeaderData & {
+  d: Dashboard; prefs: Prefs; week: Week | null; ov: Overview | null; unlocks: Unlocks; 
   course: PathMap["courses"][number] | undefined; capstone: PathMap["capstone"]; modules: ModuleRow[];
   /** The module the learner is in now: the one holding the next lesson, else the first one not done. */
   current: ModuleRow | undefined; nextLesson: MapLesson | undefined; step: number;
 };
+
+
+/** What the three dashboard tabs (Today, Progress, Journal) show above their tab bar: the date, a greeting, the goal and the next study window. */
+export type DashboardHeaderData = { dateLabel: string; first: string; isNew: boolean; goal: string; userId: string | null; nextWindow: Week["nextWindow"] | null };
+type MeRes = Awaited<ReturnType<typeof apiGet<{ user: { id: string; displayName: string } | null }>>>;
+
+function buildHeader(me: MeRes, week: Week | null, ov: Overview | null, goal: string): DashboardHeaderData {
+  const first = (me.ok ? me.data.user?.displayName : "")?.split(/\s+/)[0] || "there";
+  const now = ov ? new Date(ov.today) : new Date();
+  const zone = week?.timeZone ?? "Africa/Nairobi";
+  const dateLabel = `${now.toLocaleDateString("en-GB", { weekday: "long", timeZone: zone })} · ${now.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone })}`.toUpperCase();
+  return { dateLabel, first, goal, isNew: !ov || (ov.sessionsCompleted === 0 && ov.lessonsDone === 0), userId: me.ok ? me.data.user?.id ?? null : null, nextWindow: week?.nextWindow ?? null };
+}
+
+/** Just the header reads, for tabs that do not need the whole journey (Journal). Same redirect to the welcome questions as the journey. */
+export async function loadDashboardHeader(here: string): Promise<DashboardHeaderData> {
+  const prefs = unwrap(await apiGet<Prefs>("/academy/me/preferences"), here) as Prefs;
+  if (!prefs.onboardingCompleted) redirect("/learn/welcome");
+  const [me, weekRes, ovRes, profRes] = await Promise.all([
+    apiGet<{ user: { id: string; displayName: string } | null }>("/auth/me"), apiGet<Week>("/academy/me/week"), apiGet<Overview>("/academy/me/overview"), apiGet<Profile>("/academy/me/profile"),
+  ]);
+  return buildHeader(me, weekRes.ok ? weekRes.data : null, ovRes.ok ? ovRes.data : null, profRes.ok ? profRes.data.learningGoal : "");
+}
 
 /** The reads behind Today and Progress (journey v2). One place, so both pages agree on "the next step". */
 export async function loadJourney(here: string): Promise<Journey> {
@@ -37,11 +60,9 @@ export async function loadJourney(here: string): Promise<Journey> {
   const current = (nextLesson && modules.find((m) => m.lessons.some((l) => l.id === nextLesson.id))) ?? modules.find((m) => m.status !== "done");
   const step = current && nextLesson ? current.lessons.findIndex((l) => l.id === nextLesson.id) + 1 : 0;
 
-  const first = (me.ok ? me.data.user?.displayName : "")?.split(/\s+/)[0] || "there";
-  const now = ov ? new Date(ov.today) : new Date();
-  const dateLabel = `${now.toLocaleDateString("en-GB", { weekday: "long", timeZone: week?.timeZone ?? "Africa/Nairobi" })} · ${now.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: week?.timeZone ?? "Africa/Nairobi" })}`.toUpperCase();
+  const header = buildHeader(me, week, ov, profRes.ok ? profRes.data.learningGoal : "");
   return {
-    d, prefs, week, ov, unlocks: unRes.ok ? unRes.data : CLOSED, userId: me.ok ? me.data.user?.id ?? null : null, goal: profRes.ok ? profRes.data.learningGoal : "", first, dateLabel, isNew: !ov || (ov.sessionsCompleted === 0 && ov.lessonsDone === 0),
+    d, prefs, week, ov, unlocks: unRes.ok ? unRes.data : CLOSED, ...header,
     course, capstone: map?.capstone ?? null, modules, current, nextLesson, step,
   };
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { apiSend } from "@/lib/client-api";
-import { LessonToolbar, NotebookPanel, ProgressRing } from "@/components/notebook";
+import { LessonToolbar, NotebookPanel } from "@/components/notebook";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { CodeCopy } from "./code-copy";
 import { pageMap } from "./pages";
@@ -203,7 +203,6 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
   );
 
   const reading = ra.state !== "idle";
-  const now = pages[page]!;
   const hasMargin = lesson.bodyHtml.includes('class="margin-note"');
   const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "2-digit" }).replaceAll("/", " / ");
   const show = (i: number) => !ready || page === i; // before hydration everything shows (no-JS reads as one scroll)
@@ -217,7 +216,6 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
           <p className="eyebrow"><span className="medium:hidden">Lesson {lesson.position.index} of {lesson.position.total}</span><span className="hidden medium:inline">{data.course.title} · {data.module.title} · Lesson {lesson.position.index} of {lesson.position.total}</span></p>
           <h1 id="lesson-title" className="fx-title mt-3">{lesson.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <ProgressRing value={page + 1} max={pages.length} label={`Page ${page + 1} of ${pages.length}: ${now.text}`} />
             <p className="text-sm text-text-secondary">About {lesson.estimatedMinutes} minutes (an estimate)</p>
           </div>
         </NotebookPanel>
@@ -258,7 +256,6 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
               </>
             )}
           </div>
-          <p className="ml-auto hidden text-sm text-text-secondary medium:block">Page {page + 1} of {pages.length}</p>
           <p role="status" aria-live="polite" className={`basis-full text-sm ${ra.status ? "text-text-primary" : "sr-only"}`}>{ra.status || (ra.supported === false ? "Read-aloud is not supported in this browser." : "")}</p>
         </LessonToolbar>
         {ra.supported === false && <p className="mb-4 text-sm text-text-secondary">Your browser does not support read-aloud. The lesson text is unaffected; try a current desktop or mobile browser.</p>}

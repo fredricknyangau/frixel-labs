@@ -24,7 +24,7 @@ for (const w of [1024, 1440] as const) {
     await expect(page.getByRole("button", { name: "Expand sidebar" })).toHaveAttribute("aria-expanded", "false");
     // Rail: every link keeps its accessible name; the badge becomes a dot with screen-reader text.
     await expect(page.getByRole("navigation", { name: "Academy" }).getByRole("link", { name: "Roadmap" })).toBeVisible();
-    await expect(page.getByText("Study partner")).toBeHidden();
+    await expect(page.getByText("Study partner")).toHaveCount(0);
     const cookies = await page.context().cookies();
     const c = cookies.find((k) => k.name === "fx_sidebar")!;
     expect(c.value).toBe("collapsed"); expect(c.sameSite).toBe("Lax"); expect(c.expires - Date.now() / 1000).toBeGreaterThan(300 * 86400);
@@ -69,8 +69,7 @@ for (const w of [360, 390] as const) {
     await more.focus(); await page.keyboard.press("Enter");
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText("Study partner")).toBeVisible();
-    await expect(sheet.getByRole("link", { name: /study partner/i })).toHaveCount(0);
+    await expect(sheet.getByText("Study partner")).toHaveCount(0);
     for (const label of ["Journal", "Method trial"]) await expect(sheet.getByRole("link", { name: label })).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Send feedback" })).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();

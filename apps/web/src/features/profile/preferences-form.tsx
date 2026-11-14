@@ -45,7 +45,7 @@ export function PreferencesForm({ prefs, methods, timeZone }: { prefs: Prefs; me
     else if (failed) setFailure(failed);
     else setMessage("Saved. New lengths apply to your next focus block.");
   }
-  const chk = "flex min-h-11 items-center gap-3 text-sm";
+  const chk = "flex min-h-11 w-full cursor-pointer items-center gap-3 text-sm";
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-6">
       <DurationControl label="Focus block length" value={focus} onChange={setFocus} range={FOCUS} onValid={(ok) => setValid((v) => ({ ...v, focus: ok }))} />

@@ -121,7 +121,7 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
 
   return (
     <section id="quiz" aria-labelledby="quiz-h" className="nb-panel nb-grid scroll-mt-32 p-4 sm:p-6">
-      <h2 id="quiz-h" className="text-h3 font-medium">Check your understanding</h2>
+      <h2 id="quiz-h" className="text-h3 font-medium">Check yourself</h2>
       <p className="mt-2 text-sm text-text-secondary">
         {data.questions.length} questions. Pass mark {data.passMarkPercent}%. {data.attemptsAllowed === null ? "Unlimited attempts." : `Attempts used: ${attempts.length} of ${data.attemptsAllowed}.`} There is no timer, and every attempt is kept.
       </p>
