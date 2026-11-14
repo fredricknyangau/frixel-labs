@@ -1,0 +1,105 @@
+slug: build-with-ai-ship-it-properly
+title: "Build with AI, Ship It Properly"
+summary: >-
+  Seven modules, from a first live page to a capstone you defend live. You use
+  an AI coding assistant throughout, and you learn to direct it, read and check
+  what it writes, test it, secure it and deploy it. Reference stack: TypeScript,
+  Node.js and PostgreSQL. Vendor-neutral: lessons name tool categories, not
+  products. Modules 00 and 01 are written as draft lessons; the reused lessons
+  in 02 and 03 are written; every other lesson is a labelled draft outline.
+outcomes:
+  - Deploy a page from a Git repository and explain how it reached the web
+  - Predict and explain AI-written code before you run or accept it
+  - Specify a feature with acceptance criteria and tests before asking for code
+  - Design a PostgreSQL schema whose constraints catch bad AI-written code
+  - Review an AI-generated change with a checklist and find its defects
+  - Secure an app against leaked secrets, injection and cross-user access
+  - Ship an app for a real user and defend its design live
+prerequisites_text:
+  - A phone or laptop with a modern web browser
+  - Module 00 sets up everything else from zero, with no payment card
+  - A laptop, or scheduled access to one, from module 03 onward
+status: published
+status_label: Flagship pilot (draft, under review)
+owner: Fred
+reviewer: pending
+review_status: draft
+self_enrol: false
+capstone_supports: [discovery, requirements, design, development, verification, release, operations, evaluation]
+modules:
+  - slug: 00-setup-and-first-win
+    title: "Setup and a first win"
+    summary: "Plan your data and device, open free accounts without a card, and put a page of your own on the web in your first session."
+    lessons:
+      - your-study-budget
+      - accounts-without-a-card
+      - your-first-live-page
+      - change-it-push-it-see-it
+      - how-this-course-uses-ai
+  - slug: 01-work-with-ai-as-an-engineer
+    title: "Work with AI as an engineer"
+    summary: "What a model actually does, why it varies and invents things, and the habits that keep you in charge: predict, explain, verify."
+    lessons:
+      - what-a-model-reads-and-writes
+      - why-outputs-vary
+      - why-models-invent-facts
+      - verify-before-you-trust
+      - predict-then-run
+      - explain-it-in-plain-english
+      - how-you-use-ai-changes-what-you-learn
+      - break-the-debugging-spiral
+  - slug: 02-specify-before-you-prompt
+    title: "Specify before you prompt"
+    summary: "Write what you want precisely enough to check: specifications, instructions, examples, acceptance criteria and a test set."
+    lessons:
+      - the-parts-of-a-specification
+      - instructions-a-model-cant-misread
+      - examples-and-delimiters
+      - iterating-with-before-and-after
+      - acceptance-criteria-before-code
+      - json-your-code-validates
+      - a-test-set-for-your-prompt
+  - slug: 03-your-apps-data
+    title: "Your app's data"
+    summary: "PostgreSQL as the last line of defence: keys, relationships and constraints that reject bad data, even when the code is wrong."
+    lessons:
+      - tables-rows-and-keys
+      - relationships-and-foreign-keys
+      - constraints-as-enforced-rules
+      - money-time-and-phone-numbers
+      - parameterised-queries
+      - migrations-without-losing-data
+      - review-an-ai-proposed-schema
+      - free-tier-databases-that-sleep-or-expire
+  - slug: 04-build-with-an-ai-assistant
+    title: "Build with an AI assistant"
+    summary: "Small steps, tests first, real packages, reviewed diffs and hypothesis-first debugging, ending in one feature shipped end to end."
+    lessons:
+      - plan-a-vertical-slice
+      - tests-first-then-prompt
+      - is-that-package-real
+      - review-the-diff
+      - debug-across-the-stack
+      - build-sprint-one-feature
+  - slug: 05-make-it-safe
+    title: "Make it safe"
+    summary: "Secrets, untrusted input, authorization, prompt injection, spend limits and Kenya's Data Protection Act, taught by breaking and fixing real examples."
+    lessons:
+      - secrets-are-not-source-code
+      - untrusted-input-and-output
+      - authentication-is-not-authorization
+      - prompt-injection-and-tool-boundaries
+      - cap-model-output-and-spend
+      - personal-data-and-kenyas-dpa
+      - when-things-go-wrong
+      - security-review-a-classmates-app
+  - slug: 06-ship-and-defend
+    title: "Ship and defend"
+    summary: "Solve a real local problem in a small scope, deploy it, document it, and defend every decision in a live review."
+    lessons:
+      - find-a-real-user
+      - plan-your-capstone
+      - build-in-controlled-increments
+      - deploy-and-observe
+      - your-engineering-record
+      - defend-your-work

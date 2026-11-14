@@ -3,7 +3,9 @@
 
 > **Updated by doc 11 (2026-11-06):** [11 - Research, positioning and market gaps](11-research-and-positioning.md) is the build spec and overrides older docs where they conflict. Pomodoro/focus timer, method trials, session planning and the journal are in the first release; the handwriting fonts Kalam and Caveat are approved for the Academy; the Academy is free during the pilot.
 
-> **Pilot path (2026-11-07):** the pilot is **Prompt Engineering: From Prompt to Production**, an original Frixel path (see [11 §5a](11-research-and-positioning.md)). PostgreSQL Foundations for Backend Engineers is a **proposed** path. Where older documents name PostgreSQL as the pilot, read this note first.
+> **Flagship (2026-11-14):** the only path is now **Build with AI, Ship It Properly** (`build-with-ai`). See [12 - Flagship path](12-flagship-build-with-ai.md), which overrides the pilot-path note below and doc 11 §5a. The Prompt Engineering and PostgreSQL Foundations paths and their courses are retired.
+
+> **Pilot path (2026-11-07, superseded by doc 12):** the pilot is **Prompt Engineering: From Prompt to Production**, an original Frixel path (see [11 §5a](11-research-and-positioning.md)). PostgreSQL Foundations for Backend Engineers is a **proposed** path. Where older documents name PostgreSQL as the pilot, read this note first.
 
 **Status:** Proposed product specification  
 **Last reviewed:** 2026-11-04  
@@ -45,6 +47,7 @@ These are connected but distinct loops. Not every lesson must produce a capstone
 | 09 | [Engineering capstone framework](09-engineering-capstone-framework.md) | SDLC stages, evidence, rubrics, graduation requirements |
 | 10 | [Engineering tools and platform selection](10-engineering-tools-and-platform-selection.md) | Tool literacy, selection criteria, reference stack, onboarding standards |
 | 11 | [Research, positioning and market gaps](11-research-and-positioning.md) | **Build spec (overrides older docs):** positioning, Fred's 11 features, gaps G1-G11, notebook visual spec |
+| 12 | [Flagship path: Build with AI, Ship It Properly](12-flagship-build-with-ai.md) | Unified research (Claude, ChatGPT, Gemini), competencies, syllabus, assessment, capstones, stack and review cadence |
 
 ## Strategic decisions
 

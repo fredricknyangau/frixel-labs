@@ -14,25 +14,25 @@ describe('academy v2 content publishing', () => {
   afterAll(async () => { await t.app.close(); });
   beforeEach(async () => { await resetDatabase(t.prisma); });
 
-  it('publishes the real pilot content, with competencies, proposed modules and the fictional capstone brief, idempotently', async () => {
+  it('publishes the real flagship content, with competencies and the fictional capstone brief, idempotently', async () => {
     const first = await publisher.publish(REAL);
-    expect(first.courses.map((c) => c.slug).sort()).toEqual(['prompt-engineering', 'prompt-engineering-pilot', 'relational-foundations', 'working-with-ai']);
+    expect(first.courses.map((c) => c.slug).sort()).toEqual(['build-with-ai-ship-it-properly']);
     const snapshot = async () => ({
       lessonVersions: await t.prisma.lessonVersion.count(), courseVersions: await t.prisma.courseVersion.count(),
       questions: await t.prisma.question.count(), competencies: await t.prisma.competency.count(), links: await t.prisma.lessonCompetency.count(),
       capstones: await t.prisma.capstoneDefinition.count(),
     });
     const s1 = await snapshot();
-    expect(s1.lessonVersions).toBe(33);
-    expect(s1.competencies).toBe(26);
-    expect(s1.capstones).toBe(2);
+    expect(s1.lessonVersions).toBe(48);
+    expect(s1.competencies).toBe(50);
+    expect(s1.capstones).toBe(1);
     const second = await publisher.publish(REAL);
     expect(second.courses.every((c) => c.lessonsCreated.length === 0 && c.courseVersion === 'unchanged')).toBe(true);
     expect(await snapshot()).toEqual(s1);
 
-    const path0 = await t.prisma.learningPath.findUniqueOrThrow({ where: { slug: 'postgresql-foundations' } });
-    expect((path0.proposedModules as { title: string }[]).length).toBe(6);
-    const cap = await t.prisma.capstoneDefinition.findUniqueOrThrow({ where: { slug: 'postgresql-foundations-capstone' } });
+    const path0 = await t.prisma.learningPath.findUniqueOrThrow({ where: { slug: 'build-with-ai' } });
+    expect(path0.status).toBe('published');
+    const cap = await t.prisma.capstoneDefinition.findUniqueOrThrow({ where: { slug: 'build-with-ai-capstone' } });
     const brief = cap.clientBrief as { fictional: boolean; milestones: unknown[] };
     expect(brief.fictional).toBe(true);
     expect(brief.milestones).toHaveLength(8);

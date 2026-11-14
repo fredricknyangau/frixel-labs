@@ -165,12 +165,12 @@ You have four main options, from simplest to most work:
 1. **Trim**: remove anything the task does not need, such as unused columns, signatures or old messages.
 2. **Split**: process the document in parts that each fit, then combine the results.
 3. **Summarise first**: summarise each part, then work on the summaries. Some detail is lost, so check that nothing you need was dropped.
-4. **Retrieve**: send only the passages relevant to the question. Module 5 covers this.
+4. **Retrieve**: send only the passages relevant to the question.
 
 Whichever you pick, test that the information you care about is actually used. Put a known fact near the start of the input and check that the reply reflects it.
 
 ::: project milestone=discovery
-In your capstone discovery notes, write down the biggest documents your assistant will have to read, and whether they could fit in one request.
+In your capstone discovery notes, write down the biggest thing you will hand a coding assistant at once (a file, a schema, an error log), and whether it could fit in one request.
 :::
 
 ## Try it

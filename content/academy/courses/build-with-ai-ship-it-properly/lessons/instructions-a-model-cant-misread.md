@@ -7,7 +7,7 @@ outcomes:
   - Write a check, by hand or in code, that tells you whether an output followed the instruction
   - Keep untrusted text apart from your instructions by marking it as data
 prerequisites_text: []
-requires: [order-and-position]
+requires: [the-parts-of-a-specification]
 review_status: draft
 competencies:
   - { slug: write-checkable-instructions, outcomes: [0, 1] }
@@ -17,7 +17,7 @@ summary: |
   2. State the contract: length, format, audience.
   3. If you can't check the output, rewrite the instruction.
 next_step: |
-  Next: **Roles and system prompts**. Decide what belongs in the system prompt and what belongs in a message.
+  Next: **Examples and delimiters**. Show the model the pattern, and keep your instructions apart from the data.
 quiz:
   pass_mark: 80
   shuffle: true

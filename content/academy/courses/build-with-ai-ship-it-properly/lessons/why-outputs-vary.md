@@ -169,7 +169,7 @@ Decide for each output how much variation you can accept:
 Then test properly: run the prompt several times on several inputs, and record how many runs behave as required. One good run proves little.
 
 ::: project milestone=requirements
-For each output of your capstone assistant, mark it Exact, Same meaning, or Open. This becomes part of your requirements.
+For each output your capstone gets from a model (generated code counts), mark it Exact, Same meaning, or Open. This becomes part of your requirements.
 :::
 
 ## Try it

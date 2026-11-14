@@ -1,5 +1,79 @@
-# Competencies for the Academy paths. Each maps to one real engineering task. Lessons reference them by slug (`competencies:`) with the outcomes each covers.
+# Competencies for the flagship path "Build with AI, Ship It Properly" (docs/04-product/academy/12, 2026-11-14).
+# Each maps to one real engineering task. Lessons reference them by slug (`competencies:`) with the outcomes each covers.
 competencies:
+  # 00 Setup and a first win
+  - slug: plan-study-setup
+    title: Plan study around data, device and time
+    job_task: Plan a working session so it fits the data bundle, the device and the time available, and measure what it actually used.
+  - slug: open-accounts-safely
+    title: Open developer accounts safely
+    job_task: Set up a Git host, an editor and a hosting account on free tiers without entering a payment card, with two-factor sign-in and a record of each tier.
+  - slug: deploy-a-static-page
+    title: Deploy a page and verify it
+    job_task: Publish a static page from a Git repository to a public HTTPS address and confirm from a second device that it loads.
+  - slug: commit-and-explain
+    title: Make a change you can explain
+    job_task: Make a small change, commit it with a message that says why, push it, and explain how the change reached the live site.
+  - slug: log-ai-use
+    title: Keep an AI-use log
+    job_task: Record, for each piece of work, what an AI tool drafted, what you changed or rejected, and how you checked it.
+  # 01 Work with AI as an engineer
+  - slug: explain-model-limits
+    title: Explain why AI output varies and can be wrong
+    job_task: Explain to a product owner why an AI feature can give different or wrong answers, and which checks must exist before it ships.
+  - slug: budget-context
+    title: Budget the context window
+    job_task: Decide whether a task's instructions, data and reply fit in a model's context window, and trim, split or summarise on purpose when they do not.
+  - slug: control-variation
+    title: Decide how much variation a feature can tolerate
+    job_task: Classify each output of an AI feature as exact, same-meaning or open, and set the prompt and settings so each is repeatable enough to test.
+  - slug: recognise-fabrication
+    title: Prevent and detect invented answers
+    job_task: Write a prompt that answers only from a supplied source and returns a fixed reply when the source lacks the answer, and show it with questions the source cannot answer.
+  - slug: ask-precise-questions
+    title: Ask AI tools precise, checkable questions
+    job_task: Write a prompt with enough context and a defined expected result so the answer can be checked.
+  - slug: verify-ai-output
+    title: Verify AI output before trusting it
+    job_task: Check AI-suggested code or SQL against documentation and a test before it reaches a code review.
+  - slug: disclose-ai-use
+    title: Disclose how AI was used
+    job_task: Record in a pull request or decision record which AI tools were used, for what, and what you verified.
+  - slug: read-code-before-running
+    title: Predict what code does before running it
+    job_task: Read an unfamiliar AI-written function, write down its output for several inputs before running it, and explain any difference you find.
+  - slug: explain-code-plainly
+    title: Explain code in plain English
+    job_task: Explain a generated function or endpoint to a reviewer, covering its inputs, outputs, side effects and failure cases, without reading the AI's own explanation.
+  - slug: choose-ai-mode
+    title: Choose how to use AI for a task
+    job_task: Decide for a task whether to work without AI, ask AI conceptual questions, or let it draft code you then review, and justify the choice.
+  - slug: debug-with-a-hypothesis
+    title: Debug with a hypothesis first
+    job_task: Reproduce a failure, write a hypothesis and a check for it, and only then ask an AI tool a targeted question instead of pasting the error back.
+  # 02 Specify before you prompt
+  - slug: write-prompt-spec
+    title: Write a prompt specification
+    job_task: Write a prompt specification another engineer can run and get the same behaviour.
+  - slug: write-checkable-instructions
+    title: Write instructions you can check
+    job_task: Rewrite a vague instruction as a contract (length, format, audience) and write a check, by hand or in code, for the output.
+  - slug: use-examples-delimiters
+    title: Use examples and delimiters
+    job_task: Add varied few-shot examples and delimiters to a prompt so the output follows the required pattern and untrusted text is kept apart from instructions.
+  - slug: iterate-with-evidence
+    title: Iterate on a prompt with evidence
+    job_task: Change one thing at a time, compare versions on a fixed input set and keep a versioned notebook entry for each change.
+  - slug: write-acceptance-criteria
+    title: Write acceptance criteria before code
+    job_task: Turn a feature request into acceptance criteria that cover the valid case, missing data, permissions and invalid transitions, before asking for any code.
+  - slug: structured-output
+    title: Get reliable structured output
+    job_task: Make a feature return JSON that matches a schema, validate it in code, and retry or fail safely when it does not.
+  - slug: build-evaluation-set
+    title: Build an evaluation set
+    job_task: Build an evaluation set with expected outputs, including Swahili, empty and malformed inputs, and report pass rates for each prompt version.
+  # 03 Your app's data
   - slug: design-table-keys
     title: Give every record a reliable identity
     job_task: Choose primary and unique keys for a new table so duplicate records cannot be stored.
@@ -15,69 +89,72 @@ competencies:
   - slug: place-validation
     title: Decide where validation belongs
     job_task: Decide which rules the database must enforce and which the application should also check for friendly messages.
-  - slug: ask-precise-questions
-    title: Ask AI tools precise, checkable questions
-    job_task: Write a prompt with enough context and a defined expected result so the answer can be checked.
-  - slug: verify-ai-output
-    title: Verify AI output before trusting it
-    job_task: Check AI-suggested code or SQL against documentation and a test before it reaches a code review.
-  - slug: disclose-ai-use
-    title: Disclose how AI was used
-    job_task: Record in a pull request or decision record which AI tools were used, for what, and what you verified.
-  # Prompt Engineering path (2026-11-07). The first seven are used by written lessons (modules 1 and 2).
-  - slug: explain-model-limits
-    title: Explain why AI output varies and can be wrong
-    job_task: Explain to a product owner why an AI feature can give different or wrong answers, and which checks must exist before it ships.
-  - slug: budget-context
-    title: Budget the context window
-    job_task: Decide whether a task's instructions, data and reply fit in a model's context window, and trim, split or summarise on purpose when they do not.
-  - slug: control-variation
-    title: Decide how much variation a feature can tolerate
-    job_task: Classify each output of an AI feature as exact, same-meaning or open, and set the prompt and settings so each is repeatable enough to test.
-  - slug: recognise-fabrication
-    title: Prevent and detect invented answers
-    job_task: Write a prompt that answers only from a supplied source and returns a fixed reply when the source lacks the answer, and show it with questions the source cannot answer.
-  - slug: write-prompt-spec
-    title: Write a prompt specification
-    job_task: Write a prompt specification another engineer can run and get the same behaviour.
-  - slug: use-examples-delimiters
-    title: Use examples and delimiters
-    job_task: Add varied few-shot examples and delimiters to a prompt so the output follows the required pattern and untrusted text is kept apart from instructions.
-  - slug: iterate-with-evidence
-    title: Iterate on a prompt with evidence
-    job_task: Change one thing at a time, compare versions on a fixed input set and keep a versioned notebook entry for each change.
-  # Proposed (modules 3 to 8, not yet used by any lesson).
-  - slug: structured-output
-    title: Get reliable structured output
-    job_task: Make a feature return JSON that matches a schema, validate it in code, and retry or fail safely when it does not.
-  - slug: build-evaluation-set
-    title: Build an evaluation set
-    job_task: Build a 20-case evaluation set with expected outputs and a rubric, and report pass rates for each prompt version.
-  - slug: ground-answers
-    title: Ground answers in your own data
-    job_task: Make an assistant answer only from supplied documents, cite the passage, and say it does not know when the documents do not answer.
-  - slug: decide-agent-permissions
-    title: Decide what an agent may do without approval
-    job_task: Decide which tool actions an agent may take on its own, which need human approval, and what stops it from running away.
+  - slug: model-money-time-phones
+    title: Store money, time and phone numbers correctly
+    job_task: Store Kenyan shilling amounts as integers or NUMERIC (never floats), timestamps with a time zone, and phone numbers in one normalised format.
+  - slug: write-parameterised-sql
+    title: Write parameterised SQL
+    job_task: Rewrite a query that builds SQL from user input into a parameterised query, and show the injection it prevents.
+  - slug: migrate-safely
+    title: Change a schema without losing data
+    job_task: Write and apply a migration that adds a column and a constraint to a table that already holds rows, and verify the data survived.
+  - slug: review-ai-schema
+    title: Review an AI-proposed schema
+    job_task: Find and fix the flaws in an AI-generated schema (float money, missing keys or constraints, missing owner filters) before any code depends on it.
+  - slug: choose-persistent-database
+    title: Choose a database tier that will not vanish
+    job_task: Pick a free hosted PostgreSQL tier for a project that must outlive the course, and plan for its pause, sleep and deletion rules.
+  # 04 Build with an AI assistant
+  - slug: plan-small-slices
+    title: Plan a feature in small slices
+    job_task: Split a feature into steps small enough to review in 15 minutes, and write a repository rules file that pins versions and bans deprecated patterns.
+  - slug: test-first
+    title: Write failing tests before generated code
+    job_task: Write failing tests for the valid, empty, invalid and unauthorised cases before accepting an AI implementation, and check none were weakened afterwards.
+  - slug: verify-dependencies
+    title: Verify every dependency
+    job_task: Check each AI-suggested package on its official registry (name, publisher, releases, licence) before installing it, and reject one that does not check out.
+  - slug: review-ai-diff
+    title: Review an AI-generated diff
+    job_task: Apply the review checklist to an AI-generated pull request and find hidden stubs, deleted tests, deprecated calls and missing checks.
+  - slug: debug-across-layers
+    title: Debug across browser, API and database
+    job_task: Trace a failing feature through the browser, the API logs and the database to its cause, and prove the fix with a test.
+  # 05 Make it safe
+  - slug: keep-secrets-out
+    title: Keep secrets out of code
+    job_task: Move every secret into server-side environment variables, prove none is in Git history, and rotate one that leaked.
+  - slug: handle-untrusted-io
+    title: Handle untrusted input and output
+    job_task: Validate request data on the server and escape output, and fix an injection or cross-site scripting flaw in generated code.
+  - slug: enforce-authorization
+    title: Enforce authorization per resource
+    job_task: Make every data route check that the signed-in user may access this specific record, and prove it with a test using another user's ID.
   - slug: resist-prompt-injection
-    title: Show a prompt resists injection
-    job_task: Show a prompt resists a known injection attack, with the attack text, the result and the fix recorded as a test.
+    title: Show a feature resists prompt injection
+    job_task: Show an AI feature resists a known injection attack, with the attack text, the result and the fix recorded as a test.
+  - slug: cap-llm-spend
+    title: Cap model output and spend
+    job_task: Validate model output against a schema and clamp tokens, timeouts and per-user spend on the server so one user cannot exhaust the budget.
   - slug: review-privacy-dpa
     title: Review personal-data handling against the Data Protection Act
-    job_task: Review an AI feature's use of personal data against Kenya's Data Protection Act, 2019, and record what is collected, why, and what is not sent to the model.
-  - slug: operate-ai-feature
-    title: Operate an AI feature
-    job_task: Estimate cost and latency, monitor the feature without logging personal data, and run an incident response when it gives a harmful or wrong answer.
-  # Prompt Engineering pilot course (hand-off v3, 2026-11-07). Used by the lesson stubs and lesson 2.1.
-  - slug: set-up-prompt-workbench
-    title: Set up a prompt workbench
-    job_task: Open an API playground, keep an API key out of source code, and keep a notebook of every prompt tried with its result.
-  - slug: place-text-in-long-prompts
-    title: Place instructions and source text in long prompts
-    job_task: Arrange the task and a long source document in a prompt so the task is not missed, and check the result on a few cases.
-  - slug: write-checkable-instructions
-    title: Write instructions you can check
-    job_task: Rewrite a vague instruction as a contract (length, format, audience) and write a check, by hand or in code, for the output.
-  - slug: choose-reasoning-style
-    title: Decide when to ask for step-by-step reasoning
-    job_task: Decide for a given task whether asking for step-by-step reasoning improves the result enough to justify the extra length, and test it.
+    job_task: Review an app's use of personal data against Kenya's Data Protection Act, 2019, and record what is collected, why, for how long, and what never leaves the server.
+  - slug: respond-to-breach
+    title: Prepare for a data breach
+    job_task: Write a breach-response note for an app that says who is told what within 72 hours, and log events without leaking personal data.
+  - slug: review-peer-security
+    title: Security-review someone else's app
+    job_task: Review a classmate's deployed app with the checklist, try injection and cross-user access, and write findings they can act on.
+  # 06 Ship and defend
+  - slug: scope-with-a-real-user
+    title: Scope a project with a real user
+    job_task: Interview a real user, agree a small scope with acceptance criteria, and record what is out of scope.
+  - slug: deploy-and-observe
+    title: Deploy and observe an app
+    job_task: Deploy an app with separate development and production configuration, a health check and logs you can use to diagnose a failure.
+  - slug: document-and-disclose
+    title: Document what you shipped
+    job_task: Write a README with setup steps, tested versions, known limits and an AI-use disclosure another engineer can rely on.
+  - slug: defend-engineering-decisions
+    title: Defend your engineering decisions
+    job_task: Explain your design, data, security and test decisions under questioning, and make a small requested change live.

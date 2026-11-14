@@ -7,7 +7,7 @@ outcomes:
   - Verify an AI answer with documentation and a test before using it
   - Decide when not to use AI, and disclose when you did
 prerequisites_text:
-  - PostgreSQL 16 and psql available locally (for the worked example)
+  - "Optional: PostgreSQL 16 and psql. The worked example shows its real output, so you can follow it by reading"
 requires: []
 review_status: draft
 setup_guide: postgresql-nodejs-ubuntu-24-04
@@ -22,7 +22,7 @@ summary: |
   - Do not use AI where you could not tell a wrong answer from a right one, or where you must not share the data.
   - **Disclose** what you used it for and what you checked.
 next_step: |
-  Next: apply this in your capstone. The brief asks for a short AI-use disclosure, and your decision records should say what you checked.
+  Next: **Predict, then run**. Read AI-written code before you execute it, and find out what you actually understood.
 quiz:
   pass_mark: 80
   shuffle: true

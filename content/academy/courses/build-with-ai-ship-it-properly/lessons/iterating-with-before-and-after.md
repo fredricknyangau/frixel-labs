@@ -18,7 +18,7 @@ summary: |
   - Keep a **notebook entry per version**: version number, what changed and why, the inputs, the results, and the decision (keep or revert).
   - A change that fixes one case can break another. The notebook shows it.
 next_step: |
-  Next, module 3 (proposed): **Reliable, structured output**. Until it is written, apply this lesson by building the first version of your capstone prompt specification.
+  Next: **Acceptance criteria before code**. The same discipline, applied to the features you build.
 quiz:
   pass_mark: 80
   shuffle: true
@@ -120,7 +120,7 @@ Build a small **fixed set of inputs** and keep it the same across versions: norm
 | Missing data | Fail | Pass |
 | Out of scope | Pass | Fail |
 
-Here v2 fixed one case and broke another. Without the fixed set you would not have noticed. Module 4 turns this into a proper evaluation with expected outputs and pass rates.
+Here v2 fixed one case and broke another. Without the fixed set you would not have noticed. Later in this module, *A test set for your prompt* turns this into a proper evaluation with expected outputs and pass rates.
 
 ## Worked example: a farm records summary
 
@@ -168,7 +168,7 @@ Keep every version, like source code. A notebook entry per version:
 Use the Academy journal, a text file or a Git repository. What matters is that the entries exist and are never edited after the fact. Module 4 treats prompts as files in version control.
 
 ::: project milestone=design
-Your capstone's prompt specification is versioned. Every change you make from now on gets an entry like the one above.
+Every prompt in your capstone is versioned. Each change you make from now on gets an entry like the one above, next to your AI-use log.
 :::
 
 ## Try it

@@ -17,7 +17,7 @@ summary: |
   - A **partial unique index** applies a uniqueness rule to only some rows.
   - Application validation gives friendly messages; database constraints give the guarantee. Use both.
 next_step: |
-  That completes the first module. Next course (not yet written): **querying data with SQL**.
+  Next: **Money, time and phone numbers** (draft). Choosing column types an AI tool often gets wrong.
 competencies:
   - { slug: enforce-rules-in-database, outcomes: [0] }
   - { slug: read-constraint-errors, outcomes: [1] }

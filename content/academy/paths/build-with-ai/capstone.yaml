@@ -1,0 +1,57 @@
+title: Build and defend a chama contribution tracker
+level: foundation
+summary: >-
+  A client-style brief for a contribution tracker for a savings group, built
+  with an AI assistant and taken through the eight SDLC stages. The client in
+  this brief is fictional. In module 06 you may solve the same problem, or the
+  shop or clinic brief, for a real local user who agrees to test your app.
+brief:
+  fictional: true
+  client: "Upendo Savings Group (fictional): a made-up 20-member chama used only for this exercise"
+  problem: >-
+    The treasurer records monthly contributions in a notebook and a WhatsApp
+    group. M-Pesa confirmation messages get pasted twice, members cannot see
+    their own totals without asking, and nobody can say who corrected a figure
+    or when. The group wants a small web app the treasurer can use on a phone.
+  users:
+    - The treasurer, who records contributions and fines, and checks the monthly totals
+    - Members, who see only their own contributions, fines and statement
+  constraints:
+    - Built in TypeScript on Node.js with PostgreSQL 16, using any approved AI assistant; every AI-written change is reviewed with the course checklist
+    - The same M-Pesa reference can never be recorded twice; the database enforces it, not only the code
+    - Amounts are positive whole shillings stored as integers, never floating-point numbers
+    - Corrections are new rows that point at the row they correct; history is never overwritten
+    - A member can never read another member's records, whatever ID they put in the address
+    - No live M-Pesa payments or payouts; the Daraja sandbox is an optional stretch goal only
+    - No real member data in the demonstration; use invented names and numbers unless a real group has agreed in writing and the privacy safeguards are in place
+  acceptance_criteria:
+    - Recording the same M-Pesa reference twice is rejected by the database
+    - A zero, negative or fractional amount is rejected by the database
+    - A member signed in as one person gets a 404 for another member's statement
+    - A correction appears as a new row with who made it and when; the original row is unchanged
+    - A member statement for a month matches a hand-calculated total in a test
+    - The app is deployed on a database tier that does not expire, with no secrets in the repository or its history
+    - The AI-use log records at least one AI suggestion you rejected and why
+    - In the defence you explain the insert path and its constraints, and make a small requested change live
+  milestones:
+    - { stage: discovery, deliverable: "A one-page problem statement: who the users are, what goes wrong today, and what is out of scope (payments, loans)" }
+    - { stage: requirements, deliverable: "Numbered requirements with acceptance criteria, including the duplicate-reference, correction and cross-member cases" }
+    - { stage: design, deliverable: "A schema with keys and constraints, a decision record for how duplicates and corrections are handled, and a personal-data inventory" }
+    - { stage: development, deliverable: "Small reviewed pull requests that each pass tests, with an AI-use log entry for every AI-assisted change" }
+    - { stage: verification, deliverable: "Tests for every acceptance criterion, a completed review checklist on your biggest AI-written change, and a peer security review" }
+    - { stage: release, deliverable: "A deployed app with separate development and production configuration, and a README another person can follow" }
+    - { stage: operations, deliverable: "A health check, logs that contain no personal data, a backup note and a 72-hour breach-response note" }
+    - { stage: evaluation, deliverable: "A live defence: explain the design, show a failing and a passing test, name what the AI got wrong, and make a small change live" }
+  decision_record_template: |
+    Title: (a short name for the decision)
+    Context: (what problem and constraints led to this decision)
+    Options: (at least two options you considered, with one line each)
+    Decision: (what you chose and why)
+    Consequences: (what gets easier, what gets harder, what you will watch for)
+  ai_disclosure_template: |
+    Tools used: (which AI assistant and, where shown, which model; write "none" if none)
+    What it drafted: (which files or functions)
+    What I changed: (and why)
+    What I rejected: (at least one suggestion, and why)
+    How I verified it: (tests, documentation, the review checklist)
+    Data shared: (confirm no secrets or real personal data went into a prompt)

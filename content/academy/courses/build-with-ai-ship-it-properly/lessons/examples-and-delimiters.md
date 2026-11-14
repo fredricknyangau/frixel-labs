@@ -8,7 +8,7 @@ outcomes:
   - Use delimiters to separate instructions from input data, and explain why this helps but does not make input safe
 prerequisites_text:
   - "Lesson: The parts of a specification"
-requires: [the-parts-of-a-specification]
+requires: [instructions-a-model-cant-misread]
 review_status: draft
 competencies:
   - { slug: use-examples-delimiters, outcomes: [0, 1, 2] }
@@ -16,7 +16,7 @@ summary: |
   - **Few-shot examples** show the model an input and the exact output you want. Use a few, not dozens.
   - Choose examples that **cover the hard cases** (missing data, another language, out of scope). Vary them so the model does not copy an accident.
   - **Delimiters** mark where the data starts and ends, so instructions and data are not mixed.
-  - Delimiters help the model and make prompts readable. They **do not make untrusted input safe**: module 7 covers that.
+  - Delimiters help the model and make prompts readable. They **do not make untrusted input safe**: module 05, *Make it safe*, covers that.
 next_step: |
   Next: **Iterating with before and after**. Change one thing at a time and record what happened.
 quiz:
@@ -197,7 +197,7 @@ Write the classifier prompt above with your own three invented examples. Test it
 :::
 
 ::: project milestone=verification
-Your capstone needs tests that try to break the assistant. Collect the odd inputs you find here. They become test cases.
+If your capstone has an AI feature (for example the shop brief's order parser), it needs tests that try to break it. Collect the odd inputs you find here. They become test cases.
 :::
 
 ## Sources

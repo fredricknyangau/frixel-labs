@@ -1,0 +1,19 @@
+slug: build-with-ai
+title: "Build with AI, Ship It Properly"
+summary: >-
+  Build real applications with AI coding assistants, and learn to specify,
+  check, test, secure and deploy what the AI writes. Vibe coding that survives
+  production: TypeScript, Node.js and PostgreSQL, with any approved AI assistant.
+outcome: >-
+  Ship an application for a real user, built with AI assistance, and defend it
+  live: explain its code and data model, show its tests and security checks,
+  say what the AI got wrong, and make a small change on request. (Modules 00
+  and 01 are written as draft lessons, along with the reused lessons in 02 and
+  03. Everything else is a labelled draft outline.)
+status: published
+status_label: Flagship pilot (draft, under review)
+owner: Fred
+reviewer: pending
+review_status: draft
+courses:
+  - slug: build-with-ai-ship-it-properly

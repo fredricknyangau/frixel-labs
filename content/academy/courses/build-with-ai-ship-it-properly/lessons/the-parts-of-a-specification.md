@@ -7,7 +7,7 @@ outcomes:
   - Write a prompt that states context, task, inputs, constraints and output format
   - Check a prompt against a short checklist before you run it
 prerequisites_text:
-  - "Module 1: How language models behave"
+  - "Module 01: Work with AI as an engineer"
 requires: [why-models-invent-facts]
 review_status: draft
 competencies:
@@ -18,7 +18,7 @@ summary: |
   - Say what to do **and** what to do when the input does not fit (an out-of-scope or missing-information reply).
   - Before running, **check the prompt against the checklist**. Most failures are a missing part.
 next_step: |
-  Next: **Examples and delimiters**. Show the model the pattern, and keep your instructions apart from the data.
+  Next: **Instructions a model can't misread**. Turn a vague instruction into a contract you can check.
 quiz:
   pass_mark: 80
   shuffle: true
@@ -180,7 +180,7 @@ Before running a prompt, check:
 Then run it on at least one odd input as well as a normal one. A prompt that only works on the easy case is not yet a specification.
 
 ::: project milestone=design
-Start your capstone prompt specification now. Write each of the parts above for the SACCO support assistant. This is version 1.
+Pick one feature of your capstone (for example, recording a chama contribution) and write each of the parts above for the prompt you would give your coding assistant. This is version 1.
 :::
 
 ## Try it

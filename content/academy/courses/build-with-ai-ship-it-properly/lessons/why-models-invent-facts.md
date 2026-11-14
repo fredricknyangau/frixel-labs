@@ -19,7 +19,7 @@ summary: |
   - A model cannot know **your private data**, **recent events** or **what happened after its training** unless you supply them.
   - Give it the source in the prompt, and **allow it to say "the source does not say"**. Then test with a question the source cannot answer.
 next_step: |
-  Next, module 2: **The parts of a specification**. You will write prompts another engineer can run.
+  Next: **Verify before you trust**. A habit for every AI answer, starting with a query that runs and is still wrong.
 quiz:
   pass_mark: 80
   shuffle: true
@@ -128,7 +128,7 @@ A plain model has no live access to the world. Without help it cannot know:
 - **Things that were never written down**: an unwritten office custom, a decision nobody recorded.
 - **Exact quotations and references** it did not see in the prompt: it may produce text that looks like them.
 
-You can supply these two ways. Put the text in the prompt (module 2 and module 5 cover how), or connect a **tool** the model can call to fetch it (module 6). Either way the model works from something you can inspect.
+You can supply these two ways. Put the text in the prompt (module 02 covers how), or connect a **tool** the model can call to fetch it (module 05 covers the risks). Either way the model works from something you can inspect.
 
 ## Worked example: a question the model cannot answer
 
@@ -171,10 +171,10 @@ Three steps make a gap visible instead of hidden:
 2. **Restrict the answer** to that source, and give a **fixed reply** for the missing case (for example `NOT STATED`), so a program or a person can detect it.
 3. **Test the gap.** Ask at least two questions the source cannot answer and check that you get the fixed reply each time. Also ask a question it can answer, to check it does not refuse everything.
 
-These steps reduce invention and make it measurable. They do not make it impossible, which is why Module 4 teaches evaluation.
+These steps reduce invention and make it measurable. They do not make it impossible, which is why module 02 teaches you to build a test set.
 
 ::: project milestone=design
-In your capstone design, write the exact reply the assistant gives when the policy does not answer, and the reply for a request outside its scope.
+If your capstone has an AI feature, write the exact reply it gives when its source does not answer, and the reply for a request outside its scope.
 :::
 
 ## Try it
