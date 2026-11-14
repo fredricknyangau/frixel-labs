@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { NotebookPanel } from "@/components/notebook";
+import { NotebookPage } from "@/components/notebook";
 import { CodeCopy } from "./reader/code-copy";
 import type { Guide } from "./types";
 
@@ -16,7 +16,7 @@ export function GuideReader({ guide }: { guide: Guide }) {
   const platform = guide.platforms.find((p) => p.id === choice)!;
   return (
     <div className="mt-8" data-reading="notebook">
-      <NotebookPanel variant="ruled" className="p-4 pl-12 sm:p-6 sm:pl-14">
+      <div className="fx-card">
         <fieldset>
           <legend className="font-medium">1. Choose your operating system</legend>
           <div className="mt-3 space-y-2">
@@ -37,13 +37,13 @@ export function GuideReader({ guide }: { guide: Guide }) {
           <dt className="font-medium">Tested versions</dt><dd className="text-text-secondary">{guide.testedVersions.join(", ") || "None recorded"}</dd>
           <dt className="font-medium">Owner / reviewer</dt><dd className="text-text-secondary">{guide.owner} / {guide.reviewer ?? "pending"}</dd>
         </dl>
-      </NotebookPanel>
+      </div>
 
       {platform.verified ? (
-        <article className="reader-surface mt-6 p-4 sm:p-8" aria-label={`Steps for ${platform.label}`}>
+        <NotebookPage as="article" stageClassName="mt-6" aria-label={`Steps for ${platform.label}`}>
           <div id="guide-article" className="lesson-prose" dangerouslySetInnerHTML={{ __html: guide.bodyHtml }} />
           <CodeCopy articleId="guide-article" />
-        </article>
+        </NotebookPage>
       ) : (
         <p role="note" className="mt-6 rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 text-sm">
           <strong className="font-medium">{platform.label} is not covered by this guide.</strong> It has not been tested by a maintainer, so no steps are offered rather than steps that might not work. Choose a verified system above, or ask the Academy team.

@@ -15,6 +15,7 @@ import { apiSend } from "@/lib/client-api";
 import { CheckIcon, LockIcon, PencilIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
 import { Button, buttonClass } from "@/components/ui/button";
 import { HAND_TITLE } from "@/features/study/paper";
+import { NotebookPage } from "@/components/notebook";
 
 type Step = "plan" | "focus" | "check" | "reflect" | "done";
 const ORDER: Exclude<Step, "done">[] = ["plan", "focus", "check", "reflect"];
@@ -191,7 +192,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
       </header>
 
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-[999_1_600px] focus:outline-none">
-        <div className="paper paper-ruled paper-margin min-h-[760px] py-8 pr-7">
+        <NotebookPage as="div" className="min-h-[760px]">
           <p className="fx-mono-label" style={{ color: "var(--ink-soft)" }}>{eyebrow}</p>
 
           {step === "plan" && (
@@ -318,7 +319,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               </div>
             </div>
           )}
-        </div>
+        </NotebookPage>
       </main>
 
       {medium ? (

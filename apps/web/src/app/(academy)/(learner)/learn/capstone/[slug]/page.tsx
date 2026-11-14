@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircledNumber, NotebookPanel } from "@/components/notebook";
+import { CircledNumber, NotebookPage } from "@/components/notebook";
 import { DraftBanner } from "@/features/learn/draft-banner";
 import { ProjectForm, SubmissionForm } from "@/features/learn/capstone-forms";
 import { unwrap, apiGet } from "@/features/learn/session";
@@ -56,7 +56,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
       <p className="mt-4 max-w-prose text-text-secondary">{c.definition.brief}</p>
 
       {brief && (
-        <section aria-labelledby="brief-h" className="nb-panel nb-grid mt-6 p-5 sm:p-6">
+        <section aria-labelledby="brief-h" className="fx-card mt-6">
           <p className="fx-mono-label uppercase text-text-secondary">Client brief · the client below is fictional</p>
           <h2 id="brief-h" className="mt-1 text-h3 font-medium">{brief.client}</h2>
           <p className="mt-3 max-w-prose text-sm">{brief.problem}</p>
@@ -69,13 +69,13 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
       )}
 
       {!c.project ? (
-        <NotebookPanel as="section" aria-labelledby="start-h" variant="ruled" className="mt-8 p-5 pl-12 sm:p-6 sm:pl-14"><h2 id="start-h" className="text-h3 font-medium">Start your project</h2><p className="mt-1 text-sm text-text-secondary">Describe what you will build. The eight milestones open once you start.</p><ProjectForm slug={c.definition.slug} /></NotebookPanel>
+        <NotebookPage as="section" aria-labelledby="start-h" stageClassName="mt-8"><h2 id="start-h" className="text-h3 font-medium">Start your project</h2><p className="mt-1 text-sm text-[var(--page-text-2)]">Describe what you will build. The eight milestones open once you start.</p><ProjectForm slug={c.definition.slug} /></NotebookPage>
       ) : (
-        <NotebookPanel as="section" aria-labelledby="proj-h" variant="ruled" className="mt-8 p-5 pl-12 sm:p-6 sm:pl-14">
+        <NotebookPage as="section" aria-labelledby="proj-h" stageClassName="mt-8">
           <h2 id="proj-h" className="text-h3 font-medium">{c.project.title}</h2>
-          <p className="mt-1 text-text-secondary">{c.project.summary}</p>
+          <p className="mt-1 text-[var(--page-text-2)]">{c.project.summary}</p>
           <p className="mt-3 text-sm"><span className="font-mono">{accepted}/{c.stages.length}</span> milestones accepted</p>
-        </NotebookPanel>
+        </NotebookPage>
       )}
 
       <section aria-labelledby="stages-h" className="mt-10">
@@ -90,7 +90,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
             return (
               <li key={s.stage} id={`stage-${s.stage}`} className="relative scroll-mt-24 pl-12">
                 <CircledNumber n={s.stage} className="absolute left-0 top-3 bg-black" />
-                <div className="nb-panel nb-grid p-4 sm:p-5">
+                <div className="fx-card">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-lg font-medium">{s.title}</h3>
                     <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${status.tone}`}>{status.label}</span>

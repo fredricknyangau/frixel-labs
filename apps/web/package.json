@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "e2e": "playwright test",
-    "test": "node --test src/config/hosts.test.ts src/features/learn/modules.test.ts src/features/learn/no-glyph-icons.test.ts src/features/learn/no-raw-style.test.ts src/features/learn/reader/pages.test.ts src/features/learn/shell/titles.test.ts src/features/learn/shell/nav-match.test.ts src/features/study/focus-copy.test.ts src/features/contact-submit.test.ts"
+    "test": "node --test src/config/hosts.test.ts src/features/learn/modules.test.ts src/features/learn/no-glyph-icons.test.ts src/features/learn/no-raw-style.test.ts src/features/learn/no-legacy-surfaces.test.ts src/components/notebook/page-contrast.test.ts src/features/learn/reader/pages.test.ts src/features/learn/shell/titles.test.ts src/features/learn/shell/nav-match.test.ts src/features/study/focus-copy.test.ts src/features/contact-submit.test.ts"
   },
   "dependencies": {
     "framer-motion": "^12.43.0",

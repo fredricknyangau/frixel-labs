@@ -31,6 +31,10 @@
   /* Error text: a lighter, hue-preserving tint of --color-danger. 8.8:1 on #000, 7.7:1 on #141414, 7.9:1 on error-wash. */
   --color-error-text: #F58A7A;
   --color-error-wash: #1A0F0A;
+  /* Spiral binding (cream paper). Colours only: the coil's shape is a mask in .np-binding. Graph paper overrides them below. */
+  --spiral-wire: #C9CED8;
+  --spiral-wire-shade: #6A7180;
+  --spiral-hole: #000000;
 
   --font-sans: var(--font-inter), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
@@ -363,17 +367,6 @@ body {
    Notebook feel comes from layout, a faint ruled grid, bracket callouts and
    SVG linework; all text stays real, selectable text.
    ------------------------------------------------------------------------ */
-.reader-surface {
-  background-color: var(--color-surface-1);
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
-  background-size: 28px 28px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-}
-/* "Plain reading": a calm, flat surface with no grid and no decoration. */
-[data-reading="plain"] .reader-surface { background-image: none; background-color: var(--color-canvas); }
 [data-reading="plain"] .lesson-prose h2::after { display: none; }
 [data-reading="plain"] .lesson-prose .callout { border-style: solid; }
 
@@ -416,27 +409,13 @@ body {
 .lesson-prose .callout-tip { --callout: var(--color-success); }
 .lesson-prose .callout-checkpoint { --callout: var(--color-text-secondary); }
 
-@media (prefers-reduced-motion: reduce) { .reader-surface *, .code-copy { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .notebook-page *, .code-copy { transition: none !important; } }
 
 /* ------------------------------------------------------------------------
    Academy "engineering notebook" (docs 02 §3). Same tokens and fonts as the
    rest of Frixel: surfaces and marks are CSS/SVG only, low contrast, and every
    mark is aria-hidden; meaning always lives in real text.
    ------------------------------------------------------------------------ */
-.nb-grid {
-  background-color: var(--color-surface-1);
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-.nb-ruled {
-  background-color: var(--color-surface-1);
-  background-image:
-    linear-gradient(to right, transparent 2.5rem, rgb(198 241 21 / 0.22) 2.5rem, rgb(198 241 21 / 0.22) calc(2.5rem + 1px), transparent calc(2.5rem + 1px)),
-    repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgb(255 255 255 / 0.045) 27px, rgb(255 255 255 / 0.045) 28px);
-}
-.nb-panel { border: 1px solid var(--color-border); border-radius: var(--radius-card); }
 /* Lime highlighter stroke behind real text. */
 .hl {
   background-image: linear-gradient(transparent 58%, rgb(198 241 21 / 0.38) 58%, rgb(198 241 21 / 0.38) 94%, transparent 94%);
@@ -487,7 +466,6 @@ body {
   .toolbar-more[data-open="false"] { display: none; }
 }
 [data-reading="plain"] .lesson-prose .retrieval { background: none; }
-[data-reading="plain"] .nb-grid, [data-reading="plain"] .nb-ruled { background-image: none; }
 
 /* ---------------------------------------------------------------------------
    Academy v2 "engineering notebook" (doc 11 §4). Scoped to .study so nothing leaks to the company site.
@@ -498,14 +476,6 @@ body {
 .study .hand { font-family: var(--font-caveat), "Comic Sans MS", cursive; }
 .study .ink { font-family: var(--font-kalam), "Comic Sans MS", cursive; }
 .study[data-plain="true"] .hand, .study[data-plain="true"] .ink { font-family: var(--font-inter), sans-serif; }
-.paper { color: var(--ink); background-color: var(--paper); border-radius: 14px; position: relative; }
-.paper-ruled { background-image: linear-gradient(transparent 31px, var(--rule) 32px); background-size: 100% 32px; }
-.study[data-paper="graph"] .paper-ruled { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 24px 24px; }
-.study[data-plain="true"] .paper, .study[data-plain="true"] .paper-ruled { background-image: none; }
-.paper-margin::before { content: ""; position: absolute; left: 2.25rem; top: 0; bottom: 0; width: 2px; background: var(--margin); }
-@media (min-width: 640px) { .paper-margin::before { left: 3.5rem; } }
-.paper-margin { padding-left: 3rem; }
-@media (min-width: 640px) { .paper-margin { padding-left: 4.75rem; } }
 .study .hl { background: linear-gradient(transparent 52%, rgba(198,241,21,.7) 52%, rgba(198,241,21,.7) 88%, transparent 88%); padding: 0 3px; }
 .study .ink-body { font-family: var(--font-kalam), cursive; font-size: 1.1875rem; line-height: 32px; color: var(--ink); }
 .study[data-plain="true"] .ink-body { font-family: var(--font-inter), sans-serif; font-size: 1rem; line-height: 1.7; }
@@ -513,7 +483,6 @@ body {
 .study .sticky-note { background: #F7F3A6; color: #23295A; transform: rotate(-1deg); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .study[data-plain="true"] .sticky-note { transform: none; }
 .study :focus-visible { outline: 2px solid #C6F115; outline-offset: 2px; }
-.study .paper :focus-visible { outline-color: var(--ink); }
 .study textarea.hand-input { width: 100%; resize: none; background: transparent; border: 0; color: var(--ink); line-height: 32px; padding: 0; }
 .map-view[data-view="auto"] .map-graph { display: none; }
 @media (min-width: 480px) { .map-view[data-view="auto"] .map-graph { display: block; } .map-view[data-view="auto"] .map-list { display: none; } }
@@ -521,10 +490,59 @@ body {
 .map-view[data-view="list"] .map-graph { display: none; }
 @media (prefers-reduced-motion: reduce) { .study * { animation: none !important; transition: none !important; } }
 
+/* ---- NotebookPage: the one note surface (components/notebook/page.tsx) ----
+   Page colour roles. Content on the page uses these (or the legacy --ink tokens, aliased to them below), so it is right on cream,
+   graph and in Plain reading by construction. Contrast is asserted by page-contrast.test.ts, which reads these three blocks:
+   text and text-2 on page-bg and page-field >= 4.5:1, error and accent-text >= 4.5:1, field-border >= 3:1 on both. */
+.notebook-page {
+  --page-bg: #F7F8FA; --page-text: #1F2A5C; --page-text-2: #4A5585; --page-line: #DDE3EE; --page-margin: #E7A3A3;
+  --page-field: #FFFFFF; --page-field-border: #6F7899; --page-error: #B4361F; --page-accent-text: #B4361F;
+  --ink: var(--page-text); --ink-soft: var(--page-text-2); --paper: var(--page-bg); --card: var(--page-field); --note: var(--page-accent-text); --rule: var(--page-line); --margin: var(--page-margin);
+}
+.study[data-paper="graph"] .notebook-page {
+  --page-bg: #121212; --page-text: #F5F5F0; --page-text-2: #A8ADA4; --page-line: rgba(255,255,255,.045); --page-margin: rgba(198,241,21,.35);
+  --page-field: #1E1E1E; --page-field-border: #7A7A7A; --page-error: #F58A7A; --page-accent-text: #C6F115;
+}
+.study[data-plain="true"] .notebook-page, .study [data-reading="plain"] .notebook-page {
+  --page-bg: #141414; --page-text: #F5F5F0; --page-text-2: #A8ADA4; --page-line: #2A2A2A; --page-margin: #2A2A2A;
+  --page-field: #000000; --page-field-border: #7A7A7A; --page-error: #F58A7A; --page-accent-text: #C6F115;
+}
+.study[data-paper="graph"] { --spiral-wire: #8F95A3; --spiral-wire-shade: #454B59; --spiral-hole: #000000; }
+
+.notebook-page { position: relative; color: var(--page-text); background-color: var(--page-bg); border-radius: 14px; padding: 28px 10px 28px 36px;
+  background-image: linear-gradient(transparent 31px, var(--page-line) 32px); background-size: 100% 32px; }
+.study[data-paper="graph"] .notebook-page { background-image: linear-gradient(var(--page-line) 1px, transparent 1px), linear-gradient(90deg, var(--page-line) 1px, transparent 1px); background-size: 24px 24px; }
+.notebook-page::before { content: ""; position: absolute; top: 0; bottom: 0; left: 28px; width: 2px; background: var(--page-margin); pointer-events: none; }
+@media (min-width: 600px) { .notebook-page { padding: 32px 32px 32px 76px; } .notebook-page::before { left: 60px; } }
+/* Plain reading: a calm dark card, no rules, no margin line, no binding. */
+.study[data-plain="true"] .notebook-page, .study [data-reading="plain"] .notebook-page { background-image: none; border: 1px solid var(--page-line); padding: 20px; }
+.study[data-plain="true"] .notebook-page::before, .study [data-reading="plain"] .notebook-page::before { display: none; }
+@media (min-width: 600px) { .study[data-plain="true"] .notebook-page, .study [data-reading="plain"] .notebook-page { padding: 32px; } }
+.notebook-page :focus-visible { outline-color: var(--page-text); }
+
+/* Spiral binding: a punched hole (the canvas shows through) plus a wire loop that wraps over the left edge, one coil per 32px so it
+   sits on the ruled lines. The shapes are masks; the colours are tokens. 44px wide from 600px, 24px on phones. */
+.np-binding { position: absolute; top: 0; bottom: 0; left: -8px; width: 32px; pointer-events: none; }
+.np-binding::before, .np-binding::after { content: ""; position: absolute; top: 0; bottom: 0; -webkit-mask-repeat: repeat-y; mask-repeat: repeat-y; -webkit-mask-position: 0 16px; mask-position: 0 16px; }
+.np-binding::before { left: 8px; right: 0; background: var(--spiral-hole);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 32' preserveAspectRatio='none'%3E%3Cellipse cx='30' cy='16' rx='6.5' ry='4.5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 32' preserveAspectRatio='none'%3E%3Cellipse cx='30' cy='16' rx='6.5' ry='4.5'/%3E%3C/svg%3E"); -webkit-mask-size: 100% 32px; mask-size: 100% 32px; }
+.np-binding::after { left: 0; right: 0; background: linear-gradient(180deg, var(--spiral-wire) 0 38%, var(--spiral-wire-shade) 100%); background-size: 100% 32px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 32' preserveAspectRatio='none'%3E%3Cpath d='M34 18 C 26 7, 12 6, 3 15' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 32' preserveAspectRatio='none'%3E%3Cpath d='M34 18 C 26 7, 12 6, 3 15' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E"); -webkit-mask-size: 100% 32px; mask-size: 100% 32px; }
+@media (min-width: 600px) { .np-binding { left: -10px; width: 54px; } .np-binding::before { left: 10px; } }
+.study[data-plain="true"] .np-binding, .study [data-reading="plain"] .np-binding, .notebook-page[data-binding="false"] .np-binding { display: none; }
+
+/* Opening animation (approved by Fred, 2026-11-14; see frontend.md > Motion): the page swings open from the spine, once, when it first
+   mounts. CSS only, on the outer stage, so it is not replayed by a re-render, a router refresh, a lesson page turn or a leaf clone.
+   `backwards` (not `both`) leaves no transform behind afterwards. Text is in the DOM and clickable throughout. */
+.np-stage { transform-origin: left center; animation: np-open 550ms cubic-bezier(.2,.7,.2,1) backwards; }
+.np-stage[data-animate="false"] { animation: none; }
+@keyframes np-open {
+  from { transform: perspective(1600px) rotateY(-75deg); opacity: .6; filter: drop-shadow(0 22px 26px rgba(0,0,0,.55)); }
+  to { transform: perspective(1600px) rotateY(0deg); opacity: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,.2)); }
+}
+@media (prefers-reduced-motion: reduce) { .np-stage { animation: none; } }
+
 /* Notebook reading surface: cream/graph paper, Kalam body, blue ink. Code stays dark mono. Plain reading removes all of it. */
-.study[data-plain="false"] .reader-surface { background-color: var(--paper); border-color: transparent; color: var(--ink);
-  background-image: linear-gradient(transparent 31px, var(--rule) 32px); background-size: 100% 32px; }
-.study[data-paper="graph"][data-plain="false"] .reader-surface { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 24px 24px; }
 .study[data-plain="false"] .lesson-prose { font-family: var(--font-kalam), cursive; font-size: 1.1875rem; line-height: 32px; color: var(--ink); }
 .study[data-plain="false"] .lesson-prose p, .study[data-plain="false"] .lesson-prose li, .study[data-plain="false"] .lesson-prose td, .study[data-plain="false"] .lesson-prose th { color: var(--ink); }
 .study[data-plain="false"] .lesson-prose > * + * { margin-top: 32px; }
@@ -544,8 +562,8 @@ body {
 .study[data-plain="false"] #takeaways * { color: #23295A; font-family: var(--font-caveat), cursive; }
 .study[data-plain="false"] #takeaways h2 { font-size: 1.9rem; }
 .study[data-plain="false"] #takeaways li, .study[data-plain="false"] #takeaways p { font-size: 1.45rem; line-height: 1.3; }
-.study[data-plain="false"] .reader-surface #outcomes { background: rgba(31,42,92,.06); color: var(--ink); }
-.study[data-plain="false"] .reader-surface #outcomes * { color: var(--ink); }
+.study[data-plain="false"] .notebook-page #outcomes { background: rgba(31,42,92,.06); color: var(--ink); }
+.study[data-plain="false"] .notebook-page #outcomes * { color: var(--ink); }
 /* Rotated notes would poke past the viewport on phones: no rotation below 640px. */
 @media (max-width: 639px) { .study[data-plain="false"] #takeaways, .study[data-plain="false"] .lesson-prose .margin-note, .study .sticky-note { transform: none; } }
 
@@ -592,11 +610,6 @@ body {
 @media (max-width: 599.98px) {
   .study input:not([type="checkbox"]):not([type="radio"]), .study textarea, .study select { font-size: max(16px, 1em); }
 }
-/* Notebook paper: a narrower left margin on compact so the lesson text keeps its width. */
-@media (max-width: 599.98px) {
-  .paper-margin { padding-left: 1.75rem; }
-  .paper-margin::before { left: 1.25rem; }
-}
 
 
 /* ---- Lesson pages (journey v2): one `##` section per page, a book page-turn, and the notebook look ----
@@ -624,16 +637,6 @@ body {
 .study[data-plain="false"] [data-reading="notebook"] .date-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; max-width: 70ch; margin-bottom: 18px; border-bottom: 1.5px solid var(--ink); padding-bottom: 2px; font: 400 0.8125rem/30px var(--font-inter), sans-serif; color: var(--ink-soft); }
 .study[data-plain="false"] [data-reading="notebook"] .date-ink { padding-left: 8px; font: 400 1.25rem/30px var(--font-kalam), cursive; color: var(--ink); }
 
-/* Spiral binding down the left edge, desktop only, notebook mode only. */
-.binding { display: none; }
-@media (min-width: 1024px) {
-  .study[data-plain="false"] [data-reading="notebook"] .sheet { padding-left: 88px; }
-  .study[data-plain="false"] [data-reading="notebook"] .binding { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: 44px; pointer-events: none;
-    background: repeating-linear-gradient(to bottom, transparent 0, transparent 14px, #3D3D3D 14px, #3D3D3D 20px, transparent 20px, transparent 32px);
-    -webkit-mask: linear-gradient(90deg, #000 70%, transparent); mask: linear-gradient(90deg, #000 70%, transparent); }
-  .study[data-plain="false"] [data-reading="notebook"] .binding::after { content: ""; position: absolute; left: 18px; top: 0; bottom: 0; width: 10px; border-radius: 5px;
-    background: repeating-linear-gradient(to bottom, transparent 0, transparent 11px, #0B0E05 11px, #0B0E05 21px, transparent 21px, transparent 32px); }
-}
 
 /* Section headings: a numbered navy circle (data-n = the lesson page number, set by the reader) and a highlighter stroke behind the
    words only (.h2-label), cycling five colours. Scoped to the article's own headings: the takeaways note is not a section. */

@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Paper, Eyebrow, HandTitle } from "./paper";
+import { Eyebrow, HandTitle } from "./paper";
 import { useShell } from "@/features/learn/shell/shell-context";
 import { apiSend, rememberedSession, rememberSession } from "./study-api";
 import { useDraft } from "./use-draft";
@@ -9,6 +9,7 @@ import type { JournalEntry, Session } from "./types";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/features/learn/shell/modal";
 import { focusBlocksLabel } from "./focus-copy";
+import { NotebookPage } from "@/components/notebook";
 
 const FIELDS = [["learned", "Today I learned…"], ["hard", "What was hard…"], ["next", "Next time I will…"]] as const;
 
@@ -74,7 +75,7 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
         {recap && (recap.status === "completed" || recap.status === "abandoned") && <p className="mt-3 text-text-secondary">This session is {recap.status === "completed" ? "finished" : "closed"}.</p>}
       </aside>
       <div className="space-y-6">
-        <Paper aria-labelledby="j-h">
+        <NotebookPage as="section" aria-labelledby="j-h">
           <Eyebrow>JOURNAL · PRIVATE TO YOU</Eyebrow>
           <HandTitle id="j-h" as="h2">What stuck today?</HandTitle>
           <form onSubmit={save} noValidate>
@@ -90,9 +91,9 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
               <p role="status" className="hand text-2xl">{msg}</p>
             </div>
           </form>
-        </Paper>
+        </NotebookPage>
         {entries.length > 0 && (
-          <Paper aria-labelledby="past-h" className="journal-notebook">
+          <NotebookPage as="section" aria-labelledby="past-h" className="journal-notebook">
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-[1.5px] pb-0.5" style={{ borderColor: "var(--ink)" }}>
               <h2 id="past-h" tabIndex={-1} className="hand text-3xl font-bold focus:outline-none">My study notes</h2>
               <span className="fx-mono-label" style={{ color: "var(--ink-soft)" }}>{entries.length} {entries.length === 1 ? "ENTRY" : "ENTRIES"}</span>
@@ -107,7 +108,7 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
                   <Button shape="md" variant="outline" surface="paper" onClick={() => setConfirming(e)} aria-label={`Delete entry from ${new Date(e.createdAt).toLocaleDateString()}`}>Delete</Button>
                 </div>
               </li>))}</ol>
-          </Paper>
+          </NotebookPage>
         )}
       </div>
       <Modal open={confirming !== null} onClose={() => setConfirming(null)} label="Delete journal entry" variant="modal">

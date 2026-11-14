@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Paper, Eyebrow, HandTitle, HandNote } from "./paper";
+import { Eyebrow, HandTitle, HandNote } from "./paper";
 import { apiSend } from "./study-api";
 import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import { NotebookPage } from "@/components/notebook";
 
 type Step = { id: string; text: string };
 
@@ -20,7 +21,7 @@ export function StartHere({ guideSlug, steps, done: initial, verifiedOn }: { gui
   const pct = steps.length ? Math.round((done.size / steps.length) * 100) : 0;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 expanded:grid-cols-[minmax(0,1fr)_300px]">
-      <Paper aria-labelledby="s-h">
+      <NotebookPage as="section" aria-labelledby="s-h">
         <Eyebrow>STEP 0 · BEFORE YOUR FIRST LESSON</Eyebrow>
         <HandTitle id="s-h">New to tech? Start here.</HandTitle>
         <p className="ink-body mb-4 max-w-xl">We set up your developer machine one step at a time. Each step in the guide says what it is, the exact command, what you should see, and the common failures.</p>
@@ -35,7 +36,7 @@ export function StartHere({ guideSlug, steps, done: initial, verifiedOn }: { gui
           ))}
         </ol>
         <p role="status" className="mt-3 font-semibold note-red">{msg}</p>
-      </Paper>
+      </NotebookPage>
       <aside className="flex flex-col gap-4">
         <div className="rounded-2xl border border-border p-5"><p className="text-sm text-text-secondary">Your setup</p>
           <p className="my-1 text-3xl font-bold">{done.size} <span className="text-base font-medium text-text-secondary">of {steps.length} done</span></p>
