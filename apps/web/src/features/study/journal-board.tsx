@@ -69,7 +69,7 @@ export function JournalBoard({ entries, recap }: { entries: JournalEntry[]; reca
         {recap && (recap.status === "planned" || recap.status === "active") && (
           <div className="mt-4 flex flex-wrap gap-2">
             <Button shape="md" disabled={busy} onClick={() => finish("complete")}>Finish session</Button>
-            <Button shape="md" variant="outline" surface="paper" disabled={busy} onClick={() => finish("abandon")}>Close without finishing</Button>
+            <Button shape="md" variant="outline" disabled={busy} onClick={() => finish("abandon")}>Close without finishing</Button>
           </div>
         )}
         {recap && (recap.status === "completed" || recap.status === "abandoned") && <p className="mt-3 text-text-secondary">This session is {recap.status === "completed" ? "finished" : "closed"}.</p>}
