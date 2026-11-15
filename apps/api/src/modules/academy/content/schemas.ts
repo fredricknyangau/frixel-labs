@@ -10,6 +10,9 @@ import { STAGES } from '../domain/capstone.js';
  * instead of silently ignored content.
  */
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'must be lowercase-kebab-case');
+/** A course's own slug. `own` is reserved: /learn/study/own is the own-session page, so it can never also be a course. */
+export const RESERVED_COURSE_SLUGS: readonly string[] = ['own'];
+const courseSlug = slug.refine((v) => !RESERVED_COURSE_SLUGS.includes(v), { message: 'is reserved (the own-session route is /learn/study/own)' });
 const nonEmpty = z.string().trim().min(1);
 const status = z.enum(['draft', 'in_review', 'published', 'retired']);
 const reviewStatus = z.enum(['draft', 'in_review', 'approved']);
@@ -35,7 +38,7 @@ export const pathSchema = z
 
 export const courseSchema = z
   .object({
-    slug,
+    slug: courseSlug,
     title: nonEmpty,
     summary: nonEmpty,
     outcomes: z.array(nonEmpty).min(1).max(8),
