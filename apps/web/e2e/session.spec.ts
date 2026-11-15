@@ -27,17 +27,19 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(page.getByText("PAUSED")).toBeVisible();
   await page.getByRole("button", { name: "Resume", exact: true }).click();
-  // The paged reader replaces the old "Show summary" toggle: "Jump to takeaways" opens the last page, which holds the takeaways.
+  // The paged reader replaces the old "Show summary" toggle. Every reading control lives in the Tools panel's Reading tab
+  // (no floating toolbar): "Jump to takeaways" opens the last page, which holds the takeaways.
   await expect(page.getByText(/PAGE 1 OF \d+/)).toBeVisible();
+  await page.getByRole("tab", { name: "Reading" }).click();
   await page.getByRole("button", { name: "Jump to takeaways" }).click();
   await expect(page.locator("#takeaways")).toBeVisible();
   await expect(page.locator("#takeaways")).toContainText("The model only has what you wrote");
   await page.getByRole("button", { name: /^Previous/ }).click();
   const hasSpeech = await page.evaluate(() => "speechSynthesis" in window);
-  if (!hasSpeech) await expect(page.getByText("Read-aloud is not supported in this browser.")).toBeVisible();
-  // The read-aloud controls live in the top navbar, and the Tools panel has no Pages tab (the toolbar's Pages button opens the outline).
-  if (hasSpeech) await expect(page.locator("#app-bar-reader-slot").getByRole("button", { name: /^Listen/ })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Pages" })).toHaveCount(0);
+  if (hasSpeech) await expect(page.getByRole("button", { name: /^Listen to/ })).toBeVisible();
+  else await expect(page.getByText(/does not support read-aloud/)).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Plain reading" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Pages" })).toHaveCount(0); // the outline is inside Reading, not a tab of its own
   await page.getByRole("tab", { name: "My notes" }).click(); // the session tools: Timer | Pages | My notes
   await page.getByLabel("Add a note").fill("Examples beat adjectives");
   await page.getByRole("button", { name: "Save note" }).click();

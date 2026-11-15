@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ARTICLE_ID, ReaderArticle, ReaderNav, ReaderProgress, ReaderToolbar, usePagedReader, usePlainReading } from "@/features/learn/reader/paged";
+import { ARTICLE_ID, ReaderArticle, ReaderNav, ReaderProgress, usePagedReader, usePlainReading } from "@/features/learn/reader/paged";
+import { ReadingTools } from "@/features/learn/reader/reading-tools";
 import { useReadAloud } from "@/features/learn/reader/read-aloud";
 import type { LessonPayload } from "@/features/learn/types";
 import { Modal } from "@/features/learn/shell/modal";
@@ -248,6 +249,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           </ol>
         </section>
       )}
+      reading={own || !lessonData ? null : <ReadingTools r={reader} ra={ra} sections={lessonData.lesson.toc.filter((t) => t.level === 2)} plain={plain} onTogglePlain={togglePlain} jumpLabel="Jump to takeaways" active={paged} />}
       notes={own || !lessonData ? null : { items: notes, lessonId: lesson.id, onChange: setNotes, draft: noteDraft, error: noteErr, onDraft: (v) => { setNoteDraft(v); setNoteErr(""); }, onAdd: addNote }}
     />
   );
@@ -277,6 +279,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               })}
             </ol>
           </nav>
+          <button type="button" aria-haspopup="dialog" onClick={() => setSheetOpen(true)} className="inline-flex min-h-11 items-center justify-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:hidden">Tools</button>
           <button type="button" aria-expanded={toolsVisible} aria-controls="session-tools" onClick={() => setToolsVisible(!toolsVisible)}
             className="hidden min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-text-secondary hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:inline-flex">
             {toolsVisible ? "Hide tools" : "Show tools"}
@@ -285,7 +288,6 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
       </header>
 
       <main id="main-content" tabIndex={-1} data-reading={plain ? "plain" : "notebook"} className="min-w-0 flex-[999_1_600px] focus:outline-none">
-        {paged && <ReaderToolbar r={reader} ra={ra} sections={lessonData.lesson.toc.filter((t) => t.level === 2)} plain={plain} onTogglePlain={togglePlain} outlineAlways jumpLabel="Jump to takeaways" />}
         {paged && <ReaderProgress r={reader} />}
         <div ref={bookRef} className="book scroll-mt-32">
         <NotebookPage ref={sheetRef} as="div" className="sheet min-h-[760px]">
@@ -429,7 +431,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
       </main>
 
       {medium ? (
-        <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="hidden min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none medium:flex medium:[&[hidden]]:hidden">
+        <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="hidden min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none medium:sticky medium:top-[calc(var(--app-bar-h)+1rem)] medium:flex medium:max-h-[calc(100dvh-var(--app-bar-h)-2rem)] medium:overflow-y-auto medium:[&[hidden]]:hidden">
           {tools}
         </aside>
       ) : (
