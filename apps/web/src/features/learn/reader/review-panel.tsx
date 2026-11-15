@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { PencilIcon } from "@/components/ui/icons";
+import { NotesList } from "@/features/learn/notes-list";
 import { Button, buttonClass } from "@/components/ui/button";
 import { apiSend } from "@/lib/client-api";
 import { routes } from "@/lib/routes";
@@ -38,7 +38,7 @@ export function ReviewPanel({ courseSlug, lessonSlug, lessonId, initialNotes, ne
       <div>
         <h3 className="hand m-0 text-2xl font-bold">My notes</h3>
         {notes.length === 0 && <p className="text-sm text-[var(--page-text-2)]">No notes yet.</p>}
-        <ul className="m-0 list-none p-0">{notes.map((n) => <li key={n.id} className="hand text-2xl"><PencilIcon className="mr-2 inline align-[-2px]" size={18} />{n.text}</li>)}</ul>
+        <NotesList items={notes} lessonId={lessonId} tone="paper" onChange={setNotes} />
         <div className="mt-2 flex flex-wrap items-end gap-2">
           <label className="flex flex-[1_1_260px] flex-col gap-1 text-[0.8125rem] text-[var(--ink-soft)]">Add a note
             <input type="text" maxLength={280} value={draft} onChange={(e) => { setDraft(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }} className="hand min-h-11 rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[1.375rem] text-[var(--ink)]" />

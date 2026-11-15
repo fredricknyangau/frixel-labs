@@ -1,12 +1,12 @@
 "use client";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Outline, type PagedReader } from "@/features/learn/reader/paged";
-import { PencilIcon } from "@/components/ui/icons";
+import { NotesList } from "@/features/learn/notes-list";
 
 type Tab = "timer" | "pages" | "notes";
 const LABEL: Record<Tab, string> = { timer: "Timer", pages: "Pages", notes: "My notes" };
 
-export type NotesState = { items: { id: string; text: string }[]; draft: string; error: string; onDraft: (v: string) => void; onAdd: () => void };
+export type NotesState = { items: { id: string; text: string }[]; lessonId: string; onChange: (next: { id: string; text: string }[]) => void; draft: string; error: string; onDraft: (v: string) => void; onAdd: () => void };
 
 /**
  * The session tools as three tabs: Timer (the focus timer and the session checklist), Pages (the reader's outline, live in the
@@ -49,7 +49,7 @@ export function ToolsPanel({ timer, checklist, reader, onFocusStep, focusAvailab
       {notes && (
         <div id="tools-panel-notes" role="tabpanel" aria-labelledby="tools-tab-notes" hidden={tab !== "notes"} className="flex flex-col">
           {notes.items.length === 0 && <p className="m-0 text-sm text-text-secondary">Nothing yet. Write what you&rsquo;d tell a friend about this lesson.</p>}
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">{notes.items.map((n) => <li key={n.id} className="flex gap-2 text-sm text-text-primary"><PencilIcon className="mt-0.5 flex-none" size={16} />{n.text}</li>)}</ul>
+          <NotesList items={notes.items} lessonId={notes.lessonId} tone="dark" onChange={notes.onChange} />
           <div className="mt-3 flex flex-col gap-2">
             <label className="flex flex-col gap-1 text-[0.8125rem] text-text-secondary">Add a note
               <input type="text" maxLength={280} value={notes.draft} onChange={(e) => notes.onDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); notes.onAdd(); } }} className="min-h-11 rounded-md border border-neutral-4 bg-surface-0 p-2.5 text-text-primary" />
