@@ -276,21 +276,28 @@ export class LearnerService {
 
   /**
    * The session log (POST /me/sessions/:id/complete) calls this for a session with a lesson: studying it counts as "viewed",
-   * and the same completion rule as the lesson endpoints then runs. Runs inside the session's transaction, AFTER the session
-   * lock is taken (lock order everywhere: session, then progress; no path takes them the other way round).
-   * Idempotent: viewed is set once, so a retried log changes nothing. Never moves a completed lesson backwards.
+   * the Reflect step's "I could explain this to someone" box counts as "understood", and the SAME completion rule as the lesson
+   * endpoints (maybeComplete) then runs: viewed + understood + quiz passed if there is one. A failed or missing quiz leaves the
+   * lesson open. Runs inside the session's transaction, AFTER the session lock is taken (lock order everywhere: session, then
+   * progress; no path takes them the other way round).
+   * Idempotent: viewed and understood are each set once, so a retried log changes nothing, and an unchecked box never clears a
+   * lesson that was already understood. Never moves a completed lesson backwards.
    * A locked lesson is skipped (the API does not hand out lesson content for it, so it cannot count as viewed).
    */
-  async recordViewedFromSession(userId: string, lessonId: string, tx: Parameters<LearnerRepository['getProgress']>[2]) {
+  async recordFromSession(userId: string, lessonId: string, evidence: { understood: boolean }, tx: Parameters<LearnerRepository['getProgress']>[2]) {
     const version = await tx.lessonVersion.findFirst({ where: { lessonId }, orderBy: { version: 'desc' }, select: { id: true, assessment: { select: { id: true } } } });
     if (!version) return;
     await this.repo.ensureProgress(userId, lessonId, tx);
     await this.repo.lockProgress(userId, lessonId, tx);
     let row = await this.repo.getProgress(userId, lessonId, tx);
+    const now = new Date();
     if (!row.firstViewedAt) {
-      const now = new Date();
       await this.repo.addEvent(userId, lessonId, version.id, 'viewed', tx);
       row = await this.repo.updateProgress(row.id, { firstViewedAt: now, lastViewedAt: now, status: row.status === 'completed' ? 'completed' : 'in_progress' }, tx);
+    }
+    if (evidence.understood && !row.understoodAt) {
+      await this.repo.addEvent(userId, lessonId, version.id, 'understood', tx);
+      row = await this.repo.updateProgress(row.id, { understoodAt: now }, tx);
     }
     await this.maybeComplete(userId, lessonId, version.id, version.assessment?.id ?? null, row, tx);
   }

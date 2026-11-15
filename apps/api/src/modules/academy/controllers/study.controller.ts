@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseEnumPipe, Patch, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, SessionGuard, type AuthenticatedUser } from '../../identity/index.js';
 import { PageQueryDto } from '../dto/page-query.dto.js';
-import { ClarityDto, DeleteQueryDto, FeedbackDto, FeedbackListQueryDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, PutStudyWindowsDto, ReviewResultDto, ReviewRetryDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto, UpdateProfileDto } from '../dto/study.dto.js';
+import { ClarityDto, CompleteSessionDto, DeleteQueryDto, FeedbackDto, FeedbackListQueryDto, JournalCreateDto, JournalUpdateDto, NoteDto, OnboardingDto, PlanSessionDto, PutStudyWindowsDto, ReviewResultDto, ReviewRetryDto, SetupStepDto, StartBlockDto, StartTrialDto, TrialFeedbackDto, TwigDto, UpdatePreferencesDto, UpdateProfileDto } from '../dto/study.dto.js';
 import { FeedbackService } from '../services/study/feedback.service.js';
 import { NotesService } from '../services/study/notes.service.js';
 import { JournalService } from '../services/study/journal.service.js';
@@ -45,7 +45,7 @@ export class StudyController {
   @Get('me/sessions') listSessions(@CurrentUser() u: AuthenticatedUser) { return this.sessions.list(u.userId); }
   @Get('me/sessions/:id') getSession(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.get(u.userId, id); }
   @Post('me/sessions/:id/start') @HttpCode(200) start(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.start(u.userId, id); }
-  @Post('me/sessions/:id/complete') @HttpCode(200) complete(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.complete(u.userId, id); }
+  @Post('me/sessions/:id/complete') @HttpCode(200) complete(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string, @Body() b: CompleteSessionDto) { return this.sessions.complete(u.userId, id, b?.understood === true); }
   @Post('me/sessions/:id/abandon') @HttpCode(200) abandon(@CurrentUser() u: AuthenticatedUser, @Param('id', uuid) id: string) { return this.sessions.abandon(u.userId, id); }
 
   /** Record a guided step (plan, focus, check, reflect) once the server has seen its evidence (slice E7). Idempotent. */

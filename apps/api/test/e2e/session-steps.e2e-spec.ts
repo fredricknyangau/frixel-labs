@@ -236,3 +236,57 @@ describe('logging a session records the lesson as viewed and runs the shared com
     expect((await progress(a.userId, lesson.id))!.status).toBe('completed');
   });
 });
+
+describe('the Reflect box ("I could explain this to someone") is the lesson\'s understood, through the one shared rule', () => {
+  const lessonA = () => t.prisma.lesson.findFirstOrThrow({ where: { slug: 'lesson-a' } });
+  const progress = (userId: string, lessonId: string) => t.prisma.lessonProgress.findFirst({ where: { userId, lessonId } });
+  const log = (cookie: string, id: string, body?: Record<string, unknown>) => postAs(t, cookie, `${A}/me/sessions/${id}/complete`).send(body ?? {});
+
+  it('understood + passed quiz + logging completes the lesson and week.next advances', async () => {
+    const a = await learnerWithAccess(t, 'reflect-ok@example.com');
+    const lesson = await lessonA();
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    await markStepsDone(t, s.id);
+    const vid = await currentVersionId(t, 'lesson-a');
+    await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'correct'))).expect(201);
+    const body = (await log(a.cookie, s.id, { understood: true }).expect(200)).body;
+    expect(body.lesson).toMatchObject({ viewed: true, understood: true, completed: true });
+    expect((await getAs(t, a.cookie, `${A}/me/week`).expect(200)).body.next?.lessonSlug).not.toBe('lesson-a');
+    expect(await t.prisma.progressEvent.count({ where: { userId: a.userId, lessonId: lesson.id, type: 'completed' } })).toBe(1);
+  });
+
+  it('a failed quiz: the session logs, understood is recorded, the lesson stays open', async () => {
+    const a = await learnerWithAccess(t, 'reflect-fail@example.com');
+    const lesson = await lessonA();
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    await markStepsDone(t, s.id);
+    const vid = await currentVersionId(t, 'lesson-a');
+    await postAs(t, a.cookie, `${BASE}/lessons/lesson-a/assessment/attempts`).send(attemptBody(vid, await answersFor(t, vid, 'wrong'))).expect(201);
+    const body = (await log(a.cookie, s.id, { understood: true }).expect(200)).body;
+    expect(body.lesson).toMatchObject({ viewed: true, understood: true, completed: false });
+    expect((await getAs(t, a.cookie, `${A}/me/week`).expect(200)).body.next?.lessonSlug).toBe('lesson-a');
+  });
+
+  it('without the box the lesson is viewed only; a retried log with it later still records understood once', async () => {
+    const a = await learnerWithAccess(t, 'reflect-late@example.com');
+    const lesson = await lessonA();
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    await markStepsDone(t, s.id);
+    expect((await log(a.cookie, s.id).expect(200)).body.lesson).toMatchObject({ viewed: true, understood: false });
+    await log(a.cookie, s.id, { understood: true }).expect(200); // idempotent session, evidence still lands
+    await log(a.cookie, s.id, { understood: true }).expect(200);
+    expect((await progress(a.userId, lesson.id))!.understoodAt).not.toBeNull();
+    expect(await t.prisma.progressEvent.count({ where: { userId: a.userId, lessonId: lesson.id, type: 'understood' } })).toBe(1);
+  });
+
+  it('rejects a non-boolean understood, and another learner cannot log or mark understood on this session (404)', async () => {
+    const a = await learnerWithAccess(t, 'reflect-own@example.com');
+    const b = await learnerWithAccess(t, 'reflect-other@example.com');
+    const lesson = await lessonA();
+    const s = await newSession(a.cookie, { lessonId: lesson.id });
+    await markStepsDone(t, s.id);
+    await log(a.cookie, s.id, { understood: 'yes' }).expect(400);
+    await log(b.cookie, s.id, { understood: true }).expect(404);
+    expect(await progress(b.userId, lesson.id)).toBeNull();
+  });
+});
