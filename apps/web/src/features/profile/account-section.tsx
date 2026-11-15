@@ -51,7 +51,7 @@ export function AccountSection({ email, initialSessions }: { email: string; init
       {mfa ? (
         <p role="status" className="rounded-lg border border-border p-4 text-sm text-text-secondary">{mfa}</p>
       ) : (
-        <form onSubmit={change} noValidate className="flex max-w-md flex-col gap-3">
+        <form method="post" onSubmit={change} noValidate className="flex max-w-md flex-col gap-3">
           <h3 className="text-base font-semibold">Change password</h3>
           <Field id="pw-cur" label="Current password" error={errors.currentPassword}><input id="pw-cur" type="password" autoComplete="current-password" aria-describedby="pw-cur-err" aria-invalid={errors.currentPassword ? true : undefined} className={input} value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
           <Field id="pw-new" label="New password" hint="At least 12 characters. A few random words work well." error={errors.newPassword}><input id="pw-new" type="password" autoComplete="new-password" aria-describedby="pw-new-hint pw-new-err" aria-invalid={errors.newPassword ? true : undefined} className={input} value={next} onChange={(e) => setNext(e.target.value)} /></Field>

@@ -28,7 +28,7 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-md">
+    <form method="post" onSubmit={onSubmit} noValidate className="max-w-md">
       <div>
         <label htmlFor="email" className={labelClass}>E-mail</label>
         <input id="email" name="email" type="email" autoComplete="username" required className={fieldClass} />
