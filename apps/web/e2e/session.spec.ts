@@ -35,6 +35,9 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await page.getByRole("button", { name: /^Previous/ }).click();
   const hasSpeech = await page.evaluate(() => "speechSynthesis" in window);
   if (!hasSpeech) await expect(page.getByText("Read-aloud is not supported in this browser.")).toBeVisible();
+  // The read-aloud controls live in the top navbar, and the Tools panel has no Pages tab (the toolbar's Pages button opens the outline).
+  if (hasSpeech) await expect(page.locator("#app-bar-reader-slot").getByRole("button", { name: /^Listen/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Pages" })).toHaveCount(0);
   await page.getByRole("tab", { name: "My notes" }).click(); // the session tools: Timer | Pages | My notes
   await page.getByLabel("Add a note").fill("Examples beat adjectives");
   await page.getByRole("button", { name: "Save note" }).click();
