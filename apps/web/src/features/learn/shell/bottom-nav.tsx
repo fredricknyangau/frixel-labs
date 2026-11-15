@@ -14,6 +14,7 @@ function useKeyboardLikelyOpen() {
   useEffect(() => {
     const check = () => setOpen(document.activeElement instanceof Element && document.activeElement.matches(TEXT_INPUT));
     const onIn = () => check(), onOut = () => setTimeout(check, 0);
+    check(); // a field may already have focus: it was focused before hydration, so no focusin reached this listener
     document.addEventListener("focusin", onIn); document.addEventListener("focusout", onOut);
     return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
   }, []);
