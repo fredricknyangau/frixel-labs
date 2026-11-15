@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { NotebookPage } from "@/components/notebook";
 import { Modal } from "@/features/learn/shell/modal";
-import { useMedium } from "@/features/learn/shell/use-media";
+import { useToolsBeside } from "@/features/learn/shell/use-media";
 import { apiSend } from "@/lib/client-api";
 import { ARTICLE_ID, ReaderArticle, ReaderNav, ReaderProgress, usePagedReader, usePlainReading } from "./paged";
 import { useReadAloud } from "./read-aloud";
@@ -25,7 +25,7 @@ import type { LessonPayload } from "../types";
 export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }: { data: LessonPayload; assessmentSlot: React.ReactNode; finishSlot: React.ReactNode; plainInitial: boolean }) {
   const { lesson } = data;
   const router = useRouter();
-  const medium = useMedium();
+  const beside = useToolsBeside();
   const [sheet, setSheet] = useState(false);
   const ra = useReadAloud(ARTICLE_ID);
   const { sheetRef, bookRef, liveRef, ...r } = usePagedReader({ lesson, courseSlug: data.course.slug, lastLabel: data.assessment ? "Check yourself" : "Finish this lesson", blocked: sheet });
@@ -42,7 +42,7 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
           <h1 id="lesson-title" className="fx-title mt-3">{lesson.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             <p className="text-sm text-text-secondary">About {lesson.estimatedMinutes} minutes (an estimate)</p>
-            <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-4 text-sm font-medium text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:hidden">Reading tools</button>
+            {!beside && <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-4 text-sm font-medium text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Reading tools</button>}
           </div>
         </header>
 
@@ -60,8 +60,8 @@ export function LessonReader({ data, assessmentSlot, finishSlot, plainInitial }:
         <ReaderNav r={r} liveRef={liveRef} />
       </div>
 
-      {medium ? (
-        <aside id="reading-tools" aria-label="Reading tools" className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 rounded-xl border border-neutral-4 p-5 medium:sticky medium:top-[calc(var(--app-bar-h)+1rem)] medium:max-h-[calc(100dvh-var(--app-bar-h)-2rem)] medium:overflow-y-auto">
+      {beside ? (
+        <aside id="reading-tools" aria-label="Reading tools" className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 rounded-xl border border-neutral-4 p-5 sticky top-[calc(var(--app-bar-h)_+_1rem)] max-h-[calc(100dvh_-_var(--app-bar-h)_-_2rem)] overflow-y-auto">
           <h2 className="m-0 fx-mono-label font-medium text-fx-subtle">READING TOOLS</h2>
           {tools}
         </aside>

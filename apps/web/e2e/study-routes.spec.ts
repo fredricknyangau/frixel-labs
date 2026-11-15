@@ -96,4 +96,20 @@ test.describe("study routes", () => {
     await page.goto(`/learn/courses/${course.slug}/${lesson}?x=1#takeaways`);
     await expect(page).toHaveURL(new RegExp(`/learn/study/${course.slug}/${lesson}\\?x=1#takeaways$`));
   });
+
+  test("tools sit beside the paper and stay in view when there is room; below that they open as a sheet", async ({ page }) => {
+    await signIn(page);
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto("/learn/study");
+    const tools = page.locator("#session-tools");
+    await expect(tools).toBeVisible();
+    const box = await tools.boundingBox();
+    const paper = await page.locator("#main-content").boundingBox();
+    expect(box!.x).toBeGreaterThan(paper!.x + paper!.width - 1); // beside the paper, not wrapped under it
+    expect(await tools.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    await page.setViewportSize({ width: 1100, height: 800 }); // 1100 minus the full sidebar leaves no room beside the paper
+    await expect(page.getByRole("button", { name: "Tools", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Tools", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "Reading" })).toBeVisible();
+  });
 });
