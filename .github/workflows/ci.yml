@@ -289,7 +289,6 @@ jobs:
           QUARANTINE=(
             "List is the default at 390px | #42 | roadmap detail panel shows another module's title after selecting module 2"
             "keyboard only: the plan step is operable | #43 | Tab from the goal field does not reach the first method button"
-            "the skip link is first and moves focus | #46 | Enter on the skip link does not focus #main-content (duplicate main?)"
           )
           specs=$(ls e2e/*.spec.ts | grep -vE "$EXCLUDE")
           skip=""

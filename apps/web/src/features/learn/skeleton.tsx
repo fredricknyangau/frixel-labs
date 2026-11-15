@@ -15,12 +15,13 @@ function WakeNotice() {
 /**
  * The loading screen of a learner route (slice E8). It shows the shape of the page the moment a tap lands, so a link
  * can be prefetched and the tap is answered at once. Same frame and card as the real pages (`.fx-page`, `.fx-card`).
- * Respects reduced motion.
+ * Respects reduced motion. It carries no `id="main-content"`: the real page replaces it when it streams in, and focus on a
+ * node that is swapped out is lost (the skip link would strand focus on `<body>`); see `SkipLink`.
  */
 export function PageSkeleton({ variant }: { variant: SkeletonVariant }) {
   const frame = variant === "form" || variant === "list" ? "fx-page fx-page-narrow gap-6" : "fx-page gap-6";
   return (
-    <main id="main-content" tabIndex={-1} aria-busy="true" aria-label="Loading" data-testid="route-skeleton" className={frame}>
+    <main aria-busy="true" aria-label="Loading" data-testid="route-skeleton" className={frame}>
       <div className={`${bar} h-9 w-2/3 max-w-md`} />
       {variant === "dashboard" && (
         <div className="flex flex-wrap gap-4"><div className={`${bar} h-52 flex-[2_1_420px]`} /><div className={`${bar} h-52 flex-[1_1_240px]`} /></div>
