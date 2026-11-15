@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import { createPortal } from "react-dom";
-import { LessonToolbar } from "@/components/notebook";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { buttonClass } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
@@ -26,8 +24,6 @@ export const pill = buttonClass({ shape: "md", variant: "outline" });
 const navBtn = "inline-flex min-h-12 items-center gap-2.5 rounded-md px-[18px] text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-40";
 
 const noSubscribe = () => () => {};
-/** The learner app bar has a slot the reader fills with its read-aloud controls (Listen, Pause, Stop, Voice and speed). */
-export const APP_BAR_SLOT_ID = "app-bar-reader-slot";
 const storeKey = (lessonId: string) => `fx-lesson-page:${lessonId}`;
 const readSaved = (lessonId: string): number | null => { try { const v = window.localStorage.getItem(storeKey(lessonId)); return v === null ? null : Number(v); } catch { return null; } };
 const save = (lessonId: string, page: number) => { try { window.localStorage.setItem(storeKey(lessonId), String(page)); } catch { /* storage off: position is a convenience only */ } };
@@ -38,7 +34,6 @@ export type PagedReader = Omit<ReturnType<typeof usePagedReader>, "sheetRef" | "
 
 /** `lastLabel`: the text of the last page ("Check yourself", "Finish this lesson" or, in a session, "Takeaways"). `enabled`: arrow keys only turn pages while the reader is on screen. */
 export function usePagedReader({ lesson, courseSlug, lastLabel, enabled = true, blocked = false }: { lesson: LessonPayload["lesson"]; courseSlug: string; lastLabel: string; enabled?: boolean; blocked?: boolean }) {
-  const [drawer, setDrawer] = useState(false);
   const pages = useMemo(() => [
     { id: "outcomes", text: "What you will learn" },
     ...lesson.toc.filter((t) => t.level === 2).map((t) => ({ id: t.id, text: t.text })),
@@ -137,11 +132,11 @@ export function usePagedReader({ lesson, courseSlug, lastLabel, enabled = true, 
     if (liveRef.current) liveRef.current.textContent = `Page ${to + 1} of ${pages.length}: ${pages[to]!.text}`;
   }, [last, page, pages]);
 
-  // Arrow keys turn pages when focus is not in a field or a control that uses arrows, and no dialog (the Pages drawer) is open.
+  // Arrow keys turn pages when focus is not in a field or a control that uses arrows, and no dialog is open.
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || drawer || blocked) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || blocked) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.closest("input,textarea,select,[contenteditable],[role=radiogroup],[role=slider],[role=dialog],[aria-modal=true]"))) return;
       if (e.key === "ArrowRight") go(page + 1);
@@ -149,10 +144,10 @@ export function usePagedReader({ lesson, courseSlug, lastLabel, enabled = true, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, page, enabled, drawer, blocked]);
+  }, [go, page, enabled, blocked]);
   useEffect(() => () => { if (turning.current !== null) clearTimeout(turning.current); }, []);
 
-  return { pages, page, last, ready, go, drawer, setDrawer, sheetRef, bookRef, liveRef, show: (i: number) => !ready || page === i, pageOf };
+  return { pages, page, last, ready, go, sheetRef, bookRef, liveRef, show: (i: number) => !ready || page === i, pageOf };
 }
 
 /** The pages outline (a list of buttons). */
@@ -170,107 +165,6 @@ export function Outline({ r, onPick }: { r: PagedReader; onPick?: () => void }) 
         ))}
       </ol>
     </nav>
-  );
-}
-
-/** The always-visible outline column of the lesson page (from the `expanded` width). */
-export function OutlineAside({ r }: { r: PagedReader }) {
-  return <aside className="hidden expanded:block"><div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto"><h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">In this lesson</h2><Outline r={r} /></div></aside>;
-}
-
-/**
- * Pages button + Listen / Pause / Resume + (More) Plain reading, Stop, Voice and speed, the read-aloud status, and the Pages drawer.
- * `outlineAlways`: the Pages button shows at every width (the session has no outline column; it uses the drawer).
- */
-export function ReaderToolbar({ r, ra, sections, plain, onTogglePlain, outlineAlways = false, jumpLabel }: { r: PagedReader; ra: ReadAloud; sections: { id: string }[]; plain: boolean; onTogglePlain: () => void; outlineAlways?: boolean; jumpLabel?: string }) {
-  const [more, setMore] = useState(false);
-  const moreBtn = useRef<HTMLButtonElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const { drawer, setDrawer, page, last } = r;
-  useEffect(() => {
-    if (!drawer) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setDrawer(false); opener.current?.focus(); }
-      if (e.key === "Tab" && drawerRef.current) { // keep focus inside the modal drawer
-        const f = drawerRef.current.querySelectorAll<HTMLElement>("a,button");
-        const first = f[0]; const lastEl = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl?.focus(); }
-        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first?.focus(); }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawer, setDrawer]);
-  useEffect(() => {
-    if (!more) return;
-    const bar = () => moreBtn.current?.closest("[role=toolbar]");
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMore(false); moreBtn.current?.focus(); } };
-    const onDown = (e: PointerEvent) => { if (!bar()?.contains(e.target as Node)) setMore(false); };
-    const onFocus = (e: FocusEvent) => { if (!bar()?.contains(e.target as Node)) setMore(false); };
-    window.addEventListener("keydown", onKey); document.addEventListener("pointerdown", onDown); document.addEventListener("focusin", onFocus);
-    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); document.removeEventListener("focusin", onFocus); };
-  }, [more]);
-  const close = () => { setDrawer(false); opener.current?.focus(); };
-  const reading = ra.state !== "idle";
-  // While a lesson is open the read-aloud controls live in the top navbar (the slot is rendered by the app bar). Without the slot
-  // (the page outside the learner shell) they stay in this toolbar.
-  const slot = useSyncExternalStore(noSubscribe, () => document.getElementById(APP_BAR_SLOT_ID), () => null);
-  const listen = ra.supported && (
-    <>
-      {ra.state === "idle" && <button type="button" className={pill} onClick={() => ra.play(sections[page - 1]?.id ?? "all")}>{page > 0 && page < last ? <>Listen<span className="hidden medium:inline">&nbsp;to this page</span></> : <>Listen<span className="hidden medium:inline">&nbsp;to lesson</span></>}</button>}
-      {ra.state === "playing" && <button type="button" className={pill} onClick={ra.pause}>Pause</button>}
-      {ra.state === "paused" && <button type="button" className={pill} onClick={ra.resume}>Resume</button>}
-    </>
-  );
-  const stop = ra.supported && <button type="button" className={pill} onClick={ra.stop} disabled={!reading}>Stop</button>;
-  const voice = (align: "left" | "right") => ra.supported && (
-    <details className="relative">
-      <summary className={`${pill} cursor-pointer list-none`}>Voice and speed</summary>
-      <div className={`z-10 mt-2 w-72 max-w-[80vw] rounded-lg border border-border bg-surface-1 p-3 shadow-lg medium:absolute ${align === "right" ? "medium:right-0" : "medium:left-0"}`}>
-        <label className="block text-sm">Voice
-          <select value={ra.voiceURI} onChange={(e) => ra.setVoiceURI(e.target.value)} disabled={ra.voices.length === 0} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-canvas px-2">
-            {ra.voices.length === 0 && <option>Default voice</option>}
-            {ra.voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
-          </select>
-        </label>
-        <label className="mt-3 block text-sm">Speed: {ra.rate.toFixed(1)}×
-          <input type="range" min={0.6} max={1.6} step={0.1} value={ra.rate} onChange={(e) => ra.setRate(Number(e.target.value))} className="mt-2 block h-11 w-full" />
-        </label>
-      </div>
-    </details>
-  );
-  return (
-    <>
-      {slot && ra.supported && createPortal(<>{listen}{reading && stop}<div className="hidden medium:block">{voice("right")}</div></>, slot)}
-      <LessonToolbar>
-        <button ref={opener} type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-controls="outline-drawer" className={`${pill} ${outlineAlways ? "" : "expanded:hidden"}`}>Pages</button>
-        {!slot && listen}
-        {jumpLabel && <button type="button" className={pill} onClick={() => r.go(last)} disabled={page === last}>{jumpLabel}</button>}
-        <button ref={moreBtn} type="button" aria-expanded={more} aria-controls="toolbar-more" onClick={() => setMore((o) => !o)} className={`${pill} medium:hidden`}>More</button>
-        {/* Below 600px this is a dropdown (closed unless data-open="true"); from 600px up it is display: contents, so the controls sit inline. Never `hidden`. */}
-        <div id="toolbar-more" data-open={more} className="toolbar-more">
-          <button type="button" role="switch" aria-checked={plain} onClick={onTogglePlain} className={`${pill} ${plain ? "border-accent" : ""}`}>
-            <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full border ${plain ? "border-accent bg-accent/30" : "border-border bg-surface-2"}`}><span className={`absolute top-0.5 size-3.5 rounded-full bg-text-primary transition-[left] ${plain ? "left-[1.1rem]" : "left-0.5"}`} /></span>
-            Plain reading
-          </button>
-          {!slot && stop}
-          {/* In the navbar the voice menu is from 600px up; on a phone it stays here, in More. */}
-          {slot ? <div className="medium:hidden">{voice("left")}</div> : voice("left")}
-        </div>
-        <p role="status" aria-live="polite" className={`basis-full text-sm ${ra.status ? "text-text-primary" : "sr-only"}`}>{ra.status || (ra.supported === false ? "Read-aloud is not supported in this browser." : "")}</p>
-      </LessonToolbar>
-      {ra.supported === false && <p className="mb-4 text-sm text-text-secondary">Your browser does not support read-aloud. The lesson text is unaffected; try a current desktop or mobile browser.</p>}
-      {drawer && (
-        <div className={`fixed inset-0 z-[70] ${outlineAlways ? "" : "expanded:hidden"}`} role="dialog" aria-modal="true" aria-label="Lesson pages" id="outline-drawer">
-          <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-black/70" onClick={close} />
-          <div ref={drawerRef} className="absolute inset-y-0 left-0 w-[min(20rem,85vw)] overflow-y-auto border-r border-border bg-surface-1 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-            <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">In this lesson</h2><button type="button" autoFocus onClick={close} className="min-h-11 rounded-full px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Close</button></div>
-            <Outline r={r} onPick={() => setDrawer(false)} />
-          </div>
-        </div>
-      )}
-    </>
   );
 }
 
