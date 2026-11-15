@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Logo } from "@/components/layout/logo";
 import { siteHref, academyHref } from "@/config/hosts";
 import { apiGet } from "@/lib/api";
+import { SkipLink } from "@/features/learn/shell/skip-link";
 import { LearnerShell } from "@/features/learn/shell/learner-shell";
 import { parseSidebar, parseTools, SIDEBAR_COOKIE, TOOLS_COOKIE } from "@/features/learn/shell/layout-state";
 import type { Prefs, ToolState, Unlocks, Week } from "@/features/study/types";
@@ -34,9 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
   return (
     <div className="study flex min-h-dvh flex-1 flex-col" data-paper={p?.paperTheme ?? "cream"} data-plain={p?.plainReading ? "true" : "false"}>
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[80] focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-accent focus:px-5 focus:text-sm focus:font-medium focus:text-canvas">
-        Skip to content
-      </a>
+      <SkipLink className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[80] focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-accent focus:px-5 focus:text-sm focus:font-medium focus:text-canvas" />
       {user ? (
         <LearnerShell userId={user.id} name={user.displayName} counts={{ reviewDue: w?.reviewDue ?? 0, lessonCode: w?.next?.code ?? null, locks }}
           initialSidebar={parseSidebar(jar.get(SIDEBAR_COOKIE)?.value)} initialTools={parseTools(jar.get(TOOLS_COOKIE)?.value)}>

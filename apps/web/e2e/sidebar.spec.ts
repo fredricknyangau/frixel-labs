@@ -38,6 +38,17 @@ test.describe("learner shell", () => {
     await expect(page.locator("#main-content")).toBeFocused();
   });
 
+  test("keyboard: the skip link pressed while the page is still streaming still lands focus on the main content (#46)", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page);
+    await page.goto("/learn", { waitUntil: "commit" }); // do not wait for load: the loading skeleton may still be on screen
+    await page.waitForSelector("a[href='#main-content']", { state: "attached" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+    await expect(page.locator("#main-content")).toHaveCount(1); // the skeleton never carries the landmark id
+  });
+
   test("feedback card: an empty note is refused, a real one is sent", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page);
