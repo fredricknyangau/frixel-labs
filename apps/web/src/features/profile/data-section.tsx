@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CopyLink } from "@/features/study/portfolio-status";
 import { primaryBtn, SaveStatus, secondaryBtn } from "./ui";
+import { routes } from "@/lib/routes";
 
 export type PortfolioSummary = { state: "none" | "private" | "public" | "hidden"; publicUrl: string | null; hiddenReason?: string };
 
@@ -43,7 +44,7 @@ export function DataSection({ portfolio }: { portfolio: PortfolioSummary }) {
         <p className="text-sm text-text-secondary">Status: <strong className="text-text-primary">{label}</strong>
           {portfolio.state === "hidden" && <> · Hidden by Frixel for review: {portfolio.hiddenReason?.trim() || "no reason was recorded"}</>}</p>
         {portfolio.publicUrl && (portfolio.state === "public" || portfolio.state === "hidden") && <CopyLink url={portfolio.publicUrl} live={portfolio.state === "public"} />}
-        <div><Link href="/learn/portfolio" className={`${secondaryBtn} no-underline`}>{portfolio.state === "none" ? "Set up your portfolio" : "Open portfolio"}</Link></div>
+        <div><Link href={routes.portfolioHref()} className={`${secondaryBtn} no-underline`}>{portfolio.state === "none" ? "Set up your portfolio" : "Open portfolio"}</Link></div>
       </div>
       <div className="flex flex-col gap-3">
         <h3 className="text-base font-semibold">Download my data</h3>

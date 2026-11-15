@@ -10,6 +10,7 @@ import { SESSION_COOKIE } from "@/lib/session-cookie";
 import { apiGet } from "@/lib/api";
 import { academyMetadata } from "@/lib/metadata";
 import { Syllabus, type SyllabusModule } from "@/features/academy-site/syllabus";
+import { routes } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
           <p>Lessons are for invited learners during the pilot.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Button href={academyHref(`/request-access?course=${encodeURIComponent(c.slug)}`)} size="lg">Request access to this course</Button>
-            <Link href={academyHref(signedIn ? "/learn" : "/login")} className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4">{signedIn ? "Continue learning" : "Already invited? Sign in"}</Link>
+            <Link href={signedIn ? routes.learnHref() : academyHref("/login")} className="inline-flex min-h-11 items-center text-text-primary underline underline-offset-4">{signedIn ? "Continue learning" : "Already invited? Sign in"}</Link>
           </div>
           <p className="text-sm">Owner: {c.owner}. Reviewer: {c.reviewer ?? "pending"}.</p>
         </Block>

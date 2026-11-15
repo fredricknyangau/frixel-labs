@@ -7,6 +7,8 @@ import type { CapstonePayload } from "@/features/learn/types";
 import { AiDisclosure, DecisionRecords, type DecisionRecord } from "@/features/study/capstone-v2";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import { paths, routes } from "@/lib/routes";
+import { capstoneApiPath } from "@/lib/api-paths";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Capstone", robots: { index: false } };
@@ -27,17 +29,17 @@ const RUBRIC: [string, string][] = [
 ];
 
 async function history(slug: string, stage: number) {
-  const r = await apiGet<{ submissions: NonNullable<CapstonePayload["project"]>["milestones"][number]["latestSubmission"][] }>(`/learn/capstone/${encodeURIComponent(slug)}/milestones/${stage}`);
+  const r = await apiGet<{ submissions: NonNullable<CapstonePayload["project"]>["milestones"][number]["latestSubmission"][] }>(capstoneApiPath(slug, `/milestones/${stage}`));
   return r.ok ? r.data.submissions.filter((s): s is NonNullable<typeof s> => !!s) : [];
 }
 
 export default async function CapstonePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = unwrap(await apiGet<CapstonePayload>(`/learn/capstone/${encodeURIComponent(slug)}`), `/learn/capstone/${slug}`) as CapstonePayload;
+  const c = unwrap(await apiGet<CapstonePayload>(capstoneApiPath(slug)), paths.capstone(slug)) as CapstonePayload;
   const byStage = new Map(c.project?.milestones.map((m) => [m.stage, m]));
   const histories = new Map<number, Awaited<ReturnType<typeof history>>>();
   if (c.project) for (const m of c.project.milestones) if (m.latestSubmission) histories.set(m.stage, await history(c.definition.slug, m.stage));
-  const base = `/learn/capstone/${encodeURIComponent(c.definition.slug)}`;
+  const base = capstoneApiPath(c.definition.slug);
   const [recs, ai, defs] = c.project ? await Promise.all([
     apiGet<{ items: DecisionRecord[] }>(`${base}/decision-records`), apiGet<{ disclosure: { toolsUsed: string; usedFor: string; verified: string } | null }>(`${base}/ai-disclosure`),
     apiGet<{ items: { id: string; format: string; outcome: string; reviewerQuestions: string[]; changeTaskResult: string; notes: string }[] }>(`${base}/defenses`),
@@ -48,7 +50,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
 
   return (
     <main id="main-content" tabIndex={-1} className="fx-page fx-page-narrow">
-      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href="/learn/map" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Roadmap</Link> / Capstone</nav>
+      <nav aria-label="Breadcrumb" className="text-sm text-text-secondary"><Link href={routes.mapHref()} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Roadmap</Link> / Capstone</nav>
       <h1 className="fx-title mt-3">{c.definition.title}</h1>
       <div className="mt-3 space-y-3"><DraftBanner reviewStatus="draft" />
         <p role="note" className="rounded-lg border border-border bg-surface-1 px-4 py-3 text-sm">Capstone pilot: reviewed by hand by the Academy team, with no fixed timeline. Level: {c.definition.level}. Completing it does not guarantee employment, commercial success, or production readiness.</p>
@@ -143,7 +145,7 @@ export default async function CapstonePage({ params }: { params: Promise<{ slug:
               <ul className="mt-3 space-y-3">{defs.data.items.map((d) => <li key={d.id} className="rounded-xl border border-border p-4 text-sm"><p className="font-medium">{d.format === "live" ? "Live" : "Recorded"} defence: {d.outcome === "passed" ? "passed" : "revisit some points"}</p><p className="mt-1 text-text-secondary">Change task: {d.changeTaskResult}</p>{d.reviewerQuestions.length > 0 && <ul className="mt-1 list-disc pl-5 text-text-secondary">{d.reviewerQuestions.map((q) => <li key={q}>{q}</li>)}</ul>}{d.notes && <p className="mt-1">{d.notes}</p>}</li>)}</ul>
             ) : <p className="mt-3 text-sm text-text-secondary">No defence recorded yet.</p>}
           </section>
-          <p className="mt-10"><Button shape="md" variant="outline" href="/learn/portfolio">Build your proof portfolio (optional, private until you consent)<ArrowRightIcon /></Button></p>
+          <p className="mt-10"><Button shape="md" variant="outline" href={routes.portfolioHref()}>Build your proof portfolio (optional, private until you consent)<ArrowRightIcon /></Button></p>
         </>
       )}
 

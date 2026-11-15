@@ -4,6 +4,8 @@ import { groupModules, type ModuleRow } from "@/features/learn/modules";
 import { apiGet, unwrap } from "@/features/learn/session";
 import type { Dashboard } from "@/features/learn/types";
 import type { MapLesson, Overview, PathMap, Prefs, Profile, Unlocks, Week } from "@/features/study/types";
+import { paths } from "@/lib/routes";
+import { dashboardApiPath } from "@/lib/api-paths";
 
 /** Everything closed: what the pages show if the unlocks read fails (never open a tool on an error). */
 export const CLOSED: Unlocks = {
@@ -42,9 +44,9 @@ export async function loadDashboardHeader(): Promise<DashboardHeaderData> {
 
 /** The reads behind Today and Progress (journey v2). One place, so both pages agree on "the next step". */
 export async function loadJourney(here: string): Promise<Journey> {
-  const d = unwrap(await apiGet<Dashboard>("/learn/dashboard"), here) as Dashboard;
+  const d = unwrap(await apiGet<Dashboard>(dashboardApiPath()), here) as Dashboard;
   const prefs = unwrap(await apiGet<Prefs>("/academy/me/preferences"), here) as Prefs;
-  if (!prefs.onboardingCompleted) redirect("/learn/welcome");
+  if (!prefs.onboardingCompleted) redirect(paths.welcome());
   const [me, weekRes, ovRes, unRes, mapRes, profRes] = await Promise.all([
     apiGet<{ user: { id: string; displayName: string } | null }>("/auth/me"), apiGet<Week>("/academy/me/week"), apiGet<Overview>("/academy/me/overview"),
     apiGet<Unlocks>("/academy/me/unlocks"), d.path ? apiGet<PathMap>(`/academy/me/paths/${d.path.slug}/map`) : Promise.resolve(null), apiGet<Profile>("/academy/me/profile"),

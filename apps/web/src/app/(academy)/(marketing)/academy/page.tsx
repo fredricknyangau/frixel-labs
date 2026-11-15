@@ -7,6 +7,7 @@ import { ArrowRightIcon, CheckIcon, DotIcon } from "@/components/ui/icons";
 import { academyMetadata } from "@/lib/metadata";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 import { NotebookPage } from "@/components/notebook";
+import { routes } from "@/lib/routes";
 
 export const dynamic = "force-dynamic"; // reads the live catalogue
 
@@ -67,7 +68,7 @@ export default async function AcademyPage() {
               <Link href="/#how-it-works" className="inline-flex min-h-12 items-center rounded-md border border-neutral-4 px-[22px] font-medium no-underline hover:border-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">See how a session works<ArrowRightIcon className="ml-1.5" /></Link>
             </div>
             <p className="font-mono text-xs text-[#8A8A8A]">Free during the pilot · No payment details needed · Works on a phone</p>
-            {signedIn && <p><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={academyHref("/learn")}>Continue learning</Link></p>}
+            {signedIn && <p><Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={routes.learnHref()}>Continue learning</Link></p>}
           </div>
           <div className="min-w-0 flex-[1_1_420px]" role="img" aria-label="Example of a study session: a notebook page on writing instructions a model can't misread, with the four steps Plan, Focus, Check, Reflect">
             <div className="rounded-xl border border-border bg-[#0A0A0A] p-3.5">

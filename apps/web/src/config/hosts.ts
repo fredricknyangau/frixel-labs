@@ -5,7 +5,7 @@
  *
  * Two modes:
  *  - HOST mode: NEXT_PUBLIC_ACADEMY_URL is set (e.g. https://academy.frixellabs.com).
- *    The Academy has clean URLs on its own host: `/`, `/paths/x`, `/learn`, ...
+ *    The Academy has clean URLs on its own host: `/`, `/paths/x`, the learner app, ...
  *  - PATH mode: it is unset (production default). The Academy is served at
  *    `/academy/*` on the main host; learner routes keep their paths; no host redirects.
  *

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadJourney } from "@/features/learn/dashboard/journey";
 import { DashboardHeader } from "@/features/learn/dashboard/header";
 import { StateBadge, type Status } from "@/features/learn/state-badge";
+import { paths, routes } from "@/lib/routes";
 
 export const metadata = { title: "Your progress", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satu
 
 /** Progress (journey v2): the path one module at a time, the learner's own numbers, and which tools are open. */
 export default async function Progress() {
-  const j = await loadJourney("/learn/progress");
+  const j = await loadJourney(paths.progress());
   const { d, week, ov, unlocks, modules, current, capstone } = j;
   const total = modules.reduce((a, m) => a + m.total, 0);
   const done = modules.reduce((a, m) => a + m.completed, 0);
@@ -48,8 +49,8 @@ export default async function Progress() {
           </ol>
           <p className="text-[0.8125rem] text-text-secondary">Each module opens when the lesson before it is complete.</p>
           <div className="flex flex-wrap gap-4">
-            <Link href="/learn/map" className="inline-flex min-h-11 items-center text-sm text-accent underline-offset-4 hover:underline">Open the full roadmap</Link>
-            {d.capstone && <Link href={`/learn/capstone/${d.capstone.slug}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Capstone: {d.capstone.title} ({d.capstone.accepted}/{d.capstone.total})</Link>}
+            <Link href={routes.mapHref()} className="inline-flex min-h-11 items-center text-sm text-accent underline-offset-4 hover:underline">Open the full roadmap</Link>
+            {d.capstone && <Link href={routes.capstoneHref(d.capstone.slug)} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Capstone: {d.capstone.title} ({d.capstone.accepted}/{d.capstone.total})</Link>}
           </div>
         </section>
       )}
@@ -114,9 +115,9 @@ export default async function Progress() {
             <thead><tr className={`${mono} text-left text-fx-subtle`}><th scope="col" className="py-2 pr-4 font-medium">TOOL</th><th scope="col" className="py-2 pr-4 font-medium">OPENS WHEN</th><th scope="col" className="py-2 font-medium">STATUS</th></tr></thead>
             <tbody>
               {[
-                { name: "Journal", href: "/learn/journal", s: unlocks.journal, when: "You finish your first session" },
-                { name: "Review", href: "/learn/review", s: unlocks.review, when: "You take your first quiz" },
-                { name: "Method trial", href: "/learn/method", s: unlocks.method, when: "You complete 3 sessions" },
+                { name: "Journal", href: routes.journalHref(), s: unlocks.journal, when: "You finish your first session" },
+                { name: "Review", href: routes.reviewHref(), s: unlocks.review, when: "You take your first quiz" },
+                { name: "Method trial", href: routes.methodHref(), s: unlocks.method, when: "You complete 3 sessions" },
               ].map((t) => (
                 <tr key={t.name} className="border-t border-border">
                   <th scope="row" className="py-3 pr-4 text-left font-semibold">{t.s.open ? <Link href={t.href} className="inline-flex min-h-11 items-center underline underline-offset-4">{t.name}</Link> : t.name}</th>

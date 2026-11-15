@@ -257,7 +257,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
       <header className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-2.5 text-sm">
-          <Link href="/learn/map" className="inline-flex min-h-11 shrink-0 items-center text-text-secondary no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
+          <Link href={routes.mapHref()} className="inline-flex min-h-11 shrink-0 items-center text-text-secondary no-underline">Roadmap</Link><span aria-hidden="true" className="text-neutral-4">/</span>
           <span className="min-w-0 truncate" title={lesson.title}>{lesson.code ? `${lesson.code} ` : ""}{lesson.title}</span>
         </div>
         <div className="flex w-full flex-col gap-2 medium:w-auto medium:flex-row medium:items-center medium:gap-3">
@@ -295,7 +295,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           {step === "plan" && (
             <div className="flex flex-col">
               <h1 className={h1}>Today&rsquo;s plan</h1>
-              {!own && <p className="m-0 text-sm"><Link href="/learn/session/new" className="inline-flex min-h-11 items-center underline underline-offset-4">Start my own session instead</Link></p>}
+              {!own && <p className="m-0 text-sm"><Link href={routes.ownSessionHref()} className="inline-flex min-h-11 items-center underline underline-offset-4">Start my own session instead</Link></p>}
               <label className="flex flex-col text-[0.9375rem]">Goal for this session
                 <input type="text" value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder="Turn a vague instruction into one I can check." className={`hand min-h-11 border-0 border-b-[1.5px] border-dashed border-[var(--ink-soft)] bg-transparent p-0 text-[1.625rem] leading-9 ${ink}`} />
               </label>

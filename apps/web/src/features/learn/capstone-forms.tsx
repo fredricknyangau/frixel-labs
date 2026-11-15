@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { apiSend } from "@/lib/client-api";
 import { errorClass, fieldClass, labelClass } from "@/features/auth/styles";
 import { pageError, pageField, pageLabel } from "@/components/notebook";
+import { capstoneApiPath } from "@/lib/api-paths";
 
 export function ProjectForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -15,7 +16,7 @@ export function ProjectForm({ slug }: { slug: string }) {
     e.preventDefault();
     setBusy(true); setError("");
     const f = new FormData(e.currentTarget);
-    const r = await apiSend("POST", `/learn/capstone/${encodeURIComponent(slug)}/project`, { title: String(f.get("title")), summary: String(f.get("summary")) });
+    const r = await apiSend("POST", capstoneApiPath(slug, "/project"), { title: String(f.get("title")), summary: String(f.get("summary")) });
     setBusy(false);
     if (!r.ok) return setError(r.status === 400 ? "Please give a title (3+ characters) and a summary (10+ characters)." : (r.message ?? "Could not create the project."));
     router.refresh();
@@ -41,7 +42,7 @@ export function SubmissionForm({ slug, stage }: { slug: string; stage: number })
     setBusy(true); setError("");
     const f = new FormData(e.currentTarget);
     const links = String(f.get("links")).split("\n").map((l) => l.trim()).filter(Boolean);
-    const r = await apiSend("POST", `/learn/capstone/${encodeURIComponent(slug)}/milestones/${stage}/submissions`, { links, notes: String(f.get("notes")) });
+    const r = await apiSend("POST", capstoneApiPath(slug, `/milestones/${stage}/submissions`), { links, notes: String(f.get("notes")) });
     setBusy(false);
     if (!r.ok) {
       const problems = (r.details as { links?: string[] } | undefined)?.links;

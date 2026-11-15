@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { routes } from "@/lib/routes";
 
 const TABS = [
-  { id: "today", label: "Today", href: "/learn" },
-  { id: "progress", label: "Progress", href: "/learn/progress" },
-  { id: "journal", label: "Journal", href: "/learn/journal" },
+  { id: "today", label: "Today", href: routes.learnHref() },
+  { id: "progress", label: "Progress", href: routes.progressHref() },
+  { id: "journal", label: "Journal", href: routes.journalHref() },
 ] as const;
 export type DashboardTab = (typeof TABS)[number]["id"];
 

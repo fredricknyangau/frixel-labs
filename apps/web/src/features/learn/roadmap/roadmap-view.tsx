@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ModuleRow, ModuleStatus } from "@/features/learn/modules";
 import { StateBadge, type Status } from "@/features/learn/state-badge";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/lib/routes";
 
 export type RoadmapProps = { title: string; outcome: string | null; modules: ModuleRow[]; capstone: { slug: string; title: string } | null; current: { code: string | null; title: string; started: boolean } | null };
 
@@ -117,7 +118,7 @@ export function RoadmapView({ title, outcome, modules, capstone, current }: Road
               <span className="fx-mono-label text-fx-subtle">{sel.number ? `MODULE ${sel.number}` : "MODULE"} · {moduleBadge(sel.status)}</span>
               <h2 id="detail-h" className="text-[1.375rem] font-semibold tracking-tight">{sel.title}</h2>
               <p className="text-sm leading-relaxed text-text-secondary">{sel.lessons[0]?.moduleSummary}</p>
-              {sel.status === "current" && current && <div><Button shape="md" href="/learn/study">{current.started ? "Continue" : "Start"} {current.code ? `lesson ${current.code}` : "lesson"}</Button></div>}
+              {sel.status === "current" && current && <div><Button shape="md" href={routes.studyHref()}>{current.started ? "Continue" : "Start"} {current.code ? `lesson ${current.code}` : "lesson"}</Button></div>}
               {sel.status === "locked" && <p className="text-[0.8125rem] text-text-secondary">Opens when you finish the module before it.</p>}
             </div>
             <ol className="min-w-0 flex-[2_1_340px] border-t border-border">
@@ -135,7 +136,7 @@ export function RoadmapView({ title, outcome, modules, capstone, current }: Road
             <span className="fx-mono-label text-fx-subtle">CAPSTONE</span>
             <h2 id="detail-h" className="text-[1.375rem] font-semibold tracking-tight">{capstone!.title}</h2>
             <p className="max-w-prose text-sm leading-relaxed text-text-secondary">A client-style project, taken through the eight stages of the software lifecycle. It runs alongside the lessons.</p>
-            <div><Link href={`/learn/capstone/${capstone!.slug}`} className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Open the capstone</Link></div>
+            <div><Link href={routes.capstoneHref(capstone!.slug)} className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-[18px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Open the capstone</Link></div>
           </div>
         ) : <h2 id="detail-h" className="text-base">Select a module.</h2>}
       </section>

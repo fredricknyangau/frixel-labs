@@ -9,6 +9,7 @@ import { FeedbackDialog, Sidebar, SidebarDrawer } from "./sidebar";
 import { ShellProvider } from "./shell-context";
 import { TimerProvider } from "./timer-context";
 import { useExpanded } from "./use-media";
+import { paths } from "@/lib/routes";
 
 type Props = { userId: string; name: string; counts: NavCounts; initialSidebar: SidebarState; initialTools: ToolsState; children: ReactNode };
 
@@ -22,7 +23,7 @@ export function LearnerShell({ userId, name, counts, initialSidebar, initialTool
   const [feedback, setFeedback] = useState(false);
   const expanded = useExpanded();
   // Until onboarding is saved, the learner has one job: answer the welcome questions. No sidebar, drawer or bottom nav to wander into.
-  const onboarding = usePathname() === "/learn/welcome";
+  const onboarding = usePathname() === paths.welcome();
   // A page restored from the back/forward cache (e.g. Back after sign-out) must not show stale account data: reload it.
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
