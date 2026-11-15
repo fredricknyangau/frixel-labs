@@ -58,16 +58,19 @@ test("768px: a rail by default; the toggle opens a modal drawer that traps focus
 });
 
 for (const w of [360, 390] as const) {
-  test(`${w}px: the bottom nav reaches every destination and the More sheet works by keyboard`, async ({ page }) => {
+  test(`${w}px: the bottom nav reaches every destination and the Me sheet works by keyboard`, async ({ page }) => {
     await at(page, w); await signIn(page);
     const nav = page.getByTestId("bottom-nav");
-    for (const [name, url] of [["Session", /\/learn\/(study|plan|courses)/], ["Review", /\/learn\/review/], ["Roadmap", /\/learn\/map/], ["Dashboard", /\/learn$/]] as const) {
+    for (const [name, url] of [["Review", /\/learn\/review/], ["Path", /\/learn\/map/], ["Today", /\/learn$/]] as const) {
       await nav.getByRole("link", { name }).click(); await expect(page).toHaveURL(url);
       await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
     }
-    const more = nav.getByRole("button", { name: "More" });
+    // Today also owns the session pages (the sidebar's "Today's session" lives under it).
+    await page.goto("/learn/study");
+    await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    const more = nav.getByRole("button", { name: "Me" });
     await more.focus(); await page.keyboard.press("Enter");
-    const sheet = page.getByRole("dialog", { name: "More" });
+    const sheet = page.getByRole("dialog", { name: "Me" });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText("Study partner")).toHaveCount(0);
     for (const label of ["Journal", "Method trial"]) await expect(sheet.getByRole("link", { name: label })).toBeVisible();
