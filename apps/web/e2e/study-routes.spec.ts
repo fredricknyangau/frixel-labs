@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./support";
+import { cancelOpenBlock, completeLessonsBefore, needsDatabase, signIn } from "./support";
 
 // The merged lesson page's addresses: /learn/study resolves to the next lesson, the lesson lives under /learn/study/:course/:lesson,
 // the own-session page is /learn/study/own, and the old session addresses forward there.
@@ -41,5 +41,37 @@ test.describe("study routes", () => {
     await page.goto(`/learn/study/${course.slug}/${locked!.slug}`);
     await expect(page.getByRole("heading", { name: "This lesson is locked" })).toBeVisible();
     await expect(page.locator("#lesson-article")).toHaveCount(0);
+  });
+
+  test("a running own-session block blocks starting another session: the conflict screen offers back or close", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page);
+    await cancelOpenBlock(page);
+    const h = { "X-Frixel-Request": "1", Origin: process.env.E2E_BASE_URL ?? "http://academy.localhost:3000" };
+    const made = await page.request.post("/api/v1/academy/me/sessions", { headers: h, data: { goalText: "Conflict check", plannedMinutes: 25 } });
+    expect(made.ok()).toBe(true);
+    const id = (await made.json()).id as string;
+    const block = await page.request.post(`/api/v1/academy/me/sessions/${id}/blocks`, { headers: h, data: { kind: "focus", minutes: 25 } });
+    expect(block.ok()).toBe(true);
+    await page.goto("/learn/study");
+    await expect(page.getByRole("heading", { level: 1, name: /You are mid-session on your own session/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Back to your own session/ })).toBeVisible();
+    await page.getByRole("button", { name: /^Close it and start/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible();
+  });
+
+  test("a completed lesson opens in review mode; Study again starts a session on it", async ({ page }) => {
+    test.skip(needsDatabase(), "needs E2E_DATABASE_URL to mark lessons completed; skips locally, fails in CI");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page);
+    const map = await (await page.request.get("/api/v1/academy/me/paths/build-with-ai/map")).json() as { courses: { slug: string; lessons: { slug: string }[] }[] };
+    const course = map.courses[0]!;
+    await completeLessonsBefore(page, course.lessons[1]!.slug); // lesson 1 is now completed
+    await page.goto(`/learn/study/${course.slug}/${course.lessons[0]!.slug}`);
+    await expect(page.getByTestId("review-mode")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You completed this lesson" })).toBeVisible();
+    await page.getByRole("link", { name: "Study again" }).click();
+    await expect(page).toHaveURL(/\?again=1$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible();
   });
 });

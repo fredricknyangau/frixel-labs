@@ -11,6 +11,7 @@ describe("learner routes", () => {
     assert.equal(path.studyHref(), "/learn/study");
     assert.equal(path.lessonHref("c", "l"), "/learn/study/c/l");
     assert.equal(path.lessonHref("c", "l", "quiz"), "/learn/study/c/l#quiz");
+    assert.equal(path.lessonAgainHref("c", "l"), "/learn/study/c/l?again=1");
     assert.equal(path.ownSessionHref(), "/learn/study/own");
     assert.equal(path.ownSessionHref(true), "/learn/study/own?run=1");
     assert.equal(path.courseHref("c"), "/learn/courses/c");

@@ -13,6 +13,7 @@ import { DurationControl } from "@/features/study/duration-control";
 import { FOCUS, SESSION } from "@/features/study/lengths";
 import { TimerPanel } from "./timer-panel";
 import { ToolsPanel } from "./tools-panel";
+import { lessonApiPath } from "@/lib/api-paths";
 import { routes } from "@/lib/routes";
 import { apiRead, rememberedSession, rememberSession } from "@/features/study/study-api";
 import { shouldResync } from "@/features/study/focus-gate";
@@ -79,6 +80,13 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const { sheetRef, bookRef, liveRef, ...reader } = usePagedReader({ lesson: lessonData?.lesson ?? NO_LESSON, courseSlug: lesson.courseSlug, lastLabel: "Takeaways", enabled: step === "focus" && !own && !!lessonData, blocked: sheetOpen });
   const { plain, toggle: togglePlain } = usePlainReading(plainInitial, () => router.refresh(), async (next) => (await apiSend("PUT", "/academy/me/preferences", { plainReading: next })).ok);
   const paged = step === "focus" && !own && !!lessonData;
+  // "Viewed" means a Focus page was shown (not that the lesson page loaded): tell the server once, the first time the reader is on screen.
+  const viewedSent = useRef(false);
+  useEffect(() => {
+    if (!paged || !reader.ready || viewedSent.current) return;
+    viewedSent.current = true;
+    void apiSend("POST", `${lessonApiPath(lesson.courseSlug, lesson.slug)}/progress`, { action: "viewed" });
+  }, [paged, reader.ready, lesson.courseSlug, lesson.slug]);
   const method = methods.find((m) => m.id === methodId);
 
   // A block already running (reload, another tab) puts the learner back on the focus step with its session.
@@ -206,6 +214,18 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     if (r.ok) setLessonState(r.data.lesson);
   }
 
+  /** A quiz "Re-read" link points at a lesson section (#id). The article is not on screen in Check, so go back to Focus and open that page. */
+  function reviewLink(e: React.MouseEvent) {
+    const a = (e.target as HTMLElement).closest("a[href^='#']");
+    const id = a ? decodeURIComponent(a.getAttribute("href")!.slice(1)) : "";
+    if (!id || !lessonData?.lesson.toc.some((t) => t.id === id)) return;
+    e.preventDefault(); stopSpeech();
+    window.history.replaceState(null, "", `#${id}`);
+    setStep("focus");
+    // The reader listens for hashchange once Focus is on screen: fire it after that render has committed.
+    requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new HashChangeEvent("hashchange"))));
+  }
+
   const unlocked = steps.focus || focusUnlocked;
   const cur = step === "done" ? 4 : ORDER.indexOf(step);
   // The first step not yet done is as far as the learner can go; earlier steps can be revisited, later ones are locked.
@@ -330,7 +350,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
           )}
 
           {step === "check" && (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4" onClick={reviewLink}>
               <h1 className={h1}>Check yourself</h1>
               {lesson.hasQuiz && !own
                 ? <div className="leading-normal">{quizSlot}<p className="mt-3 text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Submit your answers to unlock the next step. You do not have to pass: a wrong answer shows the explanation and you can try again.</p></div>
