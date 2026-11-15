@@ -3,6 +3,7 @@ import { DraftBanner } from "@/features/learn/draft-banner";
 import { Assessment } from "@/features/learn/reader/assessment";
 import { LessonReader } from "@/features/learn/reader/lesson-reader";
 import { FinishChecklist } from "@/features/learn/reader/progress-controls";
+import { ReviewPanel } from "@/features/learn/reader/review-panel";
 import { unwrap, apiGet } from "@/features/learn/session";
 import type { ApiResult } from "@/lib/api";
 import { lessonApiPath } from "@/lib/api-paths";
@@ -11,7 +12,7 @@ import type { AssessmentPayload, AttemptView, LessonPayload } from "@/features/l
 import { Button } from "@/components/ui/button";
 
 /** The lesson as a reader (course outline link, paged reader, quiz, finish checklist). Also review mode of the merged page. `res` skips a second fetch. */
-export async function LessonView({ course, lesson, res: given }: { course: string; lesson: string; res?: ApiResult<LessonPayload> }) {
+export async function LessonView({ course, lesson, res: given, review = false }: { course: string; lesson: string; res?: ApiResult<LessonPayload>; review?: boolean }) {
   const base = lessonApiPath(course, lesson);
   const here = paths.lesson(course, lesson);
 
@@ -38,6 +39,7 @@ export async function LessonView({ course, lesson, res: given }: { course: strin
   const lessonData = data as LessonPayload;
 
   const prefs = await apiGet<{ plainReading: boolean }>("/academy/me/preferences");
+  const notes = review ? await apiGet<{ items: { id: string; text: string }[] }>(`/academy/me/lessons/${lessonData.lesson.id}/notes`) : null;
   let quiz: React.ReactNode = null;
   let quizPassed = false;
   if (lessonData.assessment) {
@@ -57,7 +59,9 @@ export async function LessonView({ course, lesson, res: given }: { course: strin
         data={lessonData}
         plainInitial={prefs.ok ? prefs.data.plainReading : false}
         assessmentSlot={quiz}
-        finishSlot={<FinishChecklist courseSlug={course} lessonSlug={lesson} initialStatus={lessonData.progress.status} hasAssessment={!!lessonData.assessment} quizPassed={quizPassed} next={lessonData.next} previous={lessonData.previous} nextStepHtml={lessonData.lesson.nextStepHtml} />}
+        finishSlot={review
+          ? <ReviewPanel courseSlug={course} lessonSlug={lesson} lessonId={lessonData.lesson.id} initialNotes={notes?.ok ? notes.data.items : []} next={lessonData.next ? { slug: lessonData.next.slug, title: lessonData.next.title, locked: lessonData.next.state === "locked" } : null} previous={lessonData.previous ? { slug: lessonData.previous.slug, title: lessonData.previous.title } : null} />
+          : <FinishChecklist courseSlug={course} lessonSlug={lesson} initialStatus={lessonData.progress.status} hasAssessment={!!lessonData.assessment} quizPassed={quizPassed} next={lessonData.next} previous={lessonData.previous} nextStepHtml={lessonData.lesson.nextStepHtml} />}
       />
     </main>
   );

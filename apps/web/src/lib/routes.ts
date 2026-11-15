@@ -26,6 +26,8 @@ export const paths = {
     if (RESERVED_COURSE_SLUGS.includes(course)) throw new Error(`"${course}" is a reserved course slug`);
     return `/learn/study/${seg(course)}/${seg(lesson)}${section ? `#${seg(section)}` : ""}`;
   },
+  /** A completed lesson opened as a new session ("Study again"). */
+  lessonAgain: (course: string, lesson: string) => `${paths.lesson(course, lesson)}?again=1`,
   /** The own-session page: the start form, or with `run` the running own session. */
   ownSession: (run?: boolean) => `/learn/study/own${run ? "?run=1" : ""}`,
   course: (course: string) => `/learn/courses/${seg(course)}`,
@@ -48,6 +50,7 @@ export function createRoutes(h: Pick<Hosts, "academyHref">) {
     learnHref: () => href(paths.learn()),
     studyHref: () => href(paths.study()),
     lessonHref: (course: string, lesson: string, section?: string) => href(paths.lesson(course, lesson, section)),
+    lessonAgainHref: (course: string, lesson: string) => href(paths.lessonAgain(course, lesson)),
     ownSessionHref: (run?: boolean) => href(paths.ownSession(run)),
     courseHref: (course: string) => href(paths.course(course)),
     mapHref: () => href(paths.map()),

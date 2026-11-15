@@ -5,11 +5,25 @@ import { apiGet, unwrap } from "@/features/learn/session";
 import { lessonApiPath } from "@/lib/api-paths";
 import { paths, routes } from "@/lib/routes";
 import type { AssessmentPayload, AttemptView, LessonPayload } from "@/features/learn/types";
-import type { Method, Overview, Prefs, Week } from "@/features/study/types";
+import type { Block, Method, Overview, Prefs, Session, Week } from "@/features/study/types";
 import { SessionFlow } from "./session-flow";
+import { SessionConflict } from "./conflict";
 import { Button } from "@/components/ui/button";
 
 const SESSION_METHODS = ["read-annotate", "listen", "practice-first"];
+
+/**
+ * Is a focus block running (or paused) for a DIFFERENT session? `lessonId` is this page's lesson, or null for an own session.
+ * Returns what the conflict screen needs to name and reach the open session, or null when there is no conflict.
+ */
+async function openElsewhere(lessonId: string | null) {
+  const cur = await apiGet<{ block: Block | null }>("/academy/me/blocks/current");
+  const block = cur.ok ? cur.data.block : null;
+  if (!block || block.kind !== "focus" || (block.state !== "running" && block.state !== "paused")) return null;
+  const s = await apiGet<Session>(`/academy/me/sessions/${block.sessionId}`);
+  if (!s.ok || (s.data.status !== "planned" && s.data.status !== "active") || s.data.lessonId === lessonId) return null;
+  return { id: s.data.id, title: s.data.lesson ? s.data.lesson.title : "your own session", back: s.data.lesson ? { course: s.data.lesson.courseSlug, lesson: s.data.lesson.slug } : ("own" as const) };
+}
 
 /** The study resolver (the bare study route). Sends the learner to the next lesson, or says there is nothing to study. */
 export async function StudyResolver() {
@@ -28,8 +42,10 @@ export async function StudyResolver() {
  * The merged lesson page at /learn/study/:course/:lesson (and /learn/study/own?run=1 for a running own session).
  * Mode by state: a locked or completed lesson renders the reader view (lock screen, or review mode); anything else is a session.
  */
-export async function SessionPage({ course, lesson, own = false }: { course?: string; lesson?: string; own?: boolean }) {
+export async function SessionPage({ course, lesson, own = false, again = false }: { course?: string; lesson?: string; own?: boolean; again?: boolean }) {
   if (own) {
+    const open = await openElsewhere(null);
+    if (open) return <SessionConflict openSessionId={open.id} title={open.title} backHref={open.back} thisLabel="your own session" />;
     // An own session has no lesson: the Plan step opens with the answers the learner gave, restored from the server.
     const [methods, prefs] = await Promise.all([apiGet<{ items: Method[] }>("/academy/methods"), apiGet<Prefs>("/academy/me/preferences")]);
     const minutes = prefs.ok ? prefs.data.focusMinutes : 25;
@@ -44,8 +60,11 @@ export async function SessionPage({ course, lesson, own = false }: { course?: st
   const base = lessonApiPath(course, lesson);
   const res = await apiGet<LessonPayload>(base);
   // Locked (409 / 403 lesson_locked), errors and completed lessons are the reader view: the lock screen, an error, or review mode.
-  if (!res.ok || res.data.progress.status === "completed") return <LessonView course={course} lesson={lesson} res={res} />;
+  if (!res.ok) return <LessonView course={course} lesson={lesson} res={res} />;
+  if (res.data.progress.status === "completed" && !again) return <LessonView course={course} lesson={lesson} res={res} review />;
   const data = res.data;
+  const open = await openElsewhere(data.lesson.id);
+  if (open) return <SessionConflict openSessionId={open.id} title={open.title} backHref={open.back} thisLabel={`${data.lesson.code ? `${data.lesson.code} ` : ""}${data.lesson.title}`} />;
   const [methods, prefs, ov, notes] = await Promise.all([
     apiGet<{ items: Method[] }>("/academy/methods"), apiGet<Prefs>("/academy/me/preferences"), apiGet<Overview>("/academy/me/overview"),
     apiGet<{ items: { id: string; text: string }[] }>(`/academy/me/lessons/${data.lesson.id}/notes`),
