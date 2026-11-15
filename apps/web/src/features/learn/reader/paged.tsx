@@ -153,7 +153,7 @@ export function usePagedReader({ lesson, courseSlug, lastLabel, enabled = true, 
 }
 
 /** The pages outline (a list of buttons). */
-function Outline({ r, onPick }: { r: PagedReader; onPick?: () => void }) {
+export function Outline({ r, onPick }: { r: PagedReader; onPick?: () => void }) {
   return (
     <nav aria-label="Lesson pages">
       <ol className="space-y-1 text-sm">

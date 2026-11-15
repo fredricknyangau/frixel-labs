@@ -12,11 +12,13 @@ import { useMedium } from "@/features/learn/shell/use-media";
 import { DurationControl } from "@/features/study/duration-control";
 import { FOCUS, SESSION } from "@/features/study/lengths";
 import { TimerPanel } from "./timer-panel";
+import { ToolsPanel } from "./tools-panel";
+import { routes } from "@/lib/routes";
 import { apiRead, rememberedSession, rememberSession } from "@/features/study/study-api";
 import { shouldResync } from "@/features/study/focus-gate";
 import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
-import { CheckIcon, LockIcon, PencilIcon } from "@/components/ui/icons";
+import { CheckIcon, LockIcon } from "@/components/ui/icons";
 import { Button, buttonClass } from "@/components/ui/button";
 import { HAND_TITLE } from "@/features/study/paper";
 import { NotebookPage } from "@/components/notebook";
@@ -65,6 +67,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [recap, setRecap] = useState<Session["recap"] | null>(null);
   const [lessonState, setLessonState] = useState<Session["lesson"]>(null); // where the lesson stands once the session is logged (the server decides)
   const [rating, setRating] = useState(0);
+  const [understood, setUnderstood] = useState(false); // the Reflect box "I could explain this to someone"
   const [focusUnlocked, setFocusUnlocked] = useState(false); // the server's `unlocked.focus`; never derived on the client
   const [syncFailed, setSyncFailed] = useState(false);
   const { block, busy, start, clear, lastEnded } = useTimer();
@@ -179,7 +182,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
       if (!j.ok) { setFormBusy(false); setMsg(j.message ?? "Could not save your journal line. Your words are still here; try again."); return; }
       if (!(await markStep("reflect"))) { setFormBusy(false); return; }
     }
-    const c = await apiSend<Session>("POST", `/academy/me/sessions/${id}/complete`);
+    const c = await apiSend<Session>("POST", `/academy/me/sessions/${id}/complete`, { understood: !own && understood });
     setFormBusy(false);
     if (!c.ok) { setMsg(c.message ?? "Could not log the session."); return; }
     setRecap(c.data.recap); setLessonState(c.data.lesson); clear(); rememberSession(userId, null); setStep("done");
@@ -190,6 +193,19 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
     if (r.ok) setRating(n); else if (r.status === 409) setMsg("You already rated this session.");
   }
 
+  /** Done screen: tick "I could explain this" after the fact. Same endpoint, same server rule; the answer says where the lesson stands. */
+  async function confirmUnderstood() {
+    if (!sessionId) return;
+    const c = await apiSend<Session>("POST", `/academy/me/sessions/${sessionId}/complete`, { understood: true });
+    if (c.ok) { setLessonState(c.data.lesson); setMsg(""); } else setMsg(c.message ?? "Could not update the lesson. Try again.");
+  }
+  /** After passing the quiz on the Done screen: ask the server where the lesson stands now. */
+  async function refreshLesson() {
+    if (!sessionId) return;
+    const r = await apiRead<Session>(`/academy/me/sessions/${sessionId}`);
+    if (r.ok) setLessonState(r.data.lesson);
+  }
+
   const unlocked = steps.focus || focusUnlocked;
   const cur = step === "done" ? 4 : ORDER.indexOf(step);
   // The first step not yet done is as far as the learner can go; earlier steps can be revisited, later ones are locked.
@@ -197,6 +213,25 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const reachName = ORDER[reach]!;
   const eyebrow = { plan: "STEP 1 OF 4 · PLAN", focus: `STEP 2 OF 4 · FOCUS${method ? ` · ${method.name.toUpperCase()}` : ""}`, check: "STEP 3 OF 4 · CHECK", reflect: "STEP 4 OF 4 · REFLECT", done: "SESSION COMPLETE" }[step];
   const h1 = `${HAND_TITLE} m-0 leading-[72px]`;
+
+  const tools = (
+    <ToolsPanel
+      timer={<TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />}
+      checklist={(
+        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
+          <h2 id="checklist-h" className="m-0 fx-mono-label font-medium text-fx-subtle">THIS SESSION</h2>
+          <ol className="flex flex-col gap-3">
+            {ORDER.map((id, i) => {
+              const active = i === cur, done = steps[id];
+              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-text-secondary line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
+            })}
+          </ol>
+        </section>
+      )}
+      reader={own || !lessonData ? null : reader} onFocusStep={paged} focusAvailable={steps.plan}
+      notes={own || !lessonData ? null : { items: notes, draft: noteDraft, error: noteErr, onDraft: (v) => { setNoteDraft(v); setNoteErr(""); }, onAdd: addNote }}
+    />
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-start gap-6 px-4 pb-16 pt-5 medium:px-5 medium:pt-7">
@@ -284,18 +319,6 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               ) : (<>
               {lessonData && <article aria-label={lesson.title} id="session-lesson"><ReaderArticle r={reader} ra={ra} data={lessonData} /></article>}
 
-              <section aria-labelledby="notes-h" className="mt-7 flex flex-col">
-                <h2 id="notes-h" className="hand m-0 text-[1.75rem] font-bold">My notes</h2>
-                {notes.length === 0 && <p className="text-sm" style={{ color: "var(--ink-soft)" }}>Nothing yet. Write what you&rsquo;d tell a friend about this lesson.</p>}
-                <ul>{notes.map((n) => <li key={n.id} className="hand text-2xl"><PencilIcon className="mr-2 inline align-[-2px]" size={18} />{n.text}</li>)}</ul>
-                <div className="mt-1.5 flex flex-wrap items-end gap-2 leading-snug">
-                  <label className="flex flex-[1_1_260px] flex-col gap-1 text-[0.8125rem] text-[var(--ink-soft)]">Add a note
-                    <input type="text" maxLength={280} value={noteDraft} onChange={(e) => { setNoteDraft(e.target.value); setNoteErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addNote(); } }} className="hand min-h-11 rounded-md border border-[var(--ink-soft)] bg-[var(--card)] p-2.5 text-[1.375rem] text-[var(--ink)]" />
-                  </label>
-                  <button type="button" onClick={addNote} className="min-h-12 rounded-md border-[1.5px] border-[var(--ink)] px-4 font-semibold text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]">Save note</button>
-                </div>
-                <p role="alert" className="text-sm font-semibold note-red">{noteErr}</p>
-              </section>
               </>)}
               <div className="mt-7 leading-snug">
                 <Button shape="md" size="lg" type="button" disabled={formBusy || !unlocked} onClick={goCheck}>{own ? "I\u2019ve finished, check me" : "I\u2019ve read it, check me"}</Button>
@@ -325,6 +348,12 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                   <textarea rows={rows} maxLength={2000} value={journal[k]} onChange={(e) => setJournal((j) => ({ ...j, [k]: e.target.value }))} className={`hand resize-none border-0 border-b-[1.5px] border-dashed border-[var(--ink-soft)] bg-transparent p-0 text-2xl leading-9 ${ink}`} />
                 </label>
               ))}
+              {!own && lessonData && (
+                <label className="mt-6 flex min-h-11 items-start gap-3 text-[0.9375rem]">
+                  <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} className="mt-1 size-5 flex-none accent-[var(--ink)]" />
+                  <span>I could explain this to someone.<span className="block text-[0.8125rem] leading-normal" style={{ color: "var(--ink-soft)" }}>This marks the lesson as understood. Leave it unticked if it is still fuzzy.</span></span>
+                </label>
+              )}
               <p className="mt-3 text-[0.8125rem] leading-normal" style={{ color: "var(--ink-soft)" }}>Your last line opens the plan step of your next session. Only you can read your journal.</p>
               <div className="mt-6 leading-snug"><Button shape="md" size="lg" type="button" disabled={busy || formBusy} onClick={logSession}>Log this session</Button></div>
               <p role="alert" className="mt-3 text-sm font-semibold note-red">{msg}</p>
@@ -342,10 +371,20 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 {lessonState && <><dt className="text-[var(--ink-soft)]">Lesson</dt><dd className="m-0 font-semibold" data-testid="lesson-status">{lessonState.completed ? "Completed" : "Not completed yet"}</dd></>}
               </dl>
               {lessonState && !lessonState.completed && (
-                <p className="mt-3 text-base" data-testid="finish-prompt">
-                  <Link href={`/learn/courses/${encodeURIComponent(lessonState.courseSlug)}/${encodeURIComponent(lessonState.slug)}#finish`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Confirm you understand to complete this lesson</Link>
-                  <span className="block text-sm text-[var(--ink-soft)]">Logging a session counts as reading it. The lesson completes once you pass the quiz (if it has one) and confirm you understand.</span>
-                </p>
+                <div className="mt-3 flex flex-col gap-3 text-base" data-testid="finish-prompt">
+                  {!lessonState.understood ? (
+                    <>
+                      <span className="text-sm text-[var(--ink-soft)]">This lesson is still open. It completes once you confirm you understand it{lesson.hasQuiz ? " and pass the quiz" : ""}.</span>
+                      <Button shape="md" type="button" variant="outline" surface="paper" onClick={confirmUnderstood} className="self-start">I could explain this to someone</Button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-sm text-[var(--ink-soft)]">You confirmed you understand it. The lesson is still open because the quiz is not passed yet: take it again below.</span>
+                      {quizSlot}
+                      <Button shape="md" type="button" variant="outline" surface="paper" onClick={refreshLesson} className="self-start">Update lesson status</Button>
+                    </>
+                  )}
+                </div>
               )}
               <p className="hand mt-3 text-2xl" style={{ color: "var(--ink-soft)" }}>Questions you missed will come back in your review queue.</p>
               <fieldset className="mt-6 border-0 p-0 leading-snug">
@@ -357,8 +396,11 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <p role="status" className="mt-2 min-h-5 text-sm">{rating ? "Thanks. This goes to the Academy team." : msg}</p>
               </fieldset>
               <div className="mt-5 flex flex-wrap gap-3 leading-snug">
-                <a href="/learn/plan" className={`${primaryBtn} no-underline`}>Plan the next session</a>
-                <Link href="/learn" className={`${outlineBtn} no-underline`}>Back to dashboard</Link>
+                {lessonData?.next && (lessonState?.completed || lessonData.next.state !== "locked") && <Link href={routes.lessonHref(lesson.courseSlug, lessonData.next.slug)} className={`${primaryBtn} no-underline`}>Next: {lessonData.next.title}</Link>}
+                {lessonData?.previous && <Link href={routes.lessonHref(lesson.courseSlug, lessonData.previous.slug)} className={`${outlineBtn} no-underline`}>Previous: {lessonData.previous.title}</Link>}
+                {!own && <Link href={routes.courseHref(lesson.courseSlug)} className={`${outlineBtn} no-underline`}>Course roadmap</Link>}
+                <Link href={routes.studyHref()} className={`${outlineBtn} no-underline`}>Plan the next session</Link>
+                <Link href={routes.learnHref()} className={`${outlineBtn} no-underline`}>Back to dashboard</Link>
               </div>
             </div>
           )}
@@ -369,35 +411,13 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
 
       {medium ? (
         <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="hidden min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none medium:flex medium:[&[hidden]]:hidden">
-        <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
-
-        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
-          <h2 id="checklist-h" className="m-0 fx-mono-label font-medium text-fx-subtle">THIS SESSION</h2>
-          <ol className="flex flex-col gap-3">
-            {ORDER.map((id, i) => {
-              const active = i === cur, done = steps[id];
-              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-text-secondary line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
-            })}
-          </ol>
-        </section>
-
+          {tools}
         </aside>
       ) : (
         <Modal open={sheetOpen} onClose={() => setSheetOpen(false)} label="Session tools" variant="sheet">
           <aside id="session-tools" aria-label="Session tools" className="flex flex-col gap-4 p-4">
             <div className="flex items-center justify-between"><span aria-hidden="true" className="h-1 w-10 rounded-full bg-neutral-4" /><button type="button" autoFocus onClick={() => setSheetOpen(false)} className="inline-flex min-h-11 items-center rounded-md border border-neutral-4 px-4 text-sm font-medium">Close</button></div>
-        <TimerPanel minutes={minutes} formBusy={formBusy} step={step} msg={msg} onStart={() => startBlock("focus", minutes)} onStartBreak={() => startBlock("break", breakMinutes)} breakMinutes={breakMinutes} onBreakMinutes={setBreakMinutes} />
-
-        <section aria-labelledby="checklist-h" className="flex flex-col gap-3 rounded-xl border border-neutral-4 p-5 medium:p-6">
-          <h2 id="checklist-h" className="m-0 fx-mono-label font-medium text-fx-subtle">THIS SESSION</h2>
-          <ol className="flex flex-col gap-3">
-            {ORDER.map((id, i) => {
-              const active = i === cur, done = steps[id];
-              return <li key={id} className="flex items-center gap-2.5 text-sm"><span aria-hidden="true" className={`size-2.5 flex-none rounded-full border-[1.5px] ${done ? "border-accent bg-accent" : active ? "border-accent" : "border-fx-subtle"}`} /><span className={done ? "text-text-secondary line-through" : active ? "" : "text-fx-subtle"}>{LONG[id]}<span className="sr-only">{done ? " (done)" : active ? " (current)" : ""}</span></span></li>;
-            })}
-          </ol>
-        </section>
-
+            {tools}
           </aside>
         </Modal>
       )}
