@@ -37,6 +37,8 @@ export type LessonPayload = {
   course: { slug: string; title: string };
   module: { title: string };
   lesson: {
+    /** The lesson's id and its short display code ("02.1", null when the module has no numeric prefix). */
+    id: string; code: string | null;
     slug: string; title: string; estimatedMinutes: number; version: number; lessonVersionId: string;
     outcomes: string[]; prerequisites: string[]; bodyHtml: string; summaryHtml: string; nextStepHtml: string;
     toc: { id: string; text: string; level: number }[]; reviewStatus: string;

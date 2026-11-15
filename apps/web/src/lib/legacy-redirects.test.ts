@@ -7,9 +7,9 @@ describe("legacy learner redirects", () => {
     assert.deepEqual(r("/learn/plan", ""), { path: "/learn/study", search: "" });
     assert.deepEqual(r("/learn/plan/", "?a=1"), { path: "/learn/study", search: "?a=1" });
   });
-  it("/learn/plan?own=1 was the own-session page", () => {
-    assert.deepEqual(r("/learn/plan", "?own=1"), { path: "/learn/study/own", search: "" });
-    assert.deepEqual(r("/learn/plan", "?own=1&x=2"), { path: "/learn/study/own", search: "?x=2" });
+  it("/learn/plan?own=1 was the running own session", () => {
+    assert.deepEqual(r("/learn/plan", "?own=1"), { path: "/learn/study/own", search: "?run=1" });
+    assert.deepEqual(r("/learn/plan", "?own=1&x=2"), { path: "/learn/study/own", search: "?run=1&x=2" });
   });
   it("/learn/session/new goes to /learn/study/own", () => {
     assert.deepEqual(r("/learn/session/new", "?topic=sql"), { path: "/learn/study/own", search: "?topic=sql" });

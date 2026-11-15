@@ -9,6 +9,7 @@ import { rememberSession } from "@/features/study/study-api";
 import type { Method } from "@/features/study/types";
 import { fieldErrors } from "@/lib/field-errors";
 import { apiSend } from "@/lib/client-api";
+import { paths } from "@/lib/routes";
 
 /**
  * Start my own session (slice E7): the learner decides what to study and for how long. Optional lesson (their next one),
@@ -37,7 +38,7 @@ export function OwnSessionForm({ next, methods, defaultMinutes }: { next: { less
     setBusy(false);
     if (!r.ok) { if (r.status === 400) setFields(fieldErrors(r.details)); setError(r.message ?? "Could not start the session."); return; }
     rememberSession(userId, r.data.id);
-    router.push(useLesson && next ? "/learn/plan" : "/learn/plan?own=1");
+    router.push(useLesson && next ? paths.study() : paths.ownSession(true));
   }
   return (
     <form onSubmit={go} noValidate className="flex flex-col gap-6">

@@ -2,40 +2,65 @@
  * SINGLE SOURCE for learner route shapes. Every learner link, push and redirect target is built here, on top of
  * `academyHref` (config/hosts), which is the ONE place that adds the host or the path-mode prefix. Never prefix twice.
  *
+ * Two forms of every route: `paths.*` is the host-less path (for `?next=`, redirects inside the app and the proxy) and the
+ * `*Href` functions are what a link uses (`academyHref(path)`: absolute in host mode, the path itself in path mode).
+ *
  * Canonical lesson address: /learn/study/:course/:lesson (the merged lesson page). `/learn/study` resolves to the next
  * lesson. `/learn/study/own` is the own-session page, so "own" is a reserved course slug (enforced on content publish).
- * API paths (apiGet/apiSend) are NOT routes and never come from here.
+ * API paths (apiGet/apiSend) are NOT routes: see lib/api-paths.ts.
  */
 import { hosts, type Hosts } from "../config/hosts.ts";
 
 /** Course slug that would collide with `/learn/study/own`. Content publish validation rejects it. */
 export const RESERVED_COURSE_SLUGS: readonly string[] = ["own"];
 
+const seg = encodeURIComponent;
+
+/** Host-less paths. */
+export const paths = {
+  learn: () => "/learn",
+  /** Resolver: sends the learner to the next lesson (or says there is nothing to study). */
+  study: () => "/learn/study",
+  /** A lesson's merged page. `section` is a #fragment (a heading id or a page anchor such as "quiz"). */
+  lesson: (course: string, lesson: string, section?: string) => {
+    if (RESERVED_COURSE_SLUGS.includes(course)) throw new Error(`"${course}" is a reserved course slug`);
+    return `/learn/study/${seg(course)}/${seg(lesson)}${section ? `#${seg(section)}` : ""}`;
+  },
+  /** The own-session page: the start form, or with `run` the running own session. */
+  ownSession: (run?: boolean) => `/learn/study/own${run ? "?run=1" : ""}`,
+  course: (course: string) => `/learn/courses/${seg(course)}`,
+  map: () => "/learn/map",
+  capstone: (slug?: string) => (slug ? `/learn/capstone/${seg(slug)}` : "/learn/capstone"),
+  review: () => "/learn/review",
+  journal: () => "/learn/journal",
+  portfolio: () => "/learn/portfolio",
+  method: () => "/learn/method",
+  progress: () => "/learn/progress",
+  profile: (section?: string) => `/learn/profile${section ? `#${seg(section)}` : ""}`,
+  welcome: () => "/learn/welcome",
+  start: () => "/learn/start",
+  guide: (slug: string) => `/learn/guides/${seg(slug)}`,
+} as const;
+
 export function createRoutes(h: Pick<Hosts, "academyHref">) {
-  const seg = encodeURIComponent;
   const href = (path: string) => h.academyHref(path);
   return {
-    learnHref: () => href("/learn"),
-    /** Resolver: sends the learner to the next lesson (or says there is nothing to study). */
-    studyHref: () => href("/learn/study"),
-    /** A lesson's merged page. `section` is a #fragment (a heading id or a page anchor such as "quiz"). */
-    lessonHref: (course: string, lesson: string, section?: string) => {
-      if (RESERVED_COURSE_SLUGS.includes(course)) throw new Error(`"${course}" is a reserved course slug`);
-      return href(`/learn/study/${seg(course)}/${seg(lesson)}${section ? `#${seg(section)}` : ""}`);
-    },
-    ownSessionHref: () => href("/learn/study/own"),
-    courseHref: (course: string) => href(`/learn/courses/${seg(course)}`),
-    mapHref: () => href("/learn/map"),
-    capstoneHref: (slug?: string) => href(slug ? `/learn/capstone/${seg(slug)}` : "/learn/capstone"),
-    reviewHref: () => href("/learn/review"),
-    journalHref: () => href("/learn/journal"),
-    portfolioHref: () => href("/learn/portfolio"),
-    methodHref: () => href("/learn/method"),
-    progressHref: () => href("/learn/progress"),
-    profileHref: (section?: string) => href(`/learn/profile${section ? `#${seg(section)}` : ""}`),
-    welcomeHref: () => href("/learn/welcome"),
-    startHref: () => href("/learn/start"),
-    guideHref: (slug: string) => href(`/learn/guides/${seg(slug)}`),
+    learnHref: () => href(paths.learn()),
+    studyHref: () => href(paths.study()),
+    lessonHref: (course: string, lesson: string, section?: string) => href(paths.lesson(course, lesson, section)),
+    ownSessionHref: (run?: boolean) => href(paths.ownSession(run)),
+    courseHref: (course: string) => href(paths.course(course)),
+    mapHref: () => href(paths.map()),
+    capstoneHref: (slug?: string) => href(paths.capstone(slug)),
+    reviewHref: () => href(paths.review()),
+    journalHref: () => href(paths.journal()),
+    portfolioHref: () => href(paths.portfolio()),
+    methodHref: () => href(paths.method()),
+    progressHref: () => href(paths.progress()),
+    profileHref: (section?: string) => href(paths.profile(section)),
+    welcomeHref: () => href(paths.welcome()),
+    startHref: () => href(paths.start()),
+    guideHref: (slug: string) => href(paths.guide(slug)),
   };
 }
 
