@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Logo } from "@/components/layout/logo";
 import { academyHref } from "@/config/hosts";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
+import { routes } from "@/lib/routes";
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 const NAV = [
@@ -19,7 +20,7 @@ const NAV = [
  */
 export async function AcademyHeader() {
   const signedIn = (await cookies()).has(SESSION_COOKIE);
-  const account = signedIn ? { title: "My learning", href: "/learn" } : { title: "Sign in", href: "/login" };
+  const account = signedIn ? { title: "My learning", href: routes.learnHref() } : { title: "Sign in", href: "/login" };
   const link = `inline-flex min-h-11 items-center rounded-full px-3 text-sm whitespace-nowrap text-text-secondary hover:text-text-primary ${focusRing}`;
   return (
     <>

@@ -8,6 +8,7 @@ import { useDraft } from "@/features/study/use-draft";
 import { Html, QuestionFeedback } from "../feedback-card";
 import type { AssessmentPayload, AttemptView } from "../types";
 import { Chip } from "@/features/study/chip";
+import { lessonApiPath, reflectionRatingApiPath } from "@/lib/api-paths";
 
 /** Deterministic shuffle (seeded per lesson version + question), so server and client render the same order. Scoring never depends on order. */
 function shuffled<T>(items: T[], seed: string): T[] {
@@ -30,13 +31,13 @@ function ExplainWhy({ q, index, courseSlug, lessonSlug, versionId }: { q: Assess
   async function compare() {
     if (!text.trim()) { setErr("Write your own explanation first."); return; }
     setBusy(true); setErr("");
-    const r = await apiSend<Reflection>("POST", `/learn/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonSlug)}/assessment/reflections`, { questionId: q.id, response: text });
+    const r = await apiSend<Reflection>("POST", lessonApiPath(courseSlug, lessonSlug, "/assessment/reflections"), { questionId: q.id, response: text });
     setBusy(false);
     if (r.ok) { setRef(r.data); clear(); } else setErr(r.message ?? "Could not save. Your words are kept on this device.");
   }
   async function rate(v: string) {
     if (!ref) return;
-    const r = await apiSend<Reflection>("POST", `/learn/reflections/${ref.id}/rating`, { selfRating: v });
+    const r = await apiSend<Reflection>("POST", reflectionRatingApiPath(ref.id), { selfRating: v });
     if (r.ok) setRef(r.data);
   }
   return (
@@ -65,7 +66,7 @@ function ExplainWhy({ q, index, courseSlug, lessonSlug, versionId }: { q: Assess
  */
 export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { courseSlug: string; lessonSlug: string; data: AssessmentPayload; history: AttemptView[]; toc: { id: string; text: string }[] }) {
   const router = useRouter();
-  const base = `/learn/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonSlug)}/assessment/attempts`;
+  const base = lessonApiPath(courseSlug, lessonSlug, "/assessment/attempts");
   const [draftJson, setDraftJson, clearAnswers] = useDraft(`quiz-${data.lessonVersionId}`, "{}");
   const answers: Record<string, string[]> = (() => { try { return JSON.parse(draftJson) as Record<string, string[]>; } catch { return {}; } })();
   const setAnswers = (fn: (a: Record<string, string[]>) => Record<string, string[]>) => setDraftJson(JSON.stringify(fn(answers))); // drafts survive bad connections until the server confirms

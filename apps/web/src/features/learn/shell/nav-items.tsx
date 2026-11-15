@@ -2,6 +2,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { focusRing } from "@/components/ui/focus";
 import { GROUP_MATCH, MATCH, NEVER } from "./nav-match";
+import { routes } from "@/lib/routes";
 
 /** `locks`: nav item id -> short label for a tool that has not opened yet (journey v2), e.g. "LOCKED" or "2 MORE SESSIONS". */
 export type NavCounts = { reviewDue: number; lessonCode: string | null; locks?: Partial<Record<"journal" | "review" | "trial", string>> };
@@ -21,23 +22,23 @@ const ICON = {
  * groups with headings; the compact bottom nav shows one tab per group (Me opens a sheet).
  */
 export const NAV_GROUPS: NavGroup[] = [
-  { id: "today", label: "Today", short: "Today", d: ICON.dashboard, href: "/learn", match: GROUP_MATCH.today, items: [
-    { id: "dashboard", label: "Dashboard", href: "/learn", d: ICON.dashboard, match: MATCH.dashboard },
-    { id: "session", label: "Today’s session", href: "/learn/study", d: ICON.session, match: MATCH.session },
-    { id: "own", label: "Start my own session", href: "/learn/session/new", d: ICON.own, match: MATCH.own },
+  { id: "today", label: "Today", short: "Today", d: ICON.dashboard, href: routes.learnHref(), match: GROUP_MATCH.today, items: [
+    { id: "dashboard", label: "Dashboard", href: routes.learnHref(), d: ICON.dashboard, match: MATCH.dashboard },
+    { id: "session", label: "Today’s session", href: routes.studyHref(), d: ICON.session, match: MATCH.session },
+    { id: "own", label: "Start my own session", href: routes.ownSessionHref(), d: ICON.own, match: MATCH.own },
   ] },
-  { id: "path", label: "Path", short: "Path", d: ICON.roadmap, href: "/learn/map", match: GROUP_MATCH.path, items: [
-    { id: "roadmap", label: "Roadmap", href: "/learn/map", d: ICON.roadmap, match: MATCH.roadmap },
+  { id: "path", label: "Path", short: "Path", d: ICON.roadmap, href: routes.mapHref(), match: GROUP_MATCH.path, items: [
+    { id: "roadmap", label: "Roadmap", href: routes.mapHref(), d: ICON.roadmap, match: MATCH.roadmap },
   ] },
-  { id: "review", label: "Review", short: "Review", d: ICON.review, href: "/learn/review", match: GROUP_MATCH.review, items: [
-    { id: "review", label: "Review", href: "/learn/review", d: ICON.review, match: MATCH.review },
+  { id: "review", label: "Review", short: "Review", d: ICON.review, href: routes.reviewHref(), match: GROUP_MATCH.review, items: [
+    { id: "review", label: "Review", href: routes.reviewHref(), d: ICON.review, match: MATCH.review },
   ] },
-  { id: "me", label: "Me", short: "Me", d: ICON.me, href: "/learn/profile", match: GROUP_MATCH.me, items: [
-    { id: "journal", label: "Journal", href: "/learn/journal", d: ICON.journal, match: NEVER },
-    { id: "portfolio", label: "Portfolio", href: "/learn/portfolio", d: ICON.portfolio, match: MATCH.portfolio },
-    { id: "trial", label: "Method trial", href: "/learn/method", d: ICON.trial, match: MATCH.trial },
-    { id: "profile", label: "Profile", href: "/learn/profile", d: ICON.profile, match: MATCH.profile },
-    { id: "feedback", label: "Your feedback", href: "/learn/profile#data", d: ICON.feedback, match: NEVER },
+  { id: "me", label: "Me", short: "Me", d: ICON.me, href: routes.profileHref(), match: GROUP_MATCH.me, items: [
+    { id: "journal", label: "Journal", href: routes.journalHref(), d: ICON.journal, match: NEVER },
+    { id: "portfolio", label: "Portfolio", href: routes.portfolioHref(), d: ICON.portfolio, match: MATCH.portfolio },
+    { id: "trial", label: "Method trial", href: routes.methodHref(), d: ICON.trial, match: MATCH.trial },
+    { id: "profile", label: "Profile", href: routes.profileHref(), d: ICON.profile, match: MATCH.profile },
+    { id: "feedback", label: "Your feedback", href: routes.profileHref("data"), d: ICON.feedback, match: NEVER },
   ] },
 ];
 export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);

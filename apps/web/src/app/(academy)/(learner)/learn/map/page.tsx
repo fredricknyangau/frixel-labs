@@ -4,14 +4,16 @@ import { RoadmapView } from "@/features/learn/roadmap/roadmap-view";
 import { apiGet, unwrap } from "@/features/learn/session";
 import type { Dashboard } from "@/features/learn/types";
 import type { PathMap, Week } from "@/features/study/types";
+import { paths } from "@/lib/routes";
+import { dashboardApiPath } from "@/lib/api-paths";
 
 export const metadata = { title: "Roadmap", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function MapPage() {
-  const d = unwrap(await apiGet<Dashboard>("/learn/dashboard"), "/learn/map") as Dashboard;
-  if (!d.path) redirect("/learn");
-  const map = unwrap(await apiGet<PathMap>(`/academy/me/paths/${encodeURIComponent(d.path.slug)}/map`), "/learn/map") as PathMap;
+  const d = unwrap(await apiGet<Dashboard>(dashboardApiPath()), paths.map()) as Dashboard;
+  if (!d.path) redirect(paths.learn());
+  const map = unwrap(await apiGet<PathMap>(`/academy/me/paths/${encodeURIComponent(d.path.slug)}/map`), paths.map()) as PathMap;
   const week = await apiGet<Week>("/academy/me/week");
   const course = map.courses.find((c) => c.enrolled && !c.optional && c.lessons.length > 0) ?? map.courses.find((c) => c.enrolled && c.lessons.length > 0);
   const modules = course ? groupModules(course.lessons) : [];

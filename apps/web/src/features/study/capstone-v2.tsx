@@ -4,6 +4,7 @@ import { useState } from "react";
 import { apiSend } from "./study-api";
 import { useDraft } from "./use-draft";
 import { Button } from "@/components/ui/button";
+import { capstoneApiPath } from "@/lib/api-paths";
 
 export type DecisionRecord = { id: string; version: number; versions: number; title: string; context: string; options: string; decision: string; consequences: string };
 const inp = "mt-1 block min-h-11 w-full rounded-lg border border-border bg-black px-3 py-2 text-base";
@@ -19,7 +20,7 @@ export function DecisionRecords({ slug, items, template }: { slug: string; items
     const f = new FormData(e.currentTarget); const body = Object.fromEntries(["title", "context", "options", "decision", "consequences"].map((k) => [k, String(f.get(k) ?? "").trim()]));
     if (Object.values(body).some((v) => !v)) { setMsg("Fill in every box (use the template as a guide)."); return; }
     setBusy(true); setMsg("");
-    const r = editing ? await apiSend("PUT", `/learn/capstone/${slug}/decision-records/${editing.id}`, body) : await apiSend("POST", `/learn/capstone/${slug}/decision-records`, body);
+    const r = editing ? await apiSend("PUT", capstoneApiPath(slug, `/decision-records/${editing.id}`), body) : await apiSend("POST", capstoneApiPath(slug, "/decision-records"), body);
     setBusy(false);
     if (!r.ok) { setMsg(r.status === 400 ? "Title needs 3+ characters; each box must be under 4000." : (r.message ?? "Could not save. Try again.")); return; }
     clear(); setEditing(null); setMsg("Saved."); router.refresh();
@@ -49,7 +50,7 @@ export function AiDisclosure({ slug, initial, template }: { slug: string; initia
     e.preventDefault(); const f = new FormData(e.currentTarget);
     const body = { toolsUsed: String(f.get("toolsUsed") ?? "").trim(), usedFor: String(f.get("usedFor") ?? "").trim(), verified: String(f.get("verified") ?? "").trim() };
     if (!body.toolsUsed || !body.usedFor || !body.verified) { setMsg('Fill in all three. If you used no AI, write "none".'); return; }
-    setBusy(true); const r = await apiSend("PUT", `/learn/capstone/${slug}/ai-disclosure`, body); setBusy(false);
+    setBusy(true); const r = await apiSend("PUT", capstoneApiPath(slug, "/ai-disclosure"), body); setBusy(false);
     setMsg(r.ok ? "Saved." : (r.message ?? "Could not save.")); if (r.ok) router.refresh();
   }
   return (

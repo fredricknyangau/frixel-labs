@@ -4,6 +4,7 @@ import { focusRing, Icon } from "./nav-items";
 import { useShell } from "./shell-context";
 import { fmtClock, useTimer } from "./timer-context";
 import { useMedium } from "./use-media";
+import { routes } from "@/lib/routes";
 
 /**
  * App-bar timer chip. Reads the same provider as the Session tools panel (one source of truth, no second interval).
@@ -32,7 +33,7 @@ export function TimerChip() {
       {session ? (
         <button type="button" onClick={openPanel} aria-label={`${name}. Open session tools`} aria-controls={medium ? "session-tools" : undefined} aria-expanded={medium ? toolsVisible : undefined} className={`${body} ${focusRing}`}>{content}</button>
       ) : (
-        <Link href="/learn/study" aria-label={`${name}. Go to today’s session`} className={`${body} ${focusRing}`}>{content}</Link>
+        <Link href={routes.studyHref()} aria-label={`${name}. Go to today’s session`} className={`${body} ${focusRing}`}>{content}</Link>
       )}
       <button type="button" disabled={busy} onClick={() => void act(paused ? "resume" : "pause")} aria-label={paused ? "Resume timer" : "Pause timer"}
         className={`inline-flex size-11 items-center justify-center rounded-r-full text-text-primary hover:bg-surface-2 disabled:opacity-50 ${focusRing}`}>

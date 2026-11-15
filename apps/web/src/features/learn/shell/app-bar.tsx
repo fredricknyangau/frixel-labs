@@ -8,6 +8,7 @@ import { focusRing, Icon } from "./nav-items";
 import { useShell } from "./shell-context";
 import { TimerChip } from "./timer-chip";
 import { titleFor } from "./titles";
+import { routes } from "@/lib/routes";
 
 function AvatarMenu({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
@@ -29,7 +30,7 @@ function AvatarMenu({ name }: { name: string }) {
       </button>
       <div id={id} hidden={!open} className="absolute right-0 top-full z-50 mt-1 w-56 rounded-lg border border-border bg-surface-1 p-2 shadow-lg">
         <p className="truncate px-3 py-2 text-[0.8125rem] font-medium">{name}</p>
-        <Link href="/learn/profile" onClick={() => setOpen(false)} className={`flex min-h-11 w-full items-center rounded px-3 text-sm hover:bg-surface-2 ${focusRing}`}>Profile</Link>
+        <Link href={routes.profileHref()} onClick={() => setOpen(false)} className={`flex min-h-11 w-full items-center rounded px-3 text-sm hover:bg-surface-2 ${focusRing}`}>Profile</Link>
         <LogoutButton label="Sign out" className={`flex min-h-11 w-full items-center rounded px-3 text-sm hover:bg-surface-2 ${focusRing}`}>Sign out</LogoutButton>
       </div>
     </div>
@@ -49,7 +50,7 @@ export function AppBar({ name, onToggleSidebar, sidebarExpanded, isExpandedViewp
           className={`hidden size-11 flex-none items-center justify-center rounded-md text-text-secondary hover:text-text-primary ${hideNavToggle ? "" : "medium:inline-flex"} ${focusRing}`}>
           <Icon d="M4 7h16M4 12h16M4 17h16" />
         </button>
-        <Link href="/learn" aria-label="Frixel Academy home" className={`-mx-1 inline-flex min-h-11 flex-none items-center gap-2 px-2 ${focusRing}`}>
+        <Link href={routes.learnHref()} aria-label="Frixel Academy home" className={`-mx-1 inline-flex min-h-11 flex-none items-center gap-2 px-2 ${focusRing}`}>
           <Logo className="h-5" />
           <span className="hidden border-l border-border pl-2 text-sm font-semibold min-[480px]:inline">Academy</span>
         </Link>

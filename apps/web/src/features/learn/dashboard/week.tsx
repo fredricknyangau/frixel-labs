@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Week } from "@/features/study/types";
+import { routes } from "@/lib/routes";
 
 const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -34,7 +35,7 @@ export function WindowLine({ next }: { next: NonNullable<Week["nextWindow"]> }) 
   return (
     <p className="text-sm text-text-secondary" data-testid="next-window">
       {next.now ? <>Now: your study window until <span className="font-mono text-text-primary">{next.end}</span>.</> : <>Next study window: <span className="font-mono text-text-primary">{day} {next.start}–{next.end}</span></>}
-      {" "}<Link href="/learn/plan" className="ml-1 inline-flex min-h-11 items-center text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start now</Link>
+      {" "}<Link href={routes.studyHref()} className="ml-1 inline-flex min-h-11 items-center text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Start now</Link>
     </p>
   );
 }

@@ -8,6 +8,7 @@ import type { Method, Trial } from "./types";
 import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { NotebookPage } from "@/components/notebook";
+import { paths } from "@/lib/routes";
 
 const RATINGS = [["helped", "Helped a lot"], ["somewhat", "Somewhat"], ["not", "Not really"]] as const;
 
@@ -70,7 +71,7 @@ export function MethodBoard({ methods, trials, defaultMethod }: { methods: Metho
           </>
         ) : <p className="text-sm text-[var(--page-text-2)]">Choose a method on the left to start a 3-session trial.{defaultMethod ? ` Your default is ${methods.find((m) => m.slug === defaultMethod)?.name ?? defaultMethod}.` : ""}</p>}
         <p role="status" className="hand text-xl text-[var(--note)]">{msg}</p>
-        <Button shape="md" onClick={() => router.push("/learn/study")}>Start focus session<ArrowRightIcon className="ml-1.5" /></Button>
+        <Button shape="md" onClick={() => router.push(paths.study())}>Start focus session<ArrowRightIcon className="ml-1.5" /></Button>
       </aside>
     </div>
     </NotebookPage>

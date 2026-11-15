@@ -9,6 +9,7 @@ import type { MapLesson, ReviewItem } from "@/features/study/types";
 import { CheckIcon } from "@/components/ui/icons";
 import { StateBadge, type Status } from "@/features/learn/state-badge";
 import { buttonClass } from "@/components/ui/button";
+import { paths, routes } from "@/lib/routes";
 
 export const metadata = { title: "Today", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -22,10 +23,10 @@ const mono = "fx-mono-label";
  * open as the learner goes. No menu of choices and no stale checklist: every row comes from the learner's path map.
  */
 export default async function Today() {
-  const j = await loadJourney("/learn");
+  const j = await loadJourney(paths.learn());
   const { d, prefs, week, ov, unlocks, current, nextLesson, step, course } = j;
   const review = unlocks.review.open ? await apiGet<{ items: ReviewItem[]; total: number }>("/academy/me/review") : null;
-  const lessonHref = (l: Pick<MapLesson, "slug">) => `/learn/courses/${course?.slug ?? week?.next?.courseSlug}/${l.slug}`;
+  const lessonHref = (l: Pick<MapLesson, "slug">) => routes.lessonHref(course?.slug ?? week?.next?.courseSlug ?? "", l.slug);
 
   const rowState = (l: MapLesson, i: number, ls: MapLesson[]) => {
     if (l.state === "completed") return { state: "completed" as Status, sub: "", on: false, link: true };
@@ -36,9 +37,9 @@ export default async function Today() {
 
   // Only tools that are still closed; the section disappears once all three are open.
   const toolList = [
-        { name: "Journal", s: unlocks.journal, href: "/learn/journal", text: "Your private notes after each session." },
-        { name: "Review", s: unlocks.review, href: "/learn/review", text: "Questions you missed come back on a schedule." },
-        { name: "Method trial", s: unlocks.method, href: "/learn/method", text: "Compare how you study once there is something to compare." },
+        { name: "Journal", s: unlocks.journal, href: routes.journalHref(), text: "Your private notes after each session." },
+        { name: "Review", s: unlocks.review, href: routes.reviewHref(), text: "Questions you missed come back on a schedule." },
+        { name: "Method trial", s: unlocks.method, href: routes.methodHref(), text: "Compare how you study once there is something to compare." },
   ].filter((t) => !t.s.open);
 
   return (
@@ -69,15 +70,15 @@ export default async function Today() {
                     {ov?.lastFuzzyLine && unlocks.journal.open && <p className="hand text-[1.375rem] text-text-secondary">your last journal line: “{ov.lastFuzzyLine}”</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <Link href="/learn/plan" className={cta}>Start a {prefs.focusMinutes}-min session</Link>
-                    <Link href={`/learn/courses/${week.next.courseSlug}/${week.next.lessonSlug}`} className={ghost}>Read without a timer</Link>
+                    <Link href={routes.studyHref()} className={cta}>Start a {prefs.focusMinutes}-min session</Link>
+                    <Link href={routes.lessonHref(week.next.courseSlug, week.next.lessonSlug)} className={ghost}>Read without a timer</Link>
                   </div>
                 </>
               ) : (
                 <>
                   <h2 id="next-h" className="text-xl font-semibold">Nothing is open right now</h2>
                   <p className="text-sm text-text-secondary">Everything available is complete, or what is left is waiting on a lesson before it. Open the roadmap to see why.</p>
-                  <div><Link href="/learn/map" className={ghost}>Open the roadmap</Link></div>
+                  <div><Link href={routes.mapHref()} className={ghost}>Open the roadmap</Link></div>
                 </>
               )}
             </section>
@@ -118,7 +119,7 @@ export default async function Today() {
                   );
                 })}
               </ol>
-              <Link href="/learn/progress" className="inline-flex min-h-11 items-center self-start text-sm text-accent underline-offset-4 hover:underline">See the whole path</Link>
+              <Link href={routes.progressHref()} className="inline-flex min-h-11 items-center self-start text-sm text-accent underline-offset-4 hover:underline">See the whole path</Link>
             </section>
           )}
 

@@ -7,6 +7,8 @@ import { ProgressRing } from "@/components/notebook";
 import { apiSend } from "@/lib/client-api";
 import type { ProgressView } from "../types";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
+import { routes } from "@/lib/routes";
+import { lessonApiPath } from "@/lib/api-paths";
 
 type Nav = { slug: string; title: string; state: string } | null;
 
@@ -19,7 +21,7 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
   courseSlug: string; lessonSlug: string; initialStatus: string; hasAssessment: boolean; quizPassed: boolean; next: Nav; previous: Nav; nextStepHtml: string;
 }) {
   const router = useRouter();
-  const base = `/learn/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonSlug)}/progress`;
+  const base = lessonApiPath(courseSlug, lessonSlug, "/progress");
   const [view, setView] = useState<ProgressView | null>(initialStatus === "completed" ? { status: "completed", viewed: true, understood: true, completed: true, hasAssessment } : null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
 
   const nextBlock = !next ? <p className="text-sm text-[var(--page-text-2)]">This is the last lesson of the course.</p>
     : completed || next.state !== "locked"
-      ? <Button shape="md" href={`/learn/courses/${courseSlug}/${next.slug}`}>{next.title} <ArrowRightIcon className="ml-1.5" /></Button>
+      ? <Button shape="md" href={routes.lessonHref(courseSlug, next.slug)}>{next.title} <ArrowRightIcon className="ml-1.5" /></Button>
       : <p className="text-sm text-[var(--page-text-2)]"><span className="font-medium text-[var(--page-error)]">Locked.</span> {next.title} opens when this lesson is complete: read it, {hasAssessment ? "pass the quiz, " : ""}and confirm you understand.</p>;
 
   return (
@@ -86,8 +88,8 @@ export function FinishChecklist({ courseSlug, lessonSlug, initialStatus, hasAsse
       <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm">{message}</p>
       <div className="lesson-prose mt-2 text-sm text-[var(--page-text-2)]" dangerouslySetInnerHTML={{ __html: nextStepHtml }} />
       <div className="mt-3 flex flex-wrap gap-3">
-        {previous && <Button shape="md" variant="outline" surface="paper" href={`/learn/courses/${courseSlug}/${previous.slug}`}><ArrowLeftIcon />{previous.title}</Button>}
-        <Button shape="md" variant="outline" surface="paper" href={`/learn/courses/${courseSlug}`}>Course roadmap</Button>
+        {previous && <Button shape="md" variant="outline" surface="paper" href={routes.lessonHref(courseSlug, previous.slug)}><ArrowLeftIcon />{previous.title}</Button>}
+        <Button shape="md" variant="outline" surface="paper" href={routes.courseHref(courseSlug)}>Course roadmap</Button>
       </div>
     </section>
   );

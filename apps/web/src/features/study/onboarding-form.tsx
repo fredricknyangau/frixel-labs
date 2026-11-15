@@ -8,6 +8,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { Chip } from "./chip";
 import { Button } from "@/components/ui/button";
 import { NotebookPage } from "@/components/notebook";
+import { paths } from "@/lib/routes";
 
 const LEVELS = [["new_to_tech", "New to tech"], ["some_experience", "I have written some code"], ["working_developer", "I work as a developer"]] as const;
 const GOALS = ["Build and ship a small API", "Get my first developer job", "Work better with AI tools", "Not sure yet"] as const;
@@ -32,7 +33,7 @@ export function OnboardingForm({ initial, initialGoal }: { initial: Prefs; initi
     const r = await apiSend<{ startHere: boolean }>("POST", "/academy/me/onboarding", { experienceLevel: level, learningGoal: goal });
     setBusy(false);
     if (!r.ok) { setError(r.message ?? "Could not save. Try again."); return; }
-    router.push(r.data.startHere ? "/learn/start" : "/learn"); router.refresh();
+    router.push(r.data.startHere ? paths.start() : paths.learn()); router.refresh();
   }
   const q = "mt-6 text-sm font-semibold";
   const why = "mb-2 mt-1 text-sm";

@@ -9,6 +9,7 @@ import { WindowsEditor } from "@/features/profile/windows-editor";
 import { academyHref, academyUrl, hosts } from "@/config/hosts";
 import { apiGet, unwrap } from "@/features/learn/session";
 import type { FeedbackItem, Method, OwnSession, Prefs, Profile } from "@/features/study/types";
+import { paths } from "@/lib/routes";
 
 export const metadata = { title: "Profile", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -24,8 +25,8 @@ export default async function ProfilePage() {
     apiGet<{ items: Method[] }>("/academy/methods"), apiGet<OwnSession[]>("/auth/sessions"),
     apiGet<PortfolioReply>("/academy/me/portfolio"), apiGet<{ items: FeedbackItem[]; nextCursor: string | null }>("/academy/me/feedback"),
   ]);
-  const p = unwrap(profile, "/learn/profile") as Profile;
-  const pr = unwrap(prefs, "/learn/profile") as Prefs;
+  const p = unwrap(profile, paths.profile()) as Profile;
+  const pr = unwrap(prefs, paths.profile()) as Prefs;
   const pf = portfolio.ok ? portfolio.data.portfolio : null;
   const summary: PortfolioSummary = !pf ? { state: "none", publicUrl: null } : { state: pf.hidden ? "hidden" : pf.isPublic ? "public" : "private", publicUrl: publicAddress(pf.slug), hiddenReason: pf.hidden?.reason };
   return (

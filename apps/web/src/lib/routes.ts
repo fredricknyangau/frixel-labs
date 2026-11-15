@@ -30,6 +30,8 @@ export const paths = {
   lessonAgain: (course: string, lesson: string) => `${paths.lesson(course, lesson)}?again=1`,
   /** The own-session page: the start form, or with `run` the running own session. */
   ownSession: (run?: boolean) => `/learn/study/own${run ? "?run=1" : ""}`,
+  /** The course outline pages live under this prefix. */
+  courses: () => "/learn/courses",
   course: (course: string) => `/learn/courses/${seg(course)}`,
   map: () => "/learn/map",
   capstone: (slug?: string) => (slug ? `/learn/capstone/${seg(slug)}` : "/learn/capstone"),
@@ -41,8 +43,12 @@ export const paths = {
   profile: (section?: string) => `/learn/profile${section ? `#${seg(section)}` : ""}`,
   welcome: () => "/learn/welcome",
   start: () => "/learn/start",
-  guide: (slug: string) => `/learn/guides/${seg(slug)}`,
+  guides: () => "/learn/guides",
+  guide: (slug: string, section?: string) => `/learn/guides/${seg(slug)}${section ? `#${seg(section)}` : ""}`,
 } as const;
+
+/** Old learner addresses, kept only so nav matchers and titles still recognise them while redirects forward them. */
+export const LEGACY_PATHS = { plan: "/learn/plan", session: "/learn/session" } as const;
 
 export function createRoutes(h: Pick<Hosts, "academyHref">) {
   const href = (path: string) => h.academyHref(path);
@@ -63,7 +69,7 @@ export function createRoutes(h: Pick<Hosts, "academyHref">) {
     profileHref: (section?: string) => href(paths.profile(section)),
     welcomeHref: () => href(paths.welcome()),
     startHref: () => href(paths.start()),
-    guideHref: (slug: string) => href(paths.guide(slug)),
+    guideHref: (slug: string, section?: string) => href(paths.guide(slug, section)),
   };
 }
 
