@@ -70,6 +70,17 @@ test.describe("study routes", () => {
     await page.goto(`/learn/study/${course.slug}/${course.lessons[0]!.slug}`);
     await expect(page.getByTestId("review-mode")).toBeVisible();
     await expect(page.getByRole("heading", { name: "You completed this lesson" })).toBeVisible();
+    // My notes: add, edit, delete (the API always had edit and delete; the page was append-only)
+    await page.getByLabel("Add a note").fill("first draft");
+    await page.getByRole("button", { name: "Save note" }).click();
+    await expect(page.getByText("first draft")).toBeVisible();
+    await page.getByRole("button", { name: /^Edit note: first draft/ }).click();
+    await page.getByLabel("Edit note").fill("second draft");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("second draft")).toBeVisible();
+    await page.getByRole("button", { name: /^Delete note: second draft/ }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByText("second draft")).toHaveCount(0);
     await page.getByRole("link", { name: "Study again" }).click();
     await expect(page).toHaveURL(/\?again=1$/);
     await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible();

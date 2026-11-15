@@ -249,7 +249,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
         </section>
       )}
       reader={own || !lessonData ? null : reader} onFocusStep={paged} focusAvailable={steps.plan}
-      notes={own || !lessonData ? null : { items: notes, draft: noteDraft, error: noteErr, onDraft: (v) => { setNoteDraft(v); setNoteErr(""); }, onAdd: addNote }}
+      notes={own || !lessonData ? null : { items: notes, lessonId: lesson.id, onChange: setNotes, draft: noteDraft, error: noteErr, onDraft: (v) => { setNoteDraft(v); setNoteErr(""); }, onAdd: addNote }}
     />
   );
 
