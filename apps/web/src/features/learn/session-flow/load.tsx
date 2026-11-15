@@ -61,7 +61,7 @@ export async function SessionPage({ course, lesson, own = false, again = false }
   const res = await apiGet<LessonPayload>(base);
   // Locked (409 / 403 lesson_locked), errors and completed lessons are the reader view: the lock screen, an error, or review mode.
   if (!res.ok) return <LessonView course={course} lesson={lesson} res={res} />;
-  if (res.data.progress.status === "completed" && !again) return <LessonView course={course} lesson={lesson} res={res} review />;
+  if (res.data.progress.status === "completed" && !again) return <LessonView course={course} lesson={lesson} res={res} />;
   const data = res.data;
   const open = await openElsewhere(data.lesson.id);
   if (open) return <SessionConflict openSessionId={open.id} title={open.title} backHref={open.back} thisLabel={`${data.lesson.code ? `${data.lesson.code} ` : ""}${data.lesson.title}`} />;

@@ -48,7 +48,7 @@ export const paths = {
 } as const;
 
 /** Old learner addresses, kept only so nav matchers and titles still recognise them while redirects forward them. */
-export const LEGACY_PATHS = { plan: "/learn/plan", session: "/learn/session" } as const;
+export const LEGACY_PATHS = { plan: "/learn/plan", session: "/learn/session", courses: "/learn/courses" } as const;
 
 export function createRoutes(h: Pick<Hosts, "academyHref">) {
   const href = (path: string) => h.academyHref(path);

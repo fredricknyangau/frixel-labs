@@ -1,13 +1,9 @@
-import { redirect } from "next/navigation";
-import { StudyResolver } from "@/features/learn/session-flow/load";
-import { paths } from "@/lib/routes";
+import { redirectLegacy } from "@/lib/legacy-redirect-page";
+import { LEGACY_PATHS } from "@/lib/routes";
 
-export const metadata = { title: "Study session", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-/** Old address of the session page. Until the proxy redirect lands, it forwards to the new routes. */
-export default async function Page({ searchParams }: { searchParams: Promise<{ own?: string }> }) {
-  const { own } = await searchParams;
-  if (own === "1") redirect(paths.ownSession(true));
-  return <StudyResolver />;
+/** Old session address: forwards (308, query kept; ?own=1 becomes the running own session). */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirectLegacy(LEGACY_PATHS.plan, await searchParams);
 }

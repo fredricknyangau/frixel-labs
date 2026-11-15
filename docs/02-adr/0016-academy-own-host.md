@@ -37,3 +37,7 @@ Extract to `apps/academy` when the [ADR-0009](0009-service-extraction-criteria.m
 ## Related ADRs
 
 ADR-0003, ADR-0009, ADR-0014 (cookie), ADR-0015 (web <-> API)
+
+## Amendment, 2026-11-15: old learner addresses
+
+`/learn/plan`, `/learn/session/new` and `/learn/courses/:course/:lesson` moved into `/learn/study/...` (see ADR-0015 amendment). The old addresses answer 308, query kept (the browser keeps the `#fragment`), in path mode and host mode, from the old pages themselves (`legacyLearnerRedirect`, `apps/web/src/lib/legacy-redirects.ts`). The intended home for these redirects is `proxy.ts` before the login gate; the page-level redirects are in place until that move is made. This note adds to the decision above; it does not replace it.

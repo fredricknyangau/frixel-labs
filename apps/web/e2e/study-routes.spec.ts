@@ -74,4 +74,15 @@ test.describe("study routes", () => {
     await expect(page).toHaveURL(/\?again=1$/);
     await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible();
   });
+
+  test("the old lesson address forwards (308) to the merged page and keeps the query and the #fragment", async ({ page }) => {
+    await signIn(page);
+    const map = await (await page.request.get("/api/v1/academy/me/paths/build-with-ai/map")).json() as { courses: { slug: string; lessons: { slug: string }[] }[] };
+    const course = map.courses[0]!, lesson = course.lessons[0]!.slug;
+    const res = await page.request.get(`/learn/courses/${course.slug}/${lesson}?x=1`, { maxRedirects: 0 });
+    expect(res.status()).toBe(308);
+    expect(new URL(res.headers()["location"]!, page.url()).pathname + new URL(res.headers()["location"]!, page.url()).search).toBe(`/learn/study/${course.slug}/${lesson}?x=1`);
+    await page.goto(`/learn/courses/${course.slug}/${lesson}?x=1#takeaways`);
+    await expect(page).toHaveURL(new RegExp(`/learn/study/${course.slug}/${lesson}\\?x=1#takeaways$`));
+  });
 });

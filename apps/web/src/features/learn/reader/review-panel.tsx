@@ -11,8 +11,8 @@ import { routes } from "@/lib/routes";
  * session on this lesson), the learner's own notes (read and add), and the way on. The quiz above it can be retaken at any time;
  * retaking never un-completes the lesson.
  */
-export function ReviewPanel({ courseSlug, lessonSlug, lessonId, initialNotes, next, previous }: {
-  courseSlug: string; lessonSlug: string; lessonId: string; initialNotes: { id: string; text: string }[];
+export function ReviewPanel({ courseSlug, lessonSlug, lessonId, initialNotes, next, previous, nextStepHtml }: {
+  courseSlug: string; lessonSlug: string; lessonId: string; initialNotes: { id: string; text: string }[]; nextStepHtml: string;
   next: { slug: string; title: string; locked: boolean } | null; previous: { slug: string; title: string } | null;
 }) {
   const [notes, setNotes] = useState(initialNotes);
@@ -26,6 +26,9 @@ export function ReviewPanel({ courseSlug, lessonSlug, lessonId, initialNotes, ne
   return (
     <section aria-labelledby="review-h" data-testid="review-mode" className="flex flex-col gap-4">
       <h2 id="review-h" className="hand m-0 text-[1.75rem] font-bold">You completed this lesson</h2>
+      {/* Safe to inject: produced at publish time with markdown-it html:false (ADR-0013). */}
+      {nextStepHtml && <div className="lesson-prose text-sm text-[var(--page-text-2)]" dangerouslySetInnerHTML={{ __html: nextStepHtml }} />}
+      {!next && <p className="m-0 text-sm text-[var(--page-text-2)]">This is the last lesson of the course.</p>}
       <div className="flex flex-wrap gap-3">
         <Link href={routes.lessonAgainHref(courseSlug, lessonSlug)} className={`${buttonClass({ shape: "md", size: "lg" })} no-underline`}>Study again</Link>
         {next && !next.locked && <Link href={routes.lessonHref(courseSlug, next.slug)} className={`${buttonClass({ shape: "md", size: "lg", variant: "outline", surface: "paper" })} no-underline`}>Next: {next.title}</Link>}
