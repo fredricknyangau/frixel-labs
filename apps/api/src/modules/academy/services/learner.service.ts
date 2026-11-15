@@ -3,6 +3,7 @@ import { PrismaService } from '../../../core/database/prisma.service.js';
 import { AppError } from '../../../core/errors/app-error.js';
 import { STAGES } from '../domain/capstone.js';
 import { isCompletable, unmetPrerequisites } from '../domain/progress-rules.js';
+import { lessonCode } from '../domain/study.js';
 import { LearnerRepository } from '../repositories/learner.repository.js';
 import { asStrings, LearnerContextService, type CourseContext } from './learner-context.service.js';
 
@@ -206,6 +207,7 @@ export class LearnerService {
       course: { slug: course.slug, title: course.versions[0]?.title ?? course.slug },
       module: { title: full.module.title },
       lesson: {
+        id: entry.lesson.id, code: lessonCode(entry.module.slug, entry.module.lessons.findIndex((x) => x.id === entry.lesson.id)),
         slug: full.slug, title: version.title, estimatedMinutes: full.estimatedMinutes, version: version.version, lessonVersionId: version.id,
         outcomes: asStrings(version.outcomes), prerequisites: asStrings(version.prerequisiteText),
         // Safe to render as HTML: produced at publish time with markdown-it html:false (ADR-0013).
