@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { LessonToolbar } from "@/components/notebook";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { buttonClass } from "@/components/ui/button";
@@ -25,6 +26,8 @@ export const pill = buttonClass({ shape: "md", variant: "outline" });
 const navBtn = "inline-flex min-h-12 items-center gap-2.5 rounded-md px-[18px] text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-40";
 
 const noSubscribe = () => () => {};
+/** The learner app bar has a slot the reader fills with its read-aloud controls (Listen, Pause, Stop, Voice and speed). */
+export const APP_BAR_SLOT_ID = "app-bar-reader-slot";
 const storeKey = (lessonId: string) => `fx-lesson-page:${lessonId}`;
 const readSaved = (lessonId: string): number | null => { try { const v = window.localStorage.getItem(storeKey(lessonId)); return v === null ? null : Number(v); } catch { return null; } };
 const save = (lessonId: string, page: number) => { try { window.localStorage.setItem(storeKey(lessonId), String(page)); } catch { /* storage off: position is a convenience only */ } };
@@ -210,17 +213,39 @@ export function ReaderToolbar({ r, ra, sections, plain, onTogglePlain, outlineAl
   }, [more]);
   const close = () => { setDrawer(false); opener.current?.focus(); };
   const reading = ra.state !== "idle";
+  // While a lesson is open the read-aloud controls live in the top navbar (the slot is rendered by the app bar). Without the slot
+  // (the page outside the learner shell) they stay in this toolbar.
+  const slot = useSyncExternalStore(noSubscribe, () => document.getElementById(APP_BAR_SLOT_ID), () => null);
+  const listen = ra.supported && (
+    <>
+      {ra.state === "idle" && <button type="button" className={pill} onClick={() => ra.play(sections[page - 1]?.id ?? "all")}>{page > 0 && page < last ? <>Listen<span className="hidden medium:inline">&nbsp;to this page</span></> : <>Listen<span className="hidden medium:inline">&nbsp;to lesson</span></>}</button>}
+      {ra.state === "playing" && <button type="button" className={pill} onClick={ra.pause}>Pause</button>}
+      {ra.state === "paused" && <button type="button" className={pill} onClick={ra.resume}>Resume</button>}
+    </>
+  );
+  const stop = ra.supported && <button type="button" className={pill} onClick={ra.stop} disabled={!reading}>Stop</button>;
+  const voice = (align: "left" | "right") => ra.supported && (
+    <details className="relative">
+      <summary className={`${pill} cursor-pointer list-none`}>Voice and speed</summary>
+      <div className={`z-10 mt-2 w-72 max-w-[80vw] rounded-lg border border-border bg-surface-1 p-3 shadow-lg medium:absolute ${align === "right" ? "medium:right-0" : "medium:left-0"}`}>
+        <label className="block text-sm">Voice
+          <select value={ra.voiceURI} onChange={(e) => ra.setVoiceURI(e.target.value)} disabled={ra.voices.length === 0} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-canvas px-2">
+            {ra.voices.length === 0 && <option>Default voice</option>}
+            {ra.voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+          </select>
+        </label>
+        <label className="mt-3 block text-sm">Speed: {ra.rate.toFixed(1)}×
+          <input type="range" min={0.6} max={1.6} step={0.1} value={ra.rate} onChange={(e) => ra.setRate(Number(e.target.value))} className="mt-2 block h-11 w-full" />
+        </label>
+      </div>
+    </details>
+  );
   return (
     <>
+      {slot && ra.supported && createPortal(<>{listen}{reading && stop}<div className="hidden medium:block">{voice("right")}</div></>, slot)}
       <LessonToolbar>
         <button ref={opener} type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-controls="outline-drawer" className={`${pill} ${outlineAlways ? "" : "expanded:hidden"}`}>Pages</button>
-        {ra.supported && (
-          <>
-            {ra.state === "idle" && <button type="button" className={pill} onClick={() => ra.play(sections[page - 1]?.id ?? "all")}>{page > 0 && page < last ? <>Listen<span className="hidden medium:inline">&nbsp;to this page</span></> : <>Listen<span className="hidden medium:inline">&nbsp;to lesson</span></>}</button>}
-            {ra.state === "playing" && <button type="button" className={pill} onClick={ra.pause}>Pause</button>}
-            {ra.state === "paused" && <button type="button" className={pill} onClick={ra.resume}>Resume</button>}
-          </>
-        )}
+        {!slot && listen}
         {jumpLabel && <button type="button" className={pill} onClick={() => r.go(last)} disabled={page === last}>{jumpLabel}</button>}
         <button ref={moreBtn} type="button" aria-expanded={more} aria-controls="toolbar-more" onClick={() => setMore((o) => !o)} className={`${pill} medium:hidden`}>More</button>
         {/* Below 600px this is a dropdown (closed unless data-open="true"); from 600px up it is display: contents, so the controls sit inline. Never `hidden`. */}
@@ -229,25 +254,9 @@ export function ReaderToolbar({ r, ra, sections, plain, onTogglePlain, outlineAl
             <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full border ${plain ? "border-accent bg-accent/30" : "border-border bg-surface-2"}`}><span className={`absolute top-0.5 size-3.5 rounded-full bg-text-primary transition-[left] ${plain ? "left-[1.1rem]" : "left-0.5"}`} /></span>
             Plain reading
           </button>
-          {ra.supported && (
-            <>
-              <button type="button" className={pill} onClick={ra.stop} disabled={!reading}>Stop</button>
-              <details className="relative">
-                <summary className={`${pill} cursor-pointer list-none`}>Voice and speed</summary>
-                <div className="z-10 mt-2 w-72 max-w-[80vw] rounded-lg border border-border bg-surface-1 p-3 shadow-lg medium:absolute medium:left-0">
-                  <label className="block text-sm">Voice
-                    <select value={ra.voiceURI} onChange={(e) => ra.setVoiceURI(e.target.value)} disabled={ra.voices.length === 0} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-canvas px-2">
-                      {ra.voices.length === 0 && <option>Default voice</option>}
-                      {ra.voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
-                    </select>
-                  </label>
-                  <label className="mt-3 block text-sm">Speed: {ra.rate.toFixed(1)}×
-                    <input type="range" min={0.6} max={1.6} step={0.1} value={ra.rate} onChange={(e) => ra.setRate(Number(e.target.value))} className="mt-2 block h-11 w-full" />
-                  </label>
-                </div>
-              </details>
-            </>
-          )}
+          {!slot && stop}
+          {/* In the navbar the voice menu is from 600px up; on a phone it stays here, in More. */}
+          {slot ? <div className="medium:hidden">{voice("left")}</div> : voice("left")}
         </div>
         <p role="status" aria-live="polite" className={`basis-full text-sm ${ra.status ? "text-text-primary" : "sr-only"}`}>{ra.status || (ra.supported === false ? "Read-aloud is not supported in this browser." : "")}</p>
       </LessonToolbar>

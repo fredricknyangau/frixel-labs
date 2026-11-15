@@ -55,6 +55,8 @@ export function AppBar({ name, onToggleSidebar, sidebarExpanded, isExpandedViewp
           <span className="hidden border-l border-border pl-2 text-sm font-semibold min-[480px]:inline">Academy</span>
         </Link>
         <p className="min-w-0 flex-1 truncate px-1 text-sm font-medium text-text-primary medium:px-3" data-testid="app-bar-title">{title}</p>
+        {/* The reader's read-aloud controls portal in here while a lesson is open (reader/paged.tsx). */}
+        <div id="app-bar-reader-slot" className="flex flex-none items-center gap-1" />
         <TimerChip />
         <AvatarMenu name={name} />
       </div>
