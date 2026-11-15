@@ -2,16 +2,16 @@ import { expect, test } from "@playwright/test";
 import { signIn } from "./support";
 
 test.describe("learner shell", () => {
-  test("390px: a bottom nav replaces the sidebar, with Dashboard, Session, Review, Roadmap and More", async ({ page }) => {
+  test("390px: a bottom nav replaces the sidebar, with Today, Path, Review and Me", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page);
     const nav = page.getByTestId("bottom-nav");
     await expect(nav).toBeVisible();
     await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveCount(0);
     await expect(page.locator("#fx-sidebar")).toBeHidden();
-    await expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
-    for (const name of ["Session", "Review", "Roadmap"]) await expect(nav.getByRole("link", { name })).toBeVisible();
-    await expect(nav.getByRole("button", { name: "More" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+    for (const name of ["Path", "Review"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Me" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // no horizontal page scroll
   });
 
