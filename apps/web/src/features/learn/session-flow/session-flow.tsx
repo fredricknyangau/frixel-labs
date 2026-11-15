@@ -1,7 +1,10 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ARTICLE_ID, ReaderArticle, ReaderNav, ReaderProgress, ReaderToolbar, usePagedReader, usePlainReading } from "@/features/learn/reader/paged";
 import { useReadAloud } from "@/features/learn/reader/read-aloud";
+import type { LessonPayload } from "@/features/learn/types";
 import { Modal } from "@/features/learn/shell/modal";
 import { useShell } from "@/features/learn/shell/shell-context";
 import { useTimer } from "@/features/learn/shell/timer-context";
@@ -13,7 +16,7 @@ import { apiRead, rememberedSession, rememberSession } from "@/features/study/st
 import { shouldResync } from "@/features/study/focus-gate";
 import type { Method, Session, SessionSteps } from "@/features/study/types";
 import { apiSend } from "@/lib/client-api";
-import { CheckIcon, LockIcon, PencilIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
+import { CheckIcon, LockIcon, PencilIcon } from "@/components/ui/icons";
 import { Button, buttonClass } from "@/components/ui/button";
 import { HAND_TITLE } from "@/features/study/paper";
 import { NotebookPage } from "@/components/notebook";
@@ -22,22 +25,26 @@ type Step = "plan" | "focus" | "check" | "reflect" | "done";
 const ORDER: Exclude<Step, "done">[] = ["plan", "focus", "check", "reflect"];
 const LABEL: Record<Step, string> = { plan: "Plan", focus: "Focus", check: "Check", reflect: "Reflect", done: "Done" };
 const LONG: Record<Exclude<Step, "done">, string> = { plan: "Plan the goal and method", focus: "Focus block on the lesson", check: "End-of-lesson questions", reflect: "Journal line for next time" };
+const NO_LESSON: LessonPayload["lesson"] = { id: "", code: null, slug: "", title: "", estimatedMinutes: 0, version: 0, lessonVersionId: "", outcomes: [], prerequisites: [], bodyHtml: "", summaryHtml: "", nextStepHtml: "", toc: [], reviewStatus: "", position: { index: 0, total: 0 }, setupGuide: null, milestones: [] };
 const RATING_WORDS = ["Confusing", "Unclear in places", "OK", "Clear", "Very clear"];
 const ink = "text-[var(--ink)]";
 const primaryBtn = buttonClass({ shape: "md", size: "lg" });
 const outlineBtn = buttonClass({ shape: "md", size: "lg", variant: "outline", surface: "paper" });
-const pill = buttonClass({ shape: "md", variant: "outline", surface: "paper", size: "sm", className: "px-3.5 text-[0.8125rem]" });
 
 export type FlowProps = {
   initialStep: Step; lesson: { id: string; courseSlug: string; slug: string; title: string; code: string | null; bodyHtml: string; summaryHtml: string; hasQuiz: boolean };
   methods: Method[]; defaultMinutes: number; defaultBreak: number; defaultSession: number; lastFuzzyLine: string | null; initialNotes: { id: string; text: string }[];
   quizSlot: ReactNode; // the server-scored quiz (Assessment), rendered by the page
+  /** The whole lesson payload (the paged reader needs its outline, outcomes and milestones); null for an own session. */
+  lessonData: LessonPayload | null;
+  /** The account's Plain reading setting. */
+  plainInitial: boolean;
   /** Own session (slice E7): no lesson; the learner's own goal. Check has nothing to submit. */
   own?: boolean;
 };
 
 /** The study session (Session board): plan -> focus -> check -> reflect -> done. All timing, scoring and saving is on the server. */
-export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defaultBreak, defaultSession, lastFuzzyLine, initialNotes, quizSlot, own = false }: FlowProps) {
+export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defaultBreak, defaultSession, lastFuzzyLine, initialNotes, quizSlot, lessonData, plainInitial, own = false }: FlowProps) {
   const [step, setStep] = useState<Step>(initialStep);
   const [goal, setGoal] = useState("");
   const [attempt, setAttempt] = useState("");
@@ -51,7 +58,6 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [steps, setSteps] = useState<SessionSteps>({ plan: false, focus: false, check: false, reflect: false });
   const [msg, setMsg] = useState("");
   const [formBusy, setFormBusy] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
   const [notes, setNotes] = useState(initialNotes);
   const [noteDraft, setNoteDraft] = useState("");
   const [noteErr, setNoteErr] = useState("");
@@ -64,7 +70,12 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const { block, busy, start, clear, lastEnded } = useTimer();
   const { userId, toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
   const medium = useMedium();
-  const ra = useReadAloud("session-lesson");
+  const ra = useReadAloud(ARTICLE_ID);
+  const router = useRouter();
+  // The Focus step is the paged reader on THIS page's sheet (one NotebookPage for every step, so it opens once and stays mounted).
+  const { sheetRef, bookRef, liveRef, ...reader } = usePagedReader({ lesson: lessonData?.lesson ?? NO_LESSON, courseSlug: lesson.courseSlug, lastLabel: "Takeaways", enabled: step === "focus" && !own && !!lessonData, blocked: sheetOpen });
+  const { plain, toggle: togglePlain } = usePlainReading(plainInitial, () => router.refresh(), async (next) => (await apiSend("PUT", "/academy/me/preferences", { plainReading: next })).ok);
+  const paged = step === "focus" && !own && !!lessonData;
   const method = methods.find((m) => m.id === methodId);
 
   // A block already running (reload, another tab) puts the learner back on the focus step with its session.
@@ -219,8 +230,11 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-[999_1_600px] focus:outline-none">
-        <NotebookPage as="div" className="min-h-[760px]">
+      <main id="main-content" tabIndex={-1} data-reading={plain ? "plain" : "notebook"} className="min-w-0 flex-[999_1_600px] focus:outline-none">
+        {paged && <ReaderToolbar r={reader} ra={ra} sections={lessonData.lesson.toc.filter((t) => t.level === 2)} plain={plain} onTogglePlain={togglePlain} outlineAlways jumpLabel="Jump to takeaways" />}
+        {paged && <ReaderProgress r={reader} />}
+        <div ref={bookRef} className="book scroll-mt-32">
+        <NotebookPage ref={sheetRef} as="div" className="sheet min-h-[760px]">
           <p className="fx-mono-label" style={{ color: "var(--ink-soft)" }}>{eyebrow}</p>
 
           {step === "plan" && (
@@ -252,14 +266,8 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
             <div className="flex flex-col">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className={h1}>{own ? "Your own session" : lesson.title}</h1>
-                <div className="flex flex-wrap gap-2 leading-snug">
-                  {!own && ra.supported && <button type="button" aria-pressed={ra.state !== "idle"} onClick={() => (ra.state === "idle" ? ra.play("all") : ra.stop())} className={pill}>{ra.state === "idle" ? <><PlayIcon className="mr-1.5" />Read aloud</> : <><StopIcon className="mr-1.5" />Stop reading</>}</button>}
-                  {!own && <button type="button" aria-expanded={showSummary} aria-controls="lesson-summary" onClick={() => setShowSummary((s) => !s)} className={pill}>{showSummary ? "Hide summary" : "Show summary"}</button>}
-                </div>
               </div>
-              {ra.supported === false && <p className="text-[0.8125rem]" style={{ color: "var(--ink-soft)" }}>Read aloud isn&rsquo;t available in this browser. Chrome, Edge and Safari support it.</p>}
-              <p role="status" className="sr-only">{ra.status}</p>
-              {method?.slug === "practice-first" && (
+              {method?.slug === "practice-first" && (!paged || !reader.ready || reader.page === 0) && (
                 <div className="my-3 rounded-lg border-[1.5px] border-dashed border-[var(--ink)] bg-[var(--card)] px-4 py-3 leading-normal">
                   <p className="hand text-2xl font-bold">Try it first</p>
                   <label className="flex flex-col gap-1.5 text-sm">Before you read: how would you do what this lesson teaches? Write your attempt. (It stays on this page; nothing is scored.)
@@ -267,7 +275,6 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                   </label>
                 </div>
               )}
-              {showSummary && <div id="lesson-summary" className="hand my-2.5 rounded bg-accent px-4 py-1.5 text-[1.4375rem] leading-[34px] text-canvas [&_li]:list-none [&_ul]:m-0 [&_ul]:p-0" dangerouslySetInnerHTML={{ __html: lesson.summaryHtml }} />}
               {own ? (
                 <section aria-labelledby="own-goal-h" className="mt-3 flex flex-col gap-2">
                   <h2 id="own-goal-h" className="hand m-0 text-[1.75rem] font-bold">Your goal</h2>
@@ -275,10 +282,10 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                   <p className="text-sm" style={{ color: "var(--ink-soft)" }}>Study in your own way. When the block is done, check in and write one journal line.</p>
                 </section>
               ) : (<>
-              <article id="session-lesson" className="lesson-prose ink-body" dangerouslySetInnerHTML={{ __html: lesson.bodyHtml }} />
+              {lessonData && <article aria-label={lesson.title} id="session-lesson"><ReaderArticle r={reader} ra={ra} data={lessonData} /></article>}
 
               <section aria-labelledby="notes-h" className="mt-7 flex flex-col">
-                <h2 id="notes-h" className="hand m-0 text-[1.75rem] font-bold">Your margin notes</h2>
+                <h2 id="notes-h" className="hand m-0 text-[1.75rem] font-bold">My notes</h2>
                 {notes.length === 0 && <p className="text-sm" style={{ color: "var(--ink-soft)" }}>Nothing yet. Write what you&rsquo;d tell a friend about this lesson.</p>}
                 <ul>{notes.map((n) => <li key={n.id} className="hand text-2xl"><PencilIcon className="mr-2 inline align-[-2px]" size={18} />{n.text}</li>)}</ul>
                 <div className="mt-1.5 flex flex-wrap items-end gap-2 leading-snug">
@@ -331,7 +338,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
                 <dt className="text-[var(--ink-soft)]">Method</dt><dd className="m-0 font-semibold">{method?.name ?? "Not chosen"}</dd>
                 <dt className="text-[var(--ink-soft)]">Focus</dt><dd className="m-0 font-semibold">{recap?.focusMinutes ?? 0} {recap?.focusMinutes === 1 ? "minute" : "minutes"}</dd>
                 <dt className="text-[var(--ink-soft)]">Quiz</dt><dd className="m-0 font-semibold">{recap?.quiz ? `best ${recap.quiz.bestPercent}% in ${recap.quiz.attempts} ${recap.quiz.attempts === 1 ? "attempt" : "attempts"}` : "none taken"}</dd>
-                <dt className="text-[var(--ink-soft)]">Margin notes</dt><dd className="m-0 font-semibold">{notes.length}</dd>
+                <dt className="text-[var(--ink-soft)]">My notes</dt><dd className="m-0 font-semibold">{notes.length}</dd>
                 {lessonState && <><dt className="text-[var(--ink-soft)]">Lesson</dt><dd className="m-0 font-semibold" data-testid="lesson-status">{lessonState.completed ? "Completed" : "Not completed yet"}</dd></>}
               </dl>
               {lessonState && !lessonState.completed && (
@@ -356,6 +363,8 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
             </div>
           )}
         </NotebookPage>
+        </div>
+        {paged && <ReaderNav r={reader} liveRef={liveRef} />}
       </main>
 
       {medium ? (

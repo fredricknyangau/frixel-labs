@@ -36,7 +36,6 @@ const LEGACY: string[] = [
   "src/features/learn/dashboard/tool-locked.tsx",
   "src/features/learn/dashboard/week.tsx",
   "src/features/learn/reader/assessment.tsx",
-  "src/features/learn/reader/lesson-reader.tsx",
   "src/features/learn/reader/progress-controls.tsx",
   "src/features/learn/roadmap/roadmap-view.tsx",
   "src/features/learn/session-flow/session-flow.tsx",

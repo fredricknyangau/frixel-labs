@@ -36,7 +36,7 @@ export async function SessionPage({ course, lesson, own = false }: { course?: st
     return (
       <SessionFlow own initialStep="plan" lesson={{ id: "", courseSlug: "", slug: "", title: "Your own session", code: null, bodyHtml: "", summaryHtml: "", hasQuiz: false }}
         methods={(methods.ok ? methods.data.items : []).filter((m) => SESSION_METHODS.includes(m.slug))} defaultMinutes={minutes} defaultBreak={prefs.ok ? prefs.data.breakMinutes : 5}
-        defaultSession={minutes <= 25 ? 25 : minutes <= 50 ? 50 : 75} lastFuzzyLine={null} initialNotes={[]} quizSlot={null} />
+        defaultSession={minutes <= 25 ? 25 : minutes <= 50 ? 50 : 75} lastFuzzyLine={null} initialNotes={[]} quizSlot={null} lessonData={null} plainInitial={prefs.ok ? prefs.data.plainReading : false} />
     );
   }
   if (!course || !lesson) return <StudyResolver />;
@@ -63,6 +63,6 @@ export async function SessionPage({ course, lesson, own = false }: { course?: st
   const session = minutes <= 25 ? 25 : minutes <= 50 ? 50 : 75;
   return (
     <SessionFlow initialStep="plan" lesson={{ id: data.lesson.id, courseSlug: course, slug: lesson, title: data.lesson.title, code: data.lesson.code, bodyHtml: data.lesson.bodyHtml, summaryHtml: data.lesson.summaryHtml, hasQuiz: !!data.assessment }}
-      methods={picked} defaultMinutes={minutes} defaultBreak={breakMinutes} defaultSession={session} lastFuzzyLine={ov.ok ? ov.data.lastFuzzyLine : null} initialNotes={notes.ok ? notes.data.items : []} quizSlot={quizSlot} />
+      methods={picked} defaultMinutes={minutes} defaultBreak={breakMinutes} defaultSession={session} lastFuzzyLine={ov.ok ? ov.data.lastFuzzyLine : null} initialNotes={notes.ok ? notes.data.items : []} quizSlot={quizSlot} lessonData={data} plainInitial={prefs.ok ? prefs.data.plainReading : false} />
   );
 }

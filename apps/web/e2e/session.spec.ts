@@ -20,19 +20,21 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await page.getByRole("group", { name: "Focus block length" }).getByRole("button", { name: "25 min" }).click(); // the plan also has a "Planned session length" group with a 25 min preset
   await page.getByRole("button", { name: "Start focus block" }).click();
 
-  // FOCUS: the timer runs on the server clock; notes, summary and read aloud are available
+  // FOCUS: the timer runs on the server clock; the paged reader, notes and read aloud are available
   await expect(page.getByRole("heading", { level: 1, name: /Instructions a model can/ })).toBeVisible();
   await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Focus block, \d+ minutes/);
   await expect(page.getByText("RUNNING", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(page.getByText("PAUSED")).toBeVisible();
   await page.getByRole("button", { name: "Resume", exact: true }).click();
-  const summary = page.locator("button[aria-controls=lesson-summary]");
-  await summary.click();
-  await expect(summary).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#lesson-summary")).toContainText("The model only has what you wrote");
+  // The paged reader replaces the old "Show summary" toggle: "Jump to takeaways" opens the last page, which holds the takeaways.
+  await expect(page.getByText(/PAGE 1 OF \d+/)).toBeVisible();
+  await page.getByRole("button", { name: "Jump to takeaways" }).click();
+  await expect(page.locator("#takeaways")).toBeVisible();
+  await expect(page.locator("#takeaways")).toContainText("The model only has what you wrote");
+  await page.getByRole("button", { name: /^Previous/ }).click();
   const hasSpeech = await page.evaluate(() => "speechSynthesis" in window);
-  if (!hasSpeech) await expect(page.getByText("Read aloud isn’t available in this browser")).toBeVisible();
+  if (!hasSpeech) await expect(page.getByText("Read-aloud is not supported in this browser.")).toBeVisible();
   await page.getByLabel("Add a note").fill("Examples beat adjectives");
   await page.getByRole("button", { name: "Save note" }).click();
   await expect(page.getByText("Examples beat adjectives")).toBeVisible();

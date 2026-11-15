@@ -40,6 +40,6 @@ test.describe("study routes", () => {
     test.skip(!locked, "the seeded learner has no locked lesson");
     await page.goto(`/learn/study/${course.slug}/${locked!.slug}`);
     await expect(page.getByRole("heading", { name: "This lesson is locked" })).toBeVisible();
-    await expect(page.locator("#session-lesson")).toHaveCount(0);
+    await expect(page.locator("#lesson-article")).toHaveCount(0);
   });
 });
