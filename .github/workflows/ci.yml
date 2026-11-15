@@ -287,7 +287,6 @@ jobs:
           # QUARANTINE: individual tests that fail on main and are tracked by an issue. One entry per test: "title fragment | issue | reason".
           # REMOVE THE ENTRY WHEN THE ISSUE IS FIXED. Each fragment must still match a test (checked below), so a rename cannot hide one.
           QUARANTINE=(
-            "List is the default at 390px | #42 | roadmap detail panel shows another module's title after selecting module 2"
             "keyboard only: the plan step is operable | #43 | Tab from the goal field does not reach the first method button"
           )
           specs=$(ls e2e/*.spec.ts | grep -vE "$EXCLUDE")
