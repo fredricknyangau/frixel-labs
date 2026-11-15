@@ -9,7 +9,7 @@ import type { LessonPayload } from "@/features/learn/types";
 import { Modal } from "@/features/learn/shell/modal";
 import { useShell } from "@/features/learn/shell/shell-context";
 import { useTimer } from "@/features/learn/shell/timer-context";
-import { useMedium } from "@/features/learn/shell/use-media";
+import { useToolsBeside } from "@/features/learn/shell/use-media";
 import { DurationControl } from "@/features/study/duration-control";
 import { FOCUS, SESSION } from "@/features/study/lengths";
 import { TimerPanel } from "./timer-panel";
@@ -74,7 +74,7 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
   const [syncFailed, setSyncFailed] = useState(false);
   const { block, busy, start, clear, lastEnded } = useTimer();
   const { userId, toolsVisible, setToolsVisible, sheetOpen, setSheetOpen, setSession } = useShell();
-  const medium = useMedium();
+  const beside = useToolsBeside();
   const ra = useReadAloud(ARTICLE_ID);
   const router = useRouter();
   // The Focus step is the paged reader on THIS page's sheet (one NotebookPage for every step, so it opens once and stays mounted).
@@ -279,11 +279,14 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
               })}
             </ol>
           </nav>
-          <button type="button" aria-haspopup="dialog" onClick={() => setSheetOpen(true)} className="inline-flex min-h-11 items-center justify-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:hidden">Tools</button>
-          <button type="button" aria-expanded={toolsVisible} aria-controls="session-tools" onClick={() => setToolsVisible(!toolsVisible)}
-            className="hidden min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-text-secondary hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent medium:inline-flex">
-            {toolsVisible ? "Hide tools" : "Show tools"}
-          </button>
+          {beside ? (
+            <button type="button" aria-expanded={toolsVisible} aria-controls="session-tools" onClick={() => setToolsVisible(!toolsVisible)}
+              className="inline-flex min-h-11 items-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-text-secondary hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              {toolsVisible ? "Hide tools" : "Show tools"}
+            </button>
+          ) : (
+            <button type="button" aria-haspopup="dialog" onClick={() => setSheetOpen(true)} className="inline-flex min-h-11 items-center justify-center rounded-full border border-neutral-4 px-4 text-[0.8125rem] font-medium text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Tools</button>
+          )}
         </div>
       </header>
 
@@ -430,8 +433,8 @@ export function SessionFlow({ initialStep, lesson, methods, defaultMinutes, defa
         {paged && <ReaderNav r={reader} liveRef={liveRef} />}
       </main>
 
-      {medium ? (
-        <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="hidden min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none medium:sticky medium:top-[calc(var(--app-bar-h)+1rem)] medium:flex medium:max-h-[calc(100dvh-var(--app-bar-h)-2rem)] medium:overflow-y-auto medium:[&[hidden]]:hidden">
+      {beside ? (
+        <aside id="session-tools" tabIndex={-1} aria-label="Session tools" hidden={!toolsVisible} className="min-w-0 flex-[1_1_280px] flex-col gap-4 focus:outline-none sticky top-[calc(var(--app-bar-h)_+_1rem)] flex max-h-[calc(100dvh_-_var(--app-bar-h)_-_2rem)] overflow-y-auto [&[hidden]]:hidden">
           {tools}
         </aside>
       ) : (

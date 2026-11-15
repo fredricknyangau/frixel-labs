@@ -3,7 +3,7 @@ import Link from "next/link";
 import { focusRing, Icon } from "./nav-items";
 import { useShell } from "./shell-context";
 import { fmtClock, useTimer } from "./timer-context";
-import { useMedium } from "./use-media";
+import { useToolsBeside } from "./use-media";
 import { routes } from "@/lib/routes";
 
 /**
@@ -13,7 +13,7 @@ import { routes } from "@/lib/routes";
 export function TimerChip() {
   const { block, remaining, act, busy } = useTimer();
   const { session, toolsVisible, setToolsVisible, setSheetOpen } = useShell();
-  const medium = useMedium();
+  const medium = useToolsBeside(); // tools beside the paper (focus the panel), else the sheet
   if (!block) return null;
   const isBreak = block.kind === "break", paused = block.state === "paused";
   const state = paused ? "paused" : isBreak ? "break" : "running";
