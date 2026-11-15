@@ -27,7 +27,7 @@ export function InviteForm({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-md">
+    <form method="post" onSubmit={onSubmit} noValidate className="max-w-md">
       <div>
         <label htmlFor="displayName" className={labelClass}>Your name</label>
         <input id="displayName" name="displayName" required maxLength={80} autoComplete="name" className={fieldClass} />

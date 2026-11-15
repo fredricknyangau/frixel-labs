@@ -127,7 +127,7 @@ export function ContactForm({ context, variant = {} }: { context: ContactContext
 
   return (
     <Glass className="p-5 sm:p-8">
-      <form ref={formRef} onSubmit={onSubmit} noValidate aria-label={context.heading} className="relative space-y-6">
+      <form method="post" ref={formRef} onSubmit={onSubmit} noValidate aria-label={context.heading} className="relative space-y-6">
         {errorList.length > 0 && (
           <div ref={summaryRef} role="alert" tabIndex={-1} className="rounded-lg border border-danger/60 bg-danger/[0.06] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger">
             <p className="font-medium text-text-primary">

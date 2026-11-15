@@ -66,7 +66,7 @@ export function AccessRequestForm({ course, privacyHref }: { course?: string; pr
   }
 
   return (
-    <form noValidate onSubmit={submit} aria-label="Request pilot access" className="flex flex-col gap-[18px] rounded-xl border border-neutral-4 bg-surface-0 p-7">
+    <form method="post" noValidate onSubmit={submit} aria-label="Request pilot access" className="flex flex-col gap-[18px] rounded-xl border border-neutral-4 bg-surface-0 p-7">
       <p className="text-[0.8125rem] text-text-secondary">Fields marked <span aria-hidden="true">*</span><span className="sr-only">with an asterisk</span> are required. <strong className="text-text-primary">Free during the pilot.</strong> We never ask for payment details.</p>
       <div ref={summary} tabIndex={-1} role={count > 0 || serverError ? "alert" : undefined} className={count > 0 || serverError ? "rounded-lg border border-error-text bg-error-wash px-3.5 py-3 text-sm focus:outline-2 focus:outline-accent" : "sr-only"}>
         {serverError || (count > 0 ? (count === 1 ? "One thing to fix before we can send this: see the highlighted field." : `${count} things to fix before we can send this: see the highlighted fields.`) : "")}
