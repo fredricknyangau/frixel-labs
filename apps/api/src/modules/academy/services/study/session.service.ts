@@ -50,11 +50,11 @@ export class SessionService {
 
   /** planned -> active. Idempotent while active. */
   start(userId: string, id: string) { return this.transition(userId, id, 'active'); }
-  complete(userId: string, id: string) { return this.transition(userId, id, 'completed'); }
+  complete(userId: string, id: string, understood = false) { return this.transition(userId, id, 'completed', understood); }
   /** No penalty: abandoning only closes the session and any open block. */
   abandon(userId: string, id: string) { return this.transition(userId, id, 'abandoned'); }
 
-  private async transition(userId: string, id: string, to: 'active' | 'completed' | 'abandoned') {
+  private async transition(userId: string, id: string, to: 'active' | 'completed' | 'abandoned', understood = false) {
     // Read before the transaction: building the lesson-lock view is several queries and must not hold the session row lock.
     const lessonId = to === 'completed' ? (await this.prisma.studySession.findFirst({ where: { id, userId }, select: { lessonId: true } }))?.lessonId ?? null : null;
     const lessonOpen = lessonId ? await this.learner.isLessonOpen(userId, lessonId) : false;
@@ -62,7 +62,12 @@ export class SessionService {
       await this.lockSession(tx, userId, id);
       const s = await tx.studySession.findFirstOrThrow({ where: { id, userId } });
       const now = new Date();
-      if (s.status === to) return; // idempotent
+      if (s.status === to) {
+        // Idempotent. A repeated log may still bring new evidence (the learner ticks "I could explain this" on the Done screen):
+        // it lands through the same shared rule, which sets each fact once, so a plain retry changes nothing.
+        if (to === 'completed' && understood && s.lessonId && lessonOpen) await this.learner.recordFromSession(userId, s.lessonId, { understood }, tx);
+        return;
+      }
       if (to === 'completed') {
         // Steps run in order (slice E7): a session is logged only after Plan, Focus, Check and Reflect are each done.
         const missing = SESSION_STEPS.find((k) => !s[STEP_COLUMN[k]]);
@@ -72,8 +77,8 @@ export class SessionService {
       if (!allowed[to]!.includes(s.status)) throw AppError.conflict(`A ${s.status} session cannot become ${to}`);
       if (to !== 'active') await tx.focusBlock.updateMany({ where: { sessionId: id, userId, completedAt: null, cancelledAt: null }, data: { cancelledAt: now } });
       await tx.studySession.update({ where: { id }, data: to === 'active' ? { status: 'active', startedAt: s.startedAt ?? now } : { status: to, startedAt: s.startedAt ?? now, endedAt: now } });
-      // Logging a session for a lesson counts as viewing it; the shared rule may then complete it. Lock order: session (above), then progress.
-      if (to === 'completed' && s.lessonId && lessonOpen) await this.learner.recordViewedFromSession(userId, s.lessonId, tx);
+      // Logging a session for a lesson counts as viewing it, and the Reflect box as understanding it; the shared rule may then complete it. Lock order: session (above), then progress.
+      if (to === 'completed' && s.lessonId && lessonOpen) await this.learner.recordFromSession(userId, s.lessonId, { understood }, tx);
     });
     return this.get(userId, id);
   }

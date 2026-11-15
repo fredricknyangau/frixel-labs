@@ -77,6 +77,8 @@ export class SetupStepDto {
 }
 
 export class NoteDto { @IsString() @MinLength(1) @MaxLength(280) text!: string; }
+/** Body of POST /me/sessions/:id/complete. `understood`: the Reflect step's "I could explain this to someone" box. */
+export class CompleteSessionDto { @IsOptional() @IsBoolean() understood?: boolean; }
 export class ClarityDto { @IsInt() @Min(1) @Max(5) rating!: number; }
 export class FeedbackDto {
   @IsString() @MinLength(1) @MaxLength(2000) text!: string;
