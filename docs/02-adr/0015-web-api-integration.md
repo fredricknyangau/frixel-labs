@@ -32,3 +32,7 @@ Reconsider if a mobile client, third-party API consumers, or a separate API doma
 ## Related ADRs
 
 ADR-0003, ADR-0006, ADR-0007, ADR-0011, ADR-0014
+
+## Amendment, 2026-11-15: learner route shapes and API paths
+
+The lesson page and the study session are one page, `/learn/study/:course/:lesson` (`/learn/study` resolves to the next lesson; `/learn/study/own` is the own-session page, and `own` is a reserved course slug). Web code builds every learner route in `apps/web/src/lib/routes.ts` (on `academyHref`) and every learner API path in `apps/web/src/lib/api-paths.ts`; a unit test fails if a `/learn/...` string appears anywhere else. API paths (`/api/v1/learn/...`, `/api/v1/academy/...`) are unchanged. The completion rule (`viewed` + `understood` + quiz passed if any) is one server function shared by the lesson-progress, quiz and session-log endpoints. This note adds to the decision above; it does not replace it.

@@ -198,7 +198,7 @@ These are new routes. Session lifetime, cookie attributes, rotation and CSRF log
 ### Routes
 
 - New: `/learn/profile`.
-- Existing, changed: `/learn/portfolio`, `/learn/study` (timer), the dashboard `/learn`, onboarding `/learn/welcome` or `/learn/start` (where durations are chosen).
+- Existing, changed: `/learn/portfolio`, `/learn/study` (timer; since 2026-11-15 `/learn/study` resolves to the next lesson at `/learn/study/:course/:lesson`), the dashboard `/learn`, onboarding `/learn/welcome` or `/learn/start` (where durations are chosen).
 
 ### Profile page, five sections, in this order
 
