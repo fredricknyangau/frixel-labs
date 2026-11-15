@@ -35,6 +35,7 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await page.getByRole("button", { name: /^Previous/ }).click();
   const hasSpeech = await page.evaluate(() => "speechSynthesis" in window);
   if (!hasSpeech) await expect(page.getByText("Read-aloud is not supported in this browser.")).toBeVisible();
+  await page.getByRole("tab", { name: "My notes" }).click(); // the session tools: Timer | Pages | My notes
   await page.getByLabel("Add a note").fill("Examples beat adjectives");
   await page.getByRole("button", { name: "Save note" }).click();
   await expect(page.getByText("Examples beat adjectives")).toBeVisible();
@@ -71,8 +72,10 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await page.getByRole("button", { name: "Write my journal line" }).click();
   await page.getByLabel("What clicked today?").fill("A contract I can count.");
   await page.getByLabel("What’s still fuzzy?").fill("Where delimiters stop helping.");
+  await page.getByLabel("I could explain this to someone.").check(); // Reflect: this is the lesson's "understood"
   await page.getByRole("button", { name: "Log this session" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Session logged/ })).toBeVisible();
+  await expect(page.getByTestId("lesson-status")).toHaveText("Completed"); // viewed (Focus) + understood (Reflect) + quiz passed
   await expect(page.getByText("Read and annotate").first()).toBeVisible();
   await page.getByRole("button", { name: "4 of 5, Clear" }).click();
   await expect(page.getByText("Thanks. This goes to the Academy team.")).toBeVisible();
