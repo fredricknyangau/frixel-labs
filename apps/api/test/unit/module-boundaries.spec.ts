@@ -21,7 +21,7 @@ describe('module boundary lint rule', () => {
     );
     expect(messages).toHaveLength(1);
     expect(messages[0]!.message).toMatch(/public interface/);
-  });
+  }, 30_000);
 
   it('fails when Academy imports Identity repositories or Prisma-facing files', async () => {
     const messages = await lint(

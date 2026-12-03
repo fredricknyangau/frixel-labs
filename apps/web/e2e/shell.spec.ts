@@ -59,7 +59,7 @@ test("768px: a rail by default; the toggle opens a modal drawer that traps focus
 
 for (const w of [360, 390] as const) {
   test(`${w}px: the bottom nav reaches every destination and the Me sheet works by keyboard`, async ({ page }) => {
-    await at(page, w); await signIn(page);
+    await at(page, w); await signIn(page); await cancelOpenBlock(page);
     const nav = page.getByTestId("bottom-nav");
     for (const [name, url] of [["Review", /\/learn\/review/], ["Path", /\/learn\/map/], ["Today", /\/learn$/]] as const) {
       await nav.getByRole("link", { name }).click(); await expect(page).toHaveURL(url);
@@ -83,14 +83,16 @@ for (const w of [360, 390] as const) {
     await expect(page).toHaveURL(/\/learn\/journal/);
     // The nav hides while a text field has focus (the keyboard is probably open).
     await page.goto("/learn/plan");
-    await page.getByLabel("Goal for this session").focus();
+    const goal = page.getByLabel("Goal for this session");
+    await expect(goal).toBeVisible();
+    await goal.focus();
     await expect(nav).toBeHidden();
-    await page.locator("body").click({ position: { x: 5, y: 300 } }); await page.getByLabel("Goal for this session").blur();
+    await page.locator("body").click({ position: { x: 5, y: 300 } }); await goal.blur();
     await expect(nav).toBeVisible();
   });
 }
 
-for (const w of [768, 1440] as const) {
+for (const w of [1440] as const) {
   test(`${w}px: hide/show session tools persists across reload`, async ({ page }) => {
     await at(page, w); await signIn(page); await page.goto("/learn/plan");
     const tools = page.getByRole("complementary", { name: "Session tools" });

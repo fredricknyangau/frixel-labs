@@ -7,6 +7,7 @@ test.describe("study routes", () => {
   test("/learn/study resolves to the next lesson and shows the session plan", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page);
+    await cancelOpenBlock(page);
     await page.goto("/learn/study");
     await expect(page).toHaveURL(/\/learn\/study\/[^/]+\/[^/]+$/);
     await expect(page.getByRole("heading", { level: 1, name: "Today’s plan" })).toBeVisible();
@@ -15,7 +16,9 @@ test.describe("study routes", () => {
 
   test("the old /learn/plan address forwards to the same lesson", async ({ page }) => {
     await signIn(page);
+    await cancelOpenBlock(page);
     await page.goto("/learn/study");
+    await expect(page).toHaveURL(/\/learn\/study\/[^/]+\/[^/]+$/);
     const lessonUrl = page.url();
     await page.goto("/learn/plan");
     await expect(page).toHaveURL(lessonUrl);
@@ -23,6 +26,7 @@ test.describe("study routes", () => {
 
   test("/learn/study/own is the start form; ?run=1 is the running own session; the old addresses forward", async ({ page }) => {
     await signIn(page);
+    await cancelOpenBlock(page);
     await page.goto("/learn/study/own");
     await expect(page.getByRole("heading", { level: 1, name: "Start my own session" })).toBeVisible();
     await page.goto("/learn/session/new");
@@ -64,10 +68,13 @@ test.describe("study routes", () => {
     test.skip(needsDatabase(), "needs E2E_DATABASE_URL to mark lessons completed; skips locally, fails in CI");
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page);
+    await cancelOpenBlock(page);
     const map = await (await page.request.get("/api/v1/academy/me/paths/build-with-ai/map")).json() as { courses: { slug: string; lessons: { slug: string }[] }[] };
     const course = map.courses[0]!;
     await completeLessonsBefore(page, course.lessons[1]!.slug); // lesson 1 is now completed
     await page.goto(`/learn/study/${course.slug}/${course.lessons[0]!.slug}`);
+    await page.getByRole("button", { name: "Jump to the last page" }).click();
+    await expect(page.locator(".leaf")).toHaveCount(0);
     await expect(page.getByTestId("review-mode")).toBeVisible();
     await expect(page.getByRole("heading", { name: "You completed this lesson" })).toBeVisible();
     // My notes: add, edit, delete (the API always had edit and delete; the page was append-only)

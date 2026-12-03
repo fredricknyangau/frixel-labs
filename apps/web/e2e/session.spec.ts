@@ -36,7 +36,7 @@ test("a full study session on lesson 2.1: plan, focus, check (hint first), refle
   await expect(page.locator("#takeaways")).toContainText("The model only has what you wrote");
   await page.getByRole("button", { name: /^Previous/ }).click();
   const hasSpeech = await page.evaluate(() => "speechSynthesis" in window);
-  if (hasSpeech) await expect(page.getByRole("button", { name: /^Listen to/ })).toBeVisible();
+  if (hasSpeech) await expect(page.locator("#session-tools").getByRole("button", { name: /^Listen to/ })).toBeVisible();
   else await expect(page.getByText(/does not support read-aloud/)).toBeVisible();
   await expect(page.getByRole("switch", { name: "Plain reading" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Pages" })).toHaveCount(0); // the outline is inside Reading, not a tab of its own
@@ -141,6 +141,7 @@ test("keyboard only: the plan step is operable without a mouse", async ({ page }
   await cancelOpenBlock(page);
   await page.goto("/learn/plan");
   const goal = page.getByLabel("Goal for this session");
+  await expect(goal).toBeVisible();
   await goal.focus();
   await page.keyboard.type("Keyboard goal");
   await page.keyboard.press("Tab");

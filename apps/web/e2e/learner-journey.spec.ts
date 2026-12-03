@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { createLearner, grantAccess, publishContent, sql } from "./accounts";
+import { cancelOpenBlock } from "./support";
 
 /**
  * Slice E6-E8: two-question onboarding, four-area navigation, guided session steps, own sessions, the Check step's shared
@@ -78,11 +79,16 @@ test("navigation: four areas on desktop and on a phone; a lesson highlights Path
 
   const map = await api<{ courses: { slug: string; lessons: { slug: string }[] }[] }>(page, "/academy/me/paths/build-with-ai/map");
   const course = map.courses.find((c) => c.lessons.length > 0)!;
-  await page.goto(`/learn/courses/${course.slug}/${course.lessons[0]!.slug}`);
+  await page.goto(`/learn/courses/${course.slug}`);
   await expect(page.getByTestId("bottom-nav").getByRole("link", { name: /Path/ })).toHaveAttribute("aria-current", "page");
+  // A merged lesson page lives under /learn/study (highlighted under Today); Focus renders the paged reader.
+  await page.goto(`/learn/study/${course.slug}/${course.lessons[0]!.slug}`);
+  await expect(page.getByTestId("bottom-nav").getByRole("link", { name: /Today/ })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Start focus block" }).click();
   // Page 2 shows its own number in the section circle (CSS counters skip hidden sections, so the reader writes data-n).
   await page.getByRole("button", { name: /^Next:/ }).click();
   await expect(page.locator("#lesson-article > h2:not([hidden])").first()).toHaveAttribute("data-n", "2");
+  await cancelOpenBlock(page);
   // Journal is a dashboard tab: exactly one item is highlighted, and it is Dashboard (Journal stays reachable under Me).
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/learn/journal");
@@ -99,7 +105,7 @@ test("own session: a custom goal and 37 minutes become the current session and f
   await page.getByRole("group", { name: "Planned session length" }).getByRole("button", { name: "Custom" }).click();
   await page.getByLabel("Planned session length, in minutes").fill("37");
   await page.getByRole("button", { name: "Start my session" }).click();
-  await page.waitForURL(/\/learn\/plan\?own=1/);
+  await page.waitForURL(/\/learn\/study\/own\?run=1/);
   await expect(page.getByLabel("Goal for this session")).toHaveValue("Read about indexes"); // restored from the server
   const list = await api<{ items: { goalText: string; plannedMinutes: number; status: string; lessonId: string | null }[] }>(page, "/academy/me/sessions");
   expect(list.items[0]).toMatchObject({ goalText: "Read about indexes", plannedMinutes: 37, status: "planned", lessonId: null });
