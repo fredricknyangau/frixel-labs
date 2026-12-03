@@ -289,9 +289,7 @@ jobs:
           EXCLUDE='^e2e/(screenshots|ui-audit|nav-timing)\.spec\.ts$'
           # QUARANTINE: individual tests that fail on main and are tracked by an issue. One entry per test: "title fragment | issue | reason".
           # REMOVE THE ENTRY WHEN THE ISSUE IS FIXED. Each fragment must still match a test (checked below), so a rename cannot hide one.
-          QUARANTINE=(
-            "keyboard only: the plan step is operable | #43 | Tab from the goal field does not reach the first method button"
-          )
+          QUARANTINE=()
           specs=$(ls e2e/*.spec.ts | grep -vE "$EXCLUDE")
           skip=""
           for entry in "${QUARANTINE[@]}"; do
@@ -302,7 +300,11 @@ jobs:
             skip="${skip:+$skip|}$frag"
           done
           echo "Running:"; echo "$specs"
-          npm run e2e -- --grep-invert "$skip" $specs
+          if [ -n "$skip" ]; then
+            npm run e2e -- --grep-invert "$skip" $specs
+          else
+            npm run e2e -- $specs
+          fi
       - name: Service logs (on failure)
         if: failure()
         run: tail -n 100 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log" || true
