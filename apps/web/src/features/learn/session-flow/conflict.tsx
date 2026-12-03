@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { useTimer } from "@/features/learn/shell/timer-context";
 import { apiSend } from "@/lib/client-api";
 import { routes } from "@/lib/routes";
 
@@ -12,13 +13,14 @@ import { routes } from "@/lib/routes";
  */
 export function SessionConflict({ openSessionId, title, backHref, thisLabel }: { openSessionId: string; title: string; backHref: { course: string; lesson: string } | "own"; thisLabel: string }) {
   const router = useRouter();
+  const { clear } = useTimer();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function closeAndStart() {
     setBusy(true); setErr("");
     const r = await apiSend("POST", `/academy/me/sessions/${openSessionId}/abandon`);
     setBusy(false);
-    if (r.ok) router.refresh(); else setErr(r.message ?? "Could not close that session. Try again.");
+    if (r.ok) { clear(); router.refresh(); } else setErr(r.message ?? "Could not close that session. Try again.");
   }
   const back = backHref === "own" ? routes.ownSessionHref(true) : routes.lessonHref(backHref.course, backHref.lesson);
   return (

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { hosts } from "@/config/hosts";
+import { legacyLearnerRedirect } from "@/lib/legacy-redirects";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 /**
@@ -71,6 +72,8 @@ export function proxy(request: NextRequest) {
     login.searchParams.set("next", pathname + search);
     return NextResponse.redirect(login);
   }
+  const legacy = legacyLearnerRedirect(pathname, search);
+  if (legacy) return redirect(hosts.academyUrl, legacy.path, legacy.search);
   return NextResponse.next();
 }
 
