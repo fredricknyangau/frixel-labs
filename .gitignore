@@ -81,15 +81,17 @@ apps/api/src/generated/
 HANDOFF.md
 *.tar.gz
 
-# Claude Code local state
-.agents
-.claude
+# Agent & Claude Code local state (kept local, never pushed)
+.agents/
+.claude/
 .claude/worktrees/
 .claude/settings.local.json
 
 # Playwright
 test-results/
 playwright-report/
+
+# Neon local CLI state
 .neon
 
 # Admin browser-test screenshots (reviewed locally, never committed)

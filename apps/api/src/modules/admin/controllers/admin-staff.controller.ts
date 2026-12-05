@@ -13,7 +13,7 @@ import {
   type AuthenticatedRequest,
   type AuthenticatedUser,
 } from '../../identity/index.js';
-import { maskEmail } from '../../platform/index.js';
+import { maskEmail, OutboxService } from '../../platform/index.js';
 import { auditContextFor } from '../audit-context.js';
 import { withMaskedEmail } from '../masked.js';
 import { ReasonDto } from '../dto/onboarding.dto.js';
@@ -32,6 +32,7 @@ export class AdminStaffController {
     private readonly invites: InviteAdminService,
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
+    private readonly outbox: OutboxService,
   ) {}
 
   @Get('staff')
@@ -97,16 +98,38 @@ export class AdminStaffController {
     @Req() req: AuthenticatedRequest,
   ) {
     const ctx = auditContextFor(req, auth);
-    const created = await this.prisma.$transaction((tx) =>
-      this.invites.createStaff(tx, { email: body.email, role: body.role, reason: body.reason }, ctx),
-    );
+    const { created, link, emailStatus } = await this.prisma.$transaction(async (tx) => {
+      const c = await this.invites.createStaff(tx, { email: body.email, role: body.role, reason: body.reason }, ctx);
+      const inviteLink = `${this.config.inviteBaseUrl}/invite/${c.token}`;
+      const expiresText = c.expiresAt.toUTCString();
+      const status = await this.outbox.enqueueEmail(tx, {
+        kind: 'invite_issued',
+        dedupeKey: `staff_invite:${c.id}`,
+        to: c.email,
+        build: () => ({
+          fromName: 'Frixel Labs Admin',
+          subject: `You have been invited to Frixel Admin (${c.role})`,
+          text: [
+            `You have been invited to Frixel Admin as ${c.role}.`,
+            '',
+            `Accept your single-use invite link (expires ${expiresText}):`,
+            inviteLink,
+            '',
+            'After creating your password, sign in to Frixel Admin and enter the authenticator enrolment code sent separately by an admin.',
+          ].join('\n'),
+          html: `<p>You have been invited to <strong>Frixel Admin</strong> as <code>${c.role}</code>.</p><p><a href="${inviteLink}">Accept your single-use invite</a> (expires ${expiresText}).</p><p>After creating your password, sign in to Frixel Admin and enter the authenticator enrolment code sent separately by an admin.</p>`,
+        }),
+      });
+      return { created: c, link: inviteLink, emailStatus: status };
+    });
+    this.outbox.kick();
     return {
       invite: {
         id: created.id,
         email_masked: maskEmail(created.email),
         expires_at: created.expiresAt,
-        link: `${this.config.inviteBaseUrl}/invite/${created.token}`,
-        email: 'not_configured' as const,
+        link,
+        email: emailStatus,
       },
     };
   }
