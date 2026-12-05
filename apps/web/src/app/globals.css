@@ -518,7 +518,7 @@ body {
 .study[data-plain="true"] .notebook-page, .study [data-reading="plain"] .notebook-page { background-image: none; border: 1px solid var(--page-line); padding: 20px; }
 .study[data-plain="true"] .notebook-page::before, .study [data-reading="plain"] .notebook-page::before { display: none; }
 @media (min-width: 600px) { .study[data-plain="true"] .notebook-page, .study [data-reading="plain"] .notebook-page { padding: 32px; } }
-.notebook-page :focus-visible { outline-color: var(--page-text); }
+.notebook-page :focus-visible { outline-color: var(--page-text); --tw-ring-color: var(--page-text); --tw-ring-offset-color: var(--page-bg); }
 
 /* Spiral binding: a punched hole (the canvas shows through) plus a wire loop that wraps over the left edge, one coil per 32px so it
    sits on the ruled lines. The shapes are masks; the colours are tokens. 44px wide from 600px, 24px on phones. */

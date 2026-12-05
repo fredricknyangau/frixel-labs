@@ -24,11 +24,15 @@ export interface Hosts {
   siteUrl: string;
   /** Origin of the Academy (HOST mode) or of the main site (PATH mode). */
   academyUrl: string;
+  /** Origin of Frixel Admin, when configured (defaults to admin.localhost:3001 in dev). */
+  adminUrl: string | undefined;
   siteHostname: string;
   /** Undefined in PATH mode. */
   academyHostname: string | undefined;
   siteHref(path: string): string;
   academyHref(path: string): string;
+  /** Absolute Admin URL when configured, or undefined when NEXT_PUBLIC_ADMIN_URL is unset outside dev. */
+  adminHref(path: string): string | undefined;
   /** Which configured host does this Host header belong to? Unknown hosts => "site". */
   hostOf(hostHeader: string | null | undefined): HostName;
   /** The Academy's clean public paths (served at /academy/* internally). */
@@ -37,6 +41,7 @@ export interface Hosts {
 
 const DEV_SITE = "http://localhost:3000";
 const DEV_ACADEMY = "http://academy.localhost:3000";
+const DEV_ADMIN = "http://admin.localhost:3001";
 
 /** Absolute http(s) origin or throw. Path, query and hash are rejected so they cannot leak into links. */
 function parseOrigin(name: string, value: string): URL {
@@ -58,12 +63,15 @@ export function isAcademyPublic(path: string): boolean {
   return p === "/" || PUBLIC_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
 }
 
-export function createHosts(env: { site?: string; academy?: string; nodeEnv?: string }): Hosts {
+export function createHosts(env: { site?: string; academy?: string; admin?: string; nodeEnv?: string }): Hosts {
   const site = parseOrigin("NEXT_PUBLIC_SITE_URL", env.site || DEV_SITE);
   const academyRaw = env.academy || (env.nodeEnv === "development" ? DEV_ACADEMY : "");
   const academy = academyRaw ? parseOrigin("NEXT_PUBLIC_ACADEMY_URL", academyRaw) : undefined;
+  const adminRaw = env.admin || (env.nodeEnv === "development" ? DEV_ADMIN : "");
+  const admin = adminRaw ? parseOrigin("NEXT_PUBLIC_ADMIN_URL", adminRaw) : undefined;
   const siteUrl = site.origin;
   const academyUrl = academy ? academy.origin : siteUrl;
+  const adminUrl = admin?.origin;
   if (academy && academy.hostname === site.hostname) throw new Error("NEXT_PUBLIC_ACADEMY_URL must use a different hostname from NEXT_PUBLIC_SITE_URL");
 
   const norm = (path: string) => (path.startsWith("/") ? path : `/${path}`);
@@ -71,6 +79,7 @@ export function createHosts(env: { site?: string; academy?: string; nodeEnv?: st
     mode: academy ? "host" : "path",
     siteUrl,
     academyUrl,
+    adminUrl,
     siteHostname: site.hostname,
     academyHostname: academy?.hostname,
     siteHref: (path) => (academy ? `${siteUrl}${norm(path)}` : norm(path)),
@@ -81,6 +90,7 @@ export function createHosts(env: { site?: string; academy?: string; nodeEnv?: st
       if (isAcademyPublic(p)) return p === "/" ? "/academy" : p.startsWith("/?") || p.startsWith("/#") ? `/academy${p.slice(1)}` : `/academy${p}`;
       return p;
     },
+    adminHref: (path) => (adminUrl ? `${adminUrl}${norm(path)}` : undefined),
     hostOf: (header) => {
       const hostname = (header ?? "").split(":")[0]?.trim().toLowerCase();
       return academy && hostname === academy.hostname ? "academy" : "site";
@@ -93,7 +103,8 @@ export function createHosts(env: { site?: string; academy?: string; nodeEnv?: st
 export const hosts: Hosts = createHosts({
   site: process.env.NEXT_PUBLIC_SITE_URL,
   academy: process.env.NEXT_PUBLIC_ACADEMY_URL,
+  admin: process.env.NEXT_PUBLIC_ADMIN_URL,
   nodeEnv: process.env.NODE_ENV,
 });
 
-export const { siteUrl, academyUrl, siteHref, academyHref } = hosts;
+export const { siteUrl, academyUrl, adminUrl, siteHref, academyHref, adminHref } = hosts;

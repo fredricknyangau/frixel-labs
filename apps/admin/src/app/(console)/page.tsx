@@ -60,7 +60,7 @@ export default async function HomePage() {
             {data.attention.map((q) => (
               <li key={q.key} className="border-t border-border-subtle">
                 <Link href={q.href} className="flex items-center gap-4 px-4 py-3 hover:bg-surface-1 transition-colors">
-                  <span className="font-mono text-xl font-medium min-w-8 text-[#F2B84B]">{q.count}</span>
+                  <span className="font-mono text-xl font-medium min-w-8 text-warning">{q.count}</span>
                   <span className="flex flex-col flex-1 min-w-0">
                     <span className="font-medium">{q.label}</span>
                     {q.detail ? <span className="text-[12.5px] text-text-meta">{q.detail}</span> : null}
@@ -101,7 +101,7 @@ export default async function HomePage() {
                   const href = areaHref(p);
                   const row = (
                     <>
-                  <span className="w-7 h-7 rounded-md bg-[#141414] border border-[#2A2A2A] flex items-center justify-center font-mono text-xs font-semibold shrink-0">{p.mono}</span>
+                  <span className="w-7 h-7 rounded-md bg-surface-1 border border-border flex items-center justify-center font-mono text-xs font-semibold shrink-0">{p.mono}</span>
                   <span className="flex flex-col flex-1 min-w-0">
                     <span className="font-medium">{p.name}</span>
                     <span className="text-[12.5px] text-text-meta truncate">{p.summary}</span>
@@ -134,7 +134,7 @@ export default async function HomePage() {
                 {data.recent_activity.map((a) => (
                   <li key={a.id} className="flex gap-3 px-4 py-2.5 border-t border-border-subtle">
                     <time dateTime={a.createdAt} className="font-mono text-[11.5px] text-text-meta min-w-11 pt-0.5">{eatShort(a.createdAt)}</time>
-                    <span className="flex-1 min-w-0">{auditSentence(a)}</span>
+                    <span className="flex-1 min-w-0 text-sm text-text-secondary">{auditSentence(a)}</span>
                   </li>
                 ))}
               </ul>

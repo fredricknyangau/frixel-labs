@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Alert } from "@/components/ui";
 import { apiGet } from "@/lib/api";
 import type { Me, StaffMember } from "@/lib/types";
+import { InviteStaff } from "./invite-staff";
 import { TeamTable } from "./team-table";
 
 export const metadata: Metadata = { title: "Team & access" };
@@ -43,9 +44,12 @@ export default async function TeamPage() {
   const canWrite = me.ok && me.data.permissions.includes("identity.staff:write");
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1>
-        <p className="text-sm text-text-secondary">Staff need an authenticator app. Role changes, suspensions and authenticator resets ask for a fresh code. After a reset, or for a new staff member, issue a single-use enrolment code from the row (Enrolment code…). To make a learner staff, open them under Learners.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2 max-w-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight">Team &amp; access</h1>
+          <p className="text-sm text-text-secondary">Staff need an authenticator app. Role changes, suspensions, invites and authenticator resets ask for a fresh code. After a new staff member accepts their invite (or after a reset), issue a single-use enrolment code from their row (Enrolment code…).</p>
+        </div>
+        {canWrite ? <InviteStaff /> : null}
       </div>
       <TeamTable items={res.data.items} selfId={me.ok ? me.data.user.id : null} canWrite={canWrite} />
       <section aria-labelledby="perm-heading" className="space-y-3">
@@ -62,13 +66,13 @@ export default async function TeamPage() {
                 <th scope="col" className="h-[34px] px-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-meta">Admin</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#171717]">
+            <tbody className="divide-y divide-border-subtle">
               {ROWS.map((r) => (
                 <tr key={r.permission}>
-                  <td className="px-3.5 py-2 font-mono text-xs">{r.permission}</td>
-                  <td className="px-3.5 py-2 text-[13px]">{r.what}</td>
-                  <td className="px-3.5 py-2 text-[13px]">{r.instructor ? "yes" : <span className="text-text-meta">no</span>}</td>
-                  <td className="px-3.5 py-2 text-[13px]">yes</td>
+                  <td className="px-3.5 py-2 font-mono text-xs text-text-primary">{r.permission}</td>
+                  <td className="px-3.5 py-2 text-[13px] text-text-secondary">{r.what}</td>
+                  <td className="px-3.5 py-2 text-[13px] text-text-secondary">{r.instructor ? "yes" : <span className="text-text-meta">no</span>}</td>
+                  <td className="px-3.5 py-2 text-[13px] text-text-secondary">yes</td>
                 </tr>
               ))}
             </tbody>

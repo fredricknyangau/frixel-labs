@@ -42,14 +42,14 @@ function ExplainWhy({ q, index, courseSlug, lessonSlug, versionId }: { q: Assess
   }
   return (
     <fieldset className="rounded-lg border border-dashed border-[var(--page-field-border)] bg-[var(--page-field)] p-4">
-      <legend className="px-1 font-medium ink"><span className="font-mono">{index}.</span> <Html html={q.promptHtml} /> <span className="ml-2 text-xs font-normal text-[var(--page-text-2)]">(explain it; not scored)</span></legend>
+      <legend className="px-1 font-medium ink text-[1.2rem] leading-snug"><span className="font-mono">{index}.</span> <Html html={q.promptHtml} /> <span className="ml-2 text-xs font-normal text-[var(--page-text-2)]">(explain it; not scored)</span></legend>
       <label htmlFor={`ew-${q.id}`} className="sr-only">Your explanation</label>
-      <textarea id={`ew-${q.id}`} rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} disabled={!!ref} className="mt-2 w-full rounded-lg border border-[var(--page-field-border)] bg-[var(--page-field)] p-3 text-base text-[var(--page-text)]" />
+      <textarea id={`ew-${q.id}`} rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} disabled={!!ref} className="mt-2 w-full rounded-lg border border-[var(--page-field-border)] bg-[var(--page-field)] p-3 text-base text-[var(--page-text)] disabled:cursor-not-allowed disabled:opacity-60" />
       {!ref ? <Button shape="md" type="button" variant="outline" surface="paper" size="md" className="mt-2" onClick={compare} disabled={busy}>Compare with the model answer</Button> : (
         <div role="status" aria-live="polite" className="mt-3 border-l-2 border-[var(--page-text)] pl-3 text-sm">
-          <p className="font-medium">Model answer</p><p className="text-[var(--page-text-2)]"><Html html={ref.modelAnswerHtml} /></p>
+          <p className="font-medium">Model answer</p><p className="mt-1 text-[var(--page-text-2)]"><Html html={ref.modelAnswerHtml} /></p>
           <p className="mt-2 font-medium">How close was your explanation?</p>
-          <div className="mt-1 flex flex-wrap gap-2">{RATE.map(([v, l]) => <Chip key={v} on={ref.selfRating === v} onClick={() => rate(v)}>{l}</Chip>)}</div>
+          <div className="mt-1 flex flex-wrap gap-2">{RATE.map(([v, l]) => <Chip key={v} surface="paper" on={ref.selfRating === v} onClick={() => rate(v)}>{l}</Chip>)}</div>
           <p className="mt-1 text-xs text-[var(--page-text-2)]">Your own rating is kept as reflection. It does not change your score.</p>
         </div>
       )}
@@ -64,7 +64,7 @@ function ExplainWhy({ q, index, courseSlug, lessonSlug, versionId }: { q: Assess
  * response has the misconception, a hint and a section link, but not the answer. The answer opens after
  * a second attempt, or when the learner presses "Show the answer" (recorded on the attempt).
  */
-export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { courseSlug: string; lessonSlug: string; data: AssessmentPayload; history: AttemptView[]; toc: { id: string; text: string }[] }) {
+export function Assessment({ courseSlug, lessonSlug, data, history, toc, hideHeading = false }: { courseSlug: string; lessonSlug: string; data: AssessmentPayload; history: AttemptView[]; toc: { id: string; text: string }[]; hideHeading?: boolean }) {
   const router = useRouter();
   const base = lessonApiPath(courseSlug, lessonSlug, "/assessment/attempts");
   const [draftJson, setDraftJson, clearAnswers] = useDraft(`quiz-${data.lessonVersionId}`, "{}");
@@ -121,9 +121,9 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
   const latest = attempts[0] ?? null;
 
   return (
-    <section id="quiz" aria-labelledby="quiz-h" className="scroll-mt-32">
-      <h2 id="quiz-h" className="text-h3 font-medium">Check yourself</h2>
-      <p className="mt-2 text-sm text-[var(--page-text-2)]">
+    <section id="quiz" aria-labelledby={hideHeading ? undefined : "quiz-h"} aria-label={hideHeading ? "Check yourself" : undefined} className="scroll-mt-32">
+      {!hideHeading && <h2 id="quiz-h" className="text-h3 font-medium">Check yourself</h2>}
+      <p className={`${hideHeading ? "" : "mt-2 "}text-sm text-[var(--page-text-2)]`}>
         {data.questions.length} questions. Pass mark {data.passMarkPercent}%. {data.attemptsAllowed === null ? "Unlimited attempts." : `Attempts used: ${attempts.length} of ${data.attemptsAllowed}.`} There is no timer, and every attempt is kept.
       </p>
 
@@ -164,9 +164,9 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
                   {q.options.map((o) => {
                     const id = `${q.id}-${o.id}`;
                     return (
-                      <label key={o.id} htmlFor={id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--page-field-border)] bg-[var(--page-field)] px-3 py-1 hover:border-[var(--page-text)] has-[:checked]:border-2 has-[:checked]:border-[var(--page-text)]">
+                      <label key={o.id} htmlFor={id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-[var(--page-field-border)] bg-[var(--page-field)] px-3 py-1 hover:border-[var(--page-text)] has-[:checked]:border-[var(--page-text)] has-[:checked]:ring-1 has-[:checked]:ring-[var(--page-text)]">
                         <input id={id} type={multi ? "checkbox" : "radio"} name={q.id} value={o.id} checked={(answers[q.id] ?? []).includes(o.id)}
-                          onChange={(e) => set(q.id, o.id, multi, e.target.checked)} className="size-5 accent-[var(--page-text)]" />
+                          onChange={(e) => set(q.id, o.id, multi, e.target.checked)} className="size-5 shrink-0 accent-[var(--page-text)]" />
                         <span><Html html={o.labelHtml} /></span>
                       </label>
                     );
@@ -175,14 +175,14 @@ export function Assessment({ courseSlug, lessonSlug, data, history, toc }: { cou
               </fieldset>
             );
           })}
-          <div role="alert" aria-live="assertive">{error && <p className="rounded-lg border border-[var(--page-error)] px-3 py-2 text-sm text-[var(--page-error)]">{error}</p>}</div>
+          <div role="alert" aria-live="assertive" className="empty:hidden">{error && <p className="rounded-lg border border-[var(--page-error)] px-3 py-2 text-sm text-[var(--page-error)]">{error}</p>}</div>
           <Button shape="md" type="submit" size="lg" className="w-full sm:w-auto" disabled={busy}>{busy ? "Checking…" : "Submit answers"}</Button>
         </form>
       )}
 
       {attempts.length > 0 && (
         <details className="mt-6">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Attempt history ({attempts.length})</summary>
+          <summary className="min-h-11 cursor-pointer rounded-md py-2 text-sm font-medium hover:underline underline-offset-4">Attempt history ({attempts.length})</summary>
           {first && latest && attempts.length > 1 && (
             <p className="mt-1 text-sm">First attempt: <span className="font-mono">{first.percent}%</span> · Latest: <span className="font-mono">{latest.percent}%</span></p>
           )}

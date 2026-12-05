@@ -113,7 +113,7 @@ export function DataTable<T>({
         tabIndex={0}
         role="region"
         aria-label={caption ?? "Table"}
-        className="card overflow-x-auto bg-surface-0 border border-border-card rounded-[10px] focus-visible:outline-2 focus-visible:outline-accent"
+        className="card overflow-x-auto bg-surface-0 border border-border-card rounded-[var(--radius-card)] focus-visible:outline-2 focus-visible:outline-accent"
       >
         {loading ? (
           <div className="p-8 text-center text-sm text-text-secondary flex items-center justify-center gap-2">
@@ -165,7 +165,7 @@ export function DataTable<T>({
                         if (input) input.indeterminate = isPartiallySelected;
                       }}
                       onChange={handleSelectAll}
-                      className="w-4 h-4 rounded border-border bg-[#0A0A0A] accent-accent focus-visible:outline-2 focus-visible:outline-accent cursor-pointer"
+                      className="w-4 h-4 rounded border-border bg-surface-0 accent-accent focus-visible:outline-2 focus-visible:outline-accent cursor-pointer"
                     />
                   </th>
                 ) : null}
@@ -183,7 +183,7 @@ export function DataTable<T>({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#171717]">
+            <tbody className="divide-y divide-border-subtle">
               {data.map((row, index) => {
                 const key = keyExtractor(row, index);
                 const isSelected = selectedKeys.includes(key);
@@ -195,7 +195,7 @@ export function DataTable<T>({
                 return (
                   <tr
                     key={key}
-                    className={`transition-colors hover:bg-[#0D0D0D] ${
+                    className={`transition-colors hover:bg-surface-1/60 ${
                       isSelected ? "bg-surface-1/50" : ""
                     }`}
                   >
@@ -206,14 +206,14 @@ export function DataTable<T>({
                           aria-label={`Select row ${index + 1}`}
                           checked={isSelected}
                           onChange={() => handleRowSelect(key)}
-                          className="w-4 h-4 rounded border-border bg-[#0A0A0A] accent-accent focus-visible:outline-2 focus-visible:outline-accent cursor-pointer"
+                          className="w-4 h-4 rounded border-border bg-surface-0 accent-accent focus-visible:outline-2 focus-visible:outline-accent cursor-pointer"
                         />
                       </td>
                     ) : null}
                     {columns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-3.5 py-2.5 align-middle text-[13.5px] text-text-primary ${
+                        className={`px-3.5 py-2.5 align-middle text-[13.5px] text-text-secondary ${
                           col.num ? "text-right font-mono" : ""
                         } ${col.className ?? ""}`}
                       >

@@ -4,8 +4,8 @@ import { Card, DetailPage, StatusPill } from "@/components/ui";
 import { apiGet } from "@/lib/api";
 import { eatDateTime } from "@/lib/format";
 import { failureView } from "@/lib/page-errors";
-import type { Me, PersonDetail } from "@/lib/types";
-import { ExportButton, PersonDanger } from "./person-actions";
+import type { AcademyCoursesResponse, Me, PersonDetail } from "@/lib/types";
+import { ExportButton, PersonCourseAccess, PersonDanger } from "./person-actions";
 
 export const metadata: Metadata = { title: "Person" };
 
@@ -15,6 +15,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   if (!res.ok) return failureView(res, "this person");
   const p = res.data;
   const perms = me.ok ? me.data.permissions : [];
+  const canAccess = perms.includes("academy.access:write");
+  const coursesRes = canAccess && perms.includes("academy.catalogue:read") ? await apiGet<AcademyCoursesResponse>("/admin/academy/courses") : null;
+  const courseSlugs = coursesRes && coursesRes.ok ? coursesRes.data.courses.map((c) => c.slug) : [];
   const isStaff = p.roles.includes("admin") || p.roles.includes("instructor");
   const isSelf = me.ok && me.data.user.id === p.id;
   const erased = p.display_name === "Erased learner" && p.status === "disabled";
@@ -55,6 +58,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         ) : (
           <p className="m-0 text-sm text-text-secondary">No Academy activity.</p>
         )}
+        <PersonCourseAccess personId={p.id} name={p.display_name} courses={courseSlugs} activeCourses={p.active_courses} canWrite={canAccess && !erased} />
       </Card>
       <Card className="space-y-2">
         <h2 className="m-0 text-base font-medium">Data rights</h2>

@@ -37,6 +37,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
     apiGet<HomeResponse>("/admin/home"),
   ]);
   const areas = registryRes.ok ? registryRes.data.areas : [];
+  const envLabel = process.env.ADMIN_ENV_LABEL || (process.env.NODE_ENV === "production" ? "PROD" : "DEV");
 
   return (
     <ToastProvider>
@@ -45,6 +46,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       permissions={me.data.permissions}
       areas={areas}
       badges={homeRes.ok ? homeRes.data.badges : {}}
+      envLabel={envLabel}
     >
       {children}
     </ConsoleShell>

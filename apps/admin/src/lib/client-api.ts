@@ -4,7 +4,7 @@
  */
 export type ClientResult<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code?: string; message?: string };
 
-export async function apiSend<T = unknown>(method: "POST", path: string, body?: unknown): Promise<ClientResult<T>> {
+export async function apiSend<T = unknown>(method: "POST" | "PUT", path: string, body?: unknown): Promise<ClientResult<T>> {
   try {
     const res = await fetch(`/api/v1${path}`, {
       method,

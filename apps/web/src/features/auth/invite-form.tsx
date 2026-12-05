@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { adminHref } from "@/config/hosts";
 import { apiSend } from "@/lib/client-api";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { errorClass, fieldClass, labelClass } from "./styles";
@@ -9,6 +10,7 @@ import { errorClass, fieldClass, labelClass } from "./styles";
 export function InviteForm({ token }: { token: string }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [staffCreated, setStaffCreated] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -17,13 +19,33 @@ export function InviteForm({ token }: { token: string }) {
     if (password !== String(form.get("confirm"))) return setErrors(["The two passwords do not match."]);
     setBusy(true);
     setErrors([]);
-    const res = await apiSend("POST", `/auth/invites/${encodeURIComponent(token)}/accept`, { displayName: String(form.get("displayName")), password });
-    if (res.ok) return hardNavigate("/login?created=1");
+    const res = await apiSend<{ user?: { roles?: string[] } }>("POST", `/auth/invites/${encodeURIComponent(token)}/accept`, { displayName: String(form.get("displayName")), password });
+    if (res.ok) {
+      const roles = res.data?.user?.roles ?? [];
+      const isStaffOnly = (roles.includes("admin") || roles.includes("instructor")) && !roles.includes("learner");
+      if (isStaffOnly) {
+        const dest = adminHref("/sign-in?created=1");
+        if (dest) return hardNavigate(dest);
+        setBusy(false);
+        setStaffCreated(true);
+        return;
+      }
+      return hardNavigate("/login?created=1");
+    }
     setBusy(false);
     if (res.code === "invite_invalid") return setErrors(["This invite link is invalid, already used, or has expired. Ask for a new one."]);
     if (res.code === "conflict") return setErrors(["An account with this e-mail already exists. Try signing in."]);
     const pw = (res.details as { password?: string[] } | undefined)?.password;
     setErrors(pw ? pw.map((p) => `Password ${p}.`) : [res.message ?? "Could not create the account."]);
+  }
+
+  if (staffCreated) {
+    return (
+      <div role="status" className="max-w-md space-y-3 rounded-lg border border-border bg-surface-1 p-5 text-sm">
+        <p className="font-medium text-text-primary">Staff account created.</p>
+        <p className="text-text-secondary">Sign in on Frixel Admin with your email and password to set up your authenticator app. If you need Academy course access, grant it from People in the Admin console.</p>
+      </div>
+    );
   }
 
   return (

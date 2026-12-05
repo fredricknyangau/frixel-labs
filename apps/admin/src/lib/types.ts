@@ -55,7 +55,7 @@ export interface BatchDecisionItem {
 }
 
 export interface SearchGroup {
-  kind: "access_request" | "learner";
+  kind: "access_request" | "learner" | "person" | "course";
   items: Array<{ id: string; label: string; sublabel: string; href: string }>;
 }
 
@@ -428,6 +428,7 @@ export interface PersonDetail {
   status: "active" | "disabled";
   created_at: string;
   academy: null | { enrolments: number; access_requests: number; invites: number; has_portfolio: boolean };
+  active_courses: string[];
 }
 
 /** GET /admin/messages (ADR-0023). Never carries a payload or a full address. */

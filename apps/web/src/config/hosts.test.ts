@@ -39,12 +39,19 @@ describe("hosts config", () => {
     assert.throws(() => createHosts({ site: "https://x.com/path" }), /origin only/);
     assert.throws(() => createHosts({ site: "https://x.com", academy: "https://x.com" }), /different hostname/);
   });
-  it("defaults: dev gets academy.localhost; production without the var is PATH mode", () => {
+  it("defaults: dev gets academy.localhost and admin.localhost; production without the vars is PATH mode", () => {
     const dev = createHosts({ nodeEnv: "development" });
     assert.equal(dev.mode, "host");
     assert.equal(dev.academyUrl, "http://academy.localhost:3000");
+    assert.equal(dev.adminUrl, "http://admin.localhost:3001");
+    assert.equal(dev.adminHref("/sign-in?created=1"), "http://admin.localhost:3001/sign-in?created=1");
     assert.equal(dev.hostOf("academy.localhost:3000"), "academy");
-    assert.equal(createHosts({ nodeEnv: "production" }).mode, "path");
+    const prod = createHosts({ nodeEnv: "production" });
+    assert.equal(prod.mode, "path");
+    assert.equal(prod.adminUrl, undefined);
+    assert.equal(prod.adminHref("/sign-in"), undefined);
+    const prodAdmin = createHosts({ admin: "https://admin.frixellabs.com", nodeEnv: "production" });
+    assert.equal(prodAdmin.adminHref("/sign-in"), "https://admin.frixellabs.com/sign-in");
   });
   it("classifies Academy public paths", () => {
     assert.ok(host.isAcademyPublicPath("/"));

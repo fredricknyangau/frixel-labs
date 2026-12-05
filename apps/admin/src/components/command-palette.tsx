@@ -41,20 +41,17 @@ export function CommandPalette({ areas }: { areas: RegistryArea[] }) {
     return () => window.removeEventListener("open-command-palette", openPalette);
   }, [openPalette]);
 
-  // Ctrl/⌘+K is handled by the shell's root element (never a global listener) and forwarded here.
+  // Ctrl/⌘+K works anywhere on the console page, even before clicking inside a container.
   useEffect(() => {
-    const root = dialogRef.current?.closest("[data-console-root]");
-    if (!root) return;
-    const onKey = (e: Event) => {
-      const k = e as KeyboardEvent;
+    const onKey = (k: KeyboardEvent) => {
       if (k.key.toLowerCase() !== "k" || !(k.metaKey || k.ctrlKey)) return;
       const t = k.target as HTMLElement | null;
-      if (t && (t.closest("input, textarea, select, [contenteditable='true']") !== null)) return;
+      if (t && t.closest("input, textarea, select, [contenteditable='true']") !== null) return;
       k.preventDefault();
       openPalette();
     };
-    root.addEventListener("keydown", onKey);
-    return () => root.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [openPalette]);
 
   useEffect(() => {
@@ -87,9 +84,15 @@ export function CommandPalette({ areas }: { areas: RegistryArea[] }) {
         const res = await fetch(`/api/v1/admin/search?q=${encodeURIComponent(term.slice(0, 64))}`, { credentials: "same-origin", signal: ctl.signal });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as SearchResponse;
+        const kindLabel: Record<string, string> = {
+          learner: "Learner",
+          access_request: "Request",
+          person: "Person",
+          course: "Course",
+        };
         setPeople(
           data.groups.flatMap((g) =>
-            g.items.map((i) => ({ id: `${g.kind}:${i.id}`, group: "People" as const, label: i.label, hint: `${g.kind === "learner" ? "Learner" : "Request"} · ${i.sublabel}`, href: i.href })),
+            g.items.map((i) => ({ id: `${g.kind}:${i.id}`, group: "People" as const, label: i.label, hint: `${kindLabel[g.kind] ?? g.kind} · ${i.sublabel}`, href: i.href })),
           ),
         );
         setSearchState("idle");

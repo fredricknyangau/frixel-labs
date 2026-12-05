@@ -58,6 +58,30 @@ export class InviteAdminService {
     return created; // includes the raw token: shown once, then gone
   }
 
+  /** Staff invite (admin or instructor): caller must hold identity.staff:write and pass @RequireStepUp(). */
+  async createStaff(
+    tx: DbClient,
+    input: { email: string; role: 'admin' | 'instructor'; reason: string },
+    ctx: AuditContext,
+    now = new Date(),
+  ) {
+    const email = normaliseEmail(input.email);
+    if (await this.invites.findOpenByEmail(email, now, tx)) {
+      throw AppError.conflict('An open invite already exists for this email. Revoke it first.');
+    }
+    const created = await this.inviteService.create({ email, role: input.role, createdBy: `admin:${ctx.actor.userId}` }, now, tx);
+    await this.audit.record(tx, {
+      ...ctx,
+      action: 'identity.invite.created',
+      targetType: 'invite',
+      targetId: created.id,
+      after: { email: created.email, role: created.role, expires_at: created.expiresAt },
+      reason: input.reason,
+      reasonRequired: true,
+    });
+    return created;
+  }
+
   async revoke(tx: DbClient, inviteId: string, reason: string, ctx: AuditContext, now = new Date()) {
     const before = await this.invites.findById(inviteId, tx);
     if (!before) throw AppError.notFound('Invite not found');
