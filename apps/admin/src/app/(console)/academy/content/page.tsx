@@ -20,11 +20,19 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex flex-col gap-4 max-w-6xl w-full mx-auto">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="m-0 text-2xl font-semibold tracking-tight">Content</h1>
-        <p className="m-0 text-sm text-text-secondary">
-          Lessons are written in Git and published by CI when a change reaches <span className="font-mono">main</span>. This page shows what is live and every publish run.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="m-0 text-2xl font-semibold tracking-tight">Content</h1>
+          <p className="m-0 text-sm text-text-secondary">
+            Lessons are written in Git (<span className="font-mono">content/academy/</span>) and published by CI when a change reaches <span className="font-mono">main</span>.
+          </p>
+        </div>
+        <Link
+          href="/academy/content/editor"
+          className="inline-flex min-h-9 items-center justify-center rounded-md bg-accent px-3.5 text-xs font-medium text-black transition-[background-color,box-shadow] duration-200 hover:bg-accent-hover hover:shadow-[0_0_0_4px_rgb(198_241_21/0.15),0_0_24px_rgb(198_241_21/0.22)]"
+        >
+          Open Markdown editor
+        </Link>
       </div>
 
       {!status.ok ? (

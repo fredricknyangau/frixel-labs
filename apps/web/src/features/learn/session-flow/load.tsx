@@ -73,7 +73,7 @@ export async function SessionPage({ course, lesson, own = false, again = false }
   if (data.assessment) {
     const a = unwrap(await apiGet<AssessmentPayload>(`${base}/assessment`), here) as AssessmentPayload;
     const h = unwrap(await apiGet<{ items: AttemptView[] }>(`${base}/assessment/attempts?limit=20`), here) as { items: AttemptView[] };
-    quizSlot = <Assessment courseSlug={course} lessonSlug={lesson} data={a} history={h.items} toc={data.lesson.toc} />;
+    quizSlot = <Assessment courseSlug={course} lessonSlug={lesson} data={a} history={h.items} toc={data.lesson.toc} hideHeading />;
   }
   const picked = (methods.ok ? methods.data.items : []).filter((m) => SESSION_METHODS.includes(m.slug)).sort((a, b) => SESSION_METHODS.indexOf(a.slug) - SESSION_METHODS.indexOf(b.slug));
   const minutes = prefs.ok ? prefs.data.focusMinutes : 25;

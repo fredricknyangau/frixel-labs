@@ -20,3 +20,5 @@ export type { PortfolioRowView, PortfolioState } from './services/portfolio-admi
 export { OutcomesService } from './services/outcomes.service.js';
 export { DataRightsService } from './services/data-rights.service.js';
 export type { PersonAcademySummary } from './services/data-rights.service.js';
+export { ContentWorkspaceService } from './services/content-workspace.service.js';
+export type { ContentFileEntry, ContentFileCategory } from './services/content-workspace.service.js';

@@ -58,7 +58,7 @@ function renderSparkline(series?: number[]): ReactNode {
           y1={height / 2}
           x2={width}
           y2={height / 2}
-          stroke="#3D3D3D"
+          stroke="var(--color-neutral-4)"
           strokeWidth="1.5"
           strokeDasharray="2 2"
         />
@@ -92,7 +92,7 @@ function renderSparkline(series?: number[]): ReactNode {
     >
       <polyline
         fill="none"
-        stroke="#C6F115"
+        stroke="var(--color-accent)"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -119,7 +119,7 @@ export function StatTile({
 
   return (
     <div
-      className={`card flex flex-col gap-3 p-4 sm:p-5 bg-surface-0 border border-border-card rounded-[10px] ${className}`}
+      className={`card flex flex-col gap-3 p-4 sm:p-5 bg-surface-0 border border-border-card rounded-[var(--radius-card)] transition-colors duration-150 hover:border-neutral-4/70 ${className}`}
     >
       <div className="flex justify-between items-baseline gap-2">
         <span className="font-mono text-[11px] tracking-[0.08em] uppercase text-text-meta">

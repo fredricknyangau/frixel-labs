@@ -18,12 +18,13 @@ export function Button({
   variant?: "primary" | "secondary" | "danger" | "ghost";
 }) {
   const base =
-    "inline-flex min-h-[32px] items-center justify-center rounded-md px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer whitespace-nowrap";
-  let look = "bg-accent text-black hover:bg-accent-hover";
+    "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,box-shadow,transform,opacity] duration-200 ease-[var(--ease-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer";
+  let look =
+    "bg-accent text-black hover:bg-accent-hover hover:shadow-[0_0_0_4px_rgb(198_241_21/0.15),0_0_24px_rgb(198_241_21/0.22)] focus-visible:shadow-[0_0_0_4px_rgb(198_241_21/0.15),0_0_24px_rgb(198_241_21/0.22)]";
   if (variant === "secondary") {
-    look = "border border-border bg-surface-1 text-text-primary hover:bg-surface-2";
+    look = "border border-border bg-surface-1 text-text-primary hover:border-neutral-4 hover:bg-surface-2";
   } else if (variant === "danger") {
-    look = "border border-[#4A2421] bg-[#140A09] text-[#FF9A92] hover:bg-[#200D0C]";
+    look = "border border-danger/40 bg-danger/10 text-danger hover:border-danger/70 hover:bg-danger/15";
   } else if (variant === "ghost") {
     look = "border border-transparent bg-transparent text-text-secondary hover:text-text-primary hover:bg-surface-1";
   }
@@ -45,7 +46,7 @@ export function Field({
       <input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="block min-h-[34px] w-full rounded-md border border-border bg-[#0A0A0A] px-3 text-sm text-text-primary placeholder:text-text-placeholder focus-visible:outline-2 focus-visible:outline-accent"
+        className="block min-h-10 w-full rounded-md border border-border bg-surface-0 px-3 text-sm text-text-primary placeholder:text-text-placeholder transition-colors duration-150 hover:border-neutral-4 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
         {...props}
       />
       {hint ? <p id={`${id}-hint`} className="text-xs text-text-meta">{hint}</p> : null}
@@ -57,12 +58,17 @@ export function Alert({
   tone = "danger",
   children,
 }: {
-  tone?: "danger" | "info";
+  tone?: "danger" | "info" | "ok";
   children: ReactNode;
 }) {
-  const color = tone === "danger" ? "border-danger text-danger bg-[#150A09]" : "border-info text-info bg-surface-1";
+  const color =
+    tone === "danger"
+      ? "border-danger/60 text-danger bg-surface-1"
+      : tone === "ok"
+        ? "border-success/50 text-success bg-surface-1"
+        : "border-info/60 text-info bg-surface-1";
   return (
-    <p role="alert" className={`rounded-md border px-3 py-2 text-xs leading-relaxed ${color}`}>
+    <p role={tone === "danger" ? "alert" : "status"} className={`rounded-md border px-3 py-2 text-xs leading-relaxed ${color}`}>
       {children}
     </p>
   );
@@ -70,7 +76,7 @@ export function Alert({
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-[var(--radius-card)] border border-border-card bg-surface-0 p-5 ${className}`}>
+    <section className={`rounded-[var(--radius-card)] border border-border-card bg-surface-0 p-5 sm:p-6 ${className}`}>
       {children}
     </section>
   );
@@ -121,7 +127,7 @@ export function Select({
       </label>
       <select
         id={id}
-        className="block min-h-[34px] w-full rounded-md border border-border bg-[#0A0A0A] px-3 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-accent"
+        className="block min-h-10 w-full rounded-md border border-border bg-surface-0 px-3 text-sm text-text-primary transition-colors duration-150 hover:border-neutral-4 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
         {...props}
       >
         {children}

@@ -82,6 +82,8 @@ HANDOFF.md
 *.tar.gz
 
 # Claude Code local state
+.agents
+.claude
 .claude/worktrees/
 .claude/settings.local.json
 

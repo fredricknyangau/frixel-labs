@@ -21,7 +21,7 @@ export function QuestionFeedback({ index, promptHtml, options, fb, sectionLabel 
         <svg aria-hidden viewBox="0 0 16 16" className="size-4">{fb.correct ? <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /> : <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />}</svg>
         {fb.correct ? "Correct" : "Not yet"}
       </p>
-      <p className="mt-1 text-sm">Your answer: {fb.selectedOptionIds.map((id) => <span key={id} className="mr-2 rounded bg-[var(--page-line,var(--color-surface-2))] px-1.5 py-0.5"><Html html={label(id)} /></span>)}</p>
+      <p className="mt-1 text-sm">Your answer: {fb.selectedOptionIds.map((id) => <span key={id} className="mr-2 rounded border border-[var(--page-field-border,var(--color-border))] bg-[var(--page-bg,var(--color-surface-2))] px-1.5 py-0.5"><Html html={label(id)} /></span>)}</p>
       {!fb.correct && wrongFeedback.map((f) => (
         <p key={f.optionId} className="mt-2 border-l-2 border-[var(--page-error,var(--color-warning))] pl-3 text-sm"><span className="font-medium">Why that does not hold: </span><span className="text-[var(--page-text-2,var(--color-text-secondary))]"><Html html={f.html} /></span></p>
       ))}
@@ -29,7 +29,7 @@ export function QuestionFeedback({ index, promptHtml, options, fb, sectionLabel 
         <p className="mt-2 border-l-2 border-[var(--page-text,var(--color-accent))] pl-3 text-sm"><span className="font-medium">Hint: </span><span className="text-[var(--page-text-2,var(--color-text-secondary))]"><Html html={fb.hintHtml} /></span></p>
       )}
       {!fb.correct && fb.correctOptionIds && (
-        <p className="mt-2 text-sm"><span className="font-medium">Expected: </span>{fb.correctOptionIds.map((id) => <span key={id} className="mr-2 rounded bg-[var(--page-line,var(--color-surface-2))] px-1.5 py-0.5"><Html html={label(id)} /></span>)}</p>
+        <p className="mt-2 text-sm"><span className="font-medium">Expected: </span>{fb.correctOptionIds.map((id) => <span key={id} className="mr-2 rounded border border-[var(--page-field-border,var(--color-border))] bg-[var(--page-bg,var(--color-surface-2))] px-1.5 py-0.5"><Html html={label(id)} /></span>)}</p>
       )}
       {fb.explanationHtml && <p className="mt-2 text-sm text-[var(--page-text-2,var(--color-text-secondary))]"><Html html={fb.explanationHtml} /></p>}
       <p className="mt-2 text-sm"><a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`#${fb.sectionRef}`}>Re-read: {sectionLabel ?? "the supporting section"}</a></p>

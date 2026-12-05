@@ -119,7 +119,16 @@ function GrantModal({ open, courseSlug, onClose, onDone }: { open: boolean; cour
       if (!live) return;
       if (!res.ok) return setSearchError(res.status === 403 ? "You cannot search learners." : "Search failed. Try again.");
       setSearchError(null);
-      setResults(res.data.groups.filter((g) => g.kind === "learner").flatMap((g) => g.items));
+      const seen = new Set<string>();
+      const people = res.data.groups
+        .filter((g) => g.kind === "person" || g.kind === "learner")
+        .flatMap((g) => g.items)
+        .filter((i) => {
+          if (seen.has(i.id)) return false;
+          seen.add(i.id);
+          return true;
+        });
+      setResults(people);
     }, 250);
     return () => {
       live = false;
@@ -139,11 +148,11 @@ function GrantModal({ open, courseSlug, onClose, onDone }: { open: boolean; cour
       {!picked ? (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <label htmlFor="grant-search" className="block text-xs font-medium text-text-secondary">Find a learner by name or email</label>
-            <input id="grant-search" value={term} onChange={(e) => setTerm(e.target.value)} autoComplete="off" className="block min-h-[34px] w-full rounded-md border border-border bg-[#0A0A0A] px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
+            <label htmlFor="grant-search" className="block text-xs font-medium text-text-secondary">Find a person by name or email</label>
+            <input id="grant-search" value={term} onChange={(e) => setTerm(e.target.value)} autoComplete="off" className="block min-h-[34px] w-full rounded-md border border-border bg-surface-0 px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
           </div>
           {searchError ? <p role="alert" className="m-0 text-xs text-danger">{searchError}</p> : null}
-          <ul className="m-0 list-none space-y-1 p-0" aria-label="Matching learners">
+          <ul className="m-0 list-none space-y-1 p-0" aria-label="Matching people">
             {shown.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => setPicked({ id: r.id, label: r.label })} className="flex min-h-9 w-full flex-col items-start rounded-md border border-border bg-surface-1 px-3 py-1.5 text-left text-sm hover:bg-surface-2">
@@ -153,11 +162,11 @@ function GrantModal({ open, courseSlug, onClose, onDone }: { open: boolean; cour
               </li>
             ))}
           </ul>
-          {term.trim().length >= 2 && shown.length === 0 && !searchError ? <p className="m-0 text-xs text-text-secondary">No learners match.</p> : null}
+          {term.trim().length >= 2 && shown.length === 0 && !searchError ? <p className="m-0 text-xs text-text-secondary">No accounts match.</p> : null}
         </div>
       ) : (
         <ReasonForm
-          submit={(reason) => apiSend("POST", `/admin/learners/${picked.id}/access`, { action: "grant", courseSlug, reason })}
+          submit={(reason) => apiSend("POST", `/admin/people/${picked.id}/access`, { action: "grant", courseSlug, reason })}
           confirmLabel={`Grant access to ${picked.label}`}
           onSuccess={() => { close(); onDone(); }}
         >

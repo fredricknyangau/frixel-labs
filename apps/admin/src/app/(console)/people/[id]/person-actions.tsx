@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Modal } from "@/components/modal";
+import { ReasonForm } from "@/components/reason-form";
 import { useToast } from "@/components/toast";
-import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Select } from "@/components/ui";
 import { apiSend, withStepUp } from "@/lib/client-api";
 
 /** Downloads the staff data-access export. The file is audited on the server before it is returned. */
@@ -92,5 +94,97 @@ export function PersonDanger({ personId, name }: { personId: string; name: strin
         }}
       />
     </>
+  );
+}
+
+/** Grant or revoke Academy course access for any person (including staff/self). Every change is audited with a reason. */
+export function PersonCourseAccess({
+  personId,
+  name,
+  courses,
+  activeCourses,
+  canWrite,
+}: {
+  personId: string;
+  name: string;
+  courses: string[];
+  activeCourses: string[];
+  canWrite: boolean;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const [grantOpen, setGrantOpen] = useState(false);
+  const [revoking, setRevoking] = useState<string | null>(null);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+  const grantable = courses.filter((c) => !activeCourses.includes(c));
+  const [selected, setSelected] = useState("");
+  const chosen = selected && grantable.includes(selected) ? selected : (grantable[0] ?? "");
+
+  return (
+    <div className="space-y-3 border-t border-border-card pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium">Course access</span>
+        {canWrite ? (
+          <Button onClick={() => setGrantOpen(true)} disabled={grantable.length === 0}>
+            Grant course access…
+          </Button>
+        ) : null}
+      </div>
+      {activeCourses.length > 0 ? (
+        <ul className="m-0 list-none space-y-2 p-0 text-sm">
+          {activeCourses.map((slug) => (
+            <li key={slug} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-card bg-surface-1 px-3 py-2">
+              <span className="font-mono text-xs">{slug}</span>
+              {canWrite ? (
+                <Button variant="danger" onClick={() => { setRevokeError(null); setRevoking(slug); }}>
+                  Revoke…
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 text-sm text-text-secondary">No active course access.</p>
+      )}
+
+      <Modal open={grantOpen} onClose={() => setGrantOpen(false)} title={`Grant course access to ${name}`}>
+        <ReasonForm
+          submit={(reason) => apiSend("POST", `/admin/people/${personId}/access`, { action: "grant", courseSlug: chosen, reason })}
+          confirmLabel="Grant access"
+          onSuccess={() => {
+            setGrantOpen(false);
+            toast(`Granted access to ${chosen}.`, "ok");
+            router.refresh();
+          }}
+        >
+          <Select id="person-course" label="Course" value={chosen} onChange={(e) => setSelected(e.target.value)}>
+            {grantable.map((slug) => (
+              <option key={slug} value={slug}>{slug}</option>
+            ))}
+          </Select>
+        </ReasonForm>
+      </Modal>
+
+      <ConfirmDialog
+        open={revoking !== null}
+        level={2}
+        onClose={() => setRevoking(null)}
+        title={`Revoke ${revoking ?? ""} access for ${name}`}
+        description="Progress is kept; access can be granted again later."
+        confirmLabel="Revoke access"
+        error={revokeError}
+        onConfirm={async (reason) => {
+          if (!revoking) return;
+          const res = await apiSend("POST", `/admin/people/${personId}/access`, { action: "revoke", courseSlug: revoking, reason });
+          if (!res.ok) {
+            setRevokeError(res.status === 409 ? "This person no longer has active access. Reload the page." : (res.message ?? "That did not work."));
+            return;
+          }
+          toast(`Revoked access to ${revoking}.`, "ok");
+          setRevoking(null);
+          router.refresh();
+        }}
+      />
+    </div>
   );
 }
